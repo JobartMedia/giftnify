@@ -153,3 +153,10 @@ Artisan::command('giftnify:google-sync', function () {
 })->purpose('Keep Giftnify Birthdays calendars in Google up to date');
 
 \Illuminate\Support\Facades\Schedule::command('giftnify:google-sync')->dailyAt('03:30')->timezone('Africa/Lagos')->withoutOverlapping();
+
+Artisan::command('giftnify:refresh-rates', function () {
+    $added = \App\Services\Fx::seed();
+    $n = \App\Services\Fx::refresh();
+    $this->info("Exchange rates updated for {$n} currencies" . ($added ? ", {$added} currencies added." : '.'));
+})->purpose('Refresh exchange rates for every currency');
+\Illuminate\Support\Facades\Schedule::command('giftnify:refresh-rates')->dailyAt('02:10');

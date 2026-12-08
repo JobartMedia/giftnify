@@ -42,7 +42,9 @@ export default function WhisperCompose({ type, to, contact }: { type: WhisperTyp
         type={type}
         channels={cms?.delivery_channels?.length ? cms.delivery_channels : ['Link']}
         currencies={currencies.length ? currencies : [{ code: 'NGN', symbol: '₦' }]}
-        defaultCurrency={auth?.user?.preferred_currency || 'NGN'}
+        defaultCurrency={(auth?.user?.currency_chosen && auth?.user?.preferred_currency) || cms?.geo_currency || auth?.user?.preferred_currency || 'NGN'}
+        detectedCurrency={cms?.geo_currency}
+        popularCurrencies={cms?.popular_currencies ?? []}
         initialTo={to || ''}
         initialContact={contact || ''}
         signedIn={!!auth?.user}

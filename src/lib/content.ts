@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "./api";
-import { CURRENCIES, type Currency, type CurrencyCode, SERVICE_FEE_RATE } from "./currency";
+import { CURRENCIES, currencyFor, makeCurrency, registerCurrencies, type Currency, type CurrencyCode, SERVICE_FEE_RATE } from "./currency";
 import { GIFT_ITEMS, OCCASIONS } from "./gifts";
 import { applyWhisperContent, type WhisperContent } from "@/components/giftnify/whisper/whispers";
 import type { MusicTrack } from "@/components/giftnify/recorder/MessageRecorder";
@@ -19,6 +19,9 @@ export interface AppContent {
   deliveryChannels: string[];
   /** Background music for video and voice messages (Admin → Site content). */
   music: MusicTrack[];
+  /** The visitor's currency from where they are. */
+  detectedCurrency: string | null;
+  popularCurrencies: string[];
 }
 export interface Features { giftsense: boolean; promo_codes: boolean; video_messages: boolean; voice_messages: boolean; google_login?: boolean; genie?: boolean; whisper?: boolean; background_music?: boolean }
 export interface Limits { max_gift_usd: number; daily_gifts: number }
@@ -45,6 +48,8 @@ export const FALLBACK_CONTENT: AppContent = {
   limits: DEFAULT_LIMITS,
   deliveryChannels: ["Link"],
   music: [],
+  detectedCurrency: null,
+  popularCurrencies: [],
 };
 
 export const contentQueryKey = ["cms", "content"] as const;
@@ -60,6 +65,8 @@ interface ContentResponse {
   delivery_channels?: string[];
   music?: MusicTrack[];
   whisper_content?: WhisperContent;
+  detected_currency?: string;
+  popular_currencies?: string[];
 }
 
 /** The same occasions, catalogue, currencies and switches the website's admin sets. */
@@ -67,12 +74,8 @@ async function fetchContent(): Promise<AppContent> {
   try {
     const r = await api<ContentResponse>("/content");
     applyWhisperContent(r.whisper_content);
-    const currencies = r.currencies
-      .filter((c) => c.code in CURRENCIES)
-      .map((c) => ({
-        code: c.code as CurrencyCode, symbol: c.symbol, name: c.name, decimals: c.decimals,
-        presets: CURRENCIES[c.code as CurrencyCode].presets, perUsd: Number(c.per_usd) || CURRENCIES[c.code as CurrencyCode].perUsd,
-      }));
+    const currencies = r.currencies.map(makeCurrency);
+    registerCurrencies(currencies);
     return {
       occasions: r.occasions.length ? r.occasions : FALLBACK_CONTENT.occasions,
       items: r.items.length ? r.items : FALLBACK_CONTENT.items,
@@ -83,6 +86,8 @@ async function fetchContent(): Promise<AppContent> {
       limits: { ...DEFAULT_LIMITS, ...(r.limits ?? {}) },
       deliveryChannels: r.delivery_channels?.length ? r.delivery_channels : ["Link"],
       music: r.music ?? [],
+      detectedCurrency: r.detected_currency ?? null,
+      popularCurrencies: r.popular_currencies ?? [],
     };
   } catch {
     return FALLBACK_CONTENT;
@@ -94,7 +99,7 @@ export function useContent(): AppContent {
   return data ?? FALLBACK_CONTENT;
 }
 
-export function feeFor(amount: number, code: CurrencyCode, rate: number, decimals = CURRENCIES[code].decimals) {
+export function feeFor(amount: number, code: CurrencyCode, rate: number, decimals = currencyFor(code).decimals) {
   const fee = amount * rate;
   return decimals === 0 ? Math.round(fee) : Math.round(fee * 100) / 100;
 }

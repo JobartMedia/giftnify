@@ -165,7 +165,8 @@ class GiftFlowTest extends TestCase
         $this->assertSame('paystack', PaymentService::providerFor('NGN'));
         $this->assertSame('flutterwave', PaymentService::providerFor('GBP'));
         $this->assertSame('flutterwave', PaymentService::providerFor('USD'));
-        $this->assertNull(PaymentService::providerFor('CAD'));
+        $this->assertSame('flutterwave', PaymentService::providerFor('CAD')); // accepted by a connected provider
+        $this->assertNull(PaymentService::providerFor('IRR'));   // nobody connected takes it
     }
 
     public function test_promo_code_is_priced_on_the_server(): void

@@ -90,7 +90,7 @@ class CreatorController extends Controller
                 'wall' => (bool)$user->creator_wall,
                 'link' => $user->username ? url('/@' . $user->username) : null,
             ],
-            'currencies' => PaymentService::payableCurrencies(),
+            'currencies' => PaymentService::sendableCurrencies(),
             'received' => $received,
         ]);
     }

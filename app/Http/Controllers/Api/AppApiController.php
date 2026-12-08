@@ -48,6 +48,7 @@ class AppApiController extends Controller
 
         $email = strtolower($v['email']);
         $user = User::create([
+            'preferred_currency' => \App\Services\GeoCurrency::detect(request()),
             'name' => trim((string)($v['name'] ?? '')) ?: Str::before($email, '@'),
             'email' => $email,
             'password' => Hash::make($v['password']),
@@ -127,19 +128,20 @@ class AppApiController extends Controller
         $v = $request->validate([
             'name' => 'sometimes|string|min:2|max:80',
             'phone' => 'sometimes|nullable|string|max:40',
-            'preferred_currency' => 'sometimes|string|in:' . implode(',', array_keys((array)config('services.payments.routes'))),
+            'preferred_currency' => ['sometimes', 'string', 'size:3', \Illuminate\Validation\Rule::exists('cms_currencies', 'code')->where('active', true)],
             'birthday_visible' => 'sometimes|boolean',
             'birthday_reminders' => 'sometimes|boolean',
         ]);
+        if (isset($v['preferred_currency'])) $request->user()->forceFill(['currency_chosen' => true]);
         $request->user()->update($v);
         return response()->json($this->me($request->user()->fresh()));
     }
 
     /* ---------------- Shared content ---------------- */
 
-    public function content(): JsonResponse
+    public function content(Request $request): JsonResponse
     {
-        $payable = PaymentService::payableCurrencies();
+        $payable = PaymentService::sendableCurrencies();
         $features = (array)(CmsSetting::get('features', []) ?? []);
 
         $currencies = CmsCurrency::where('active', true)->get()
@@ -169,6 +171,8 @@ class AppApiController extends Controller
                 'whisper' => \App\Services\SiteContent::features()['whisper'],
                 'background_music' => \App\Services\SiteContent::features()['background_music'],
             ],
+            'detected_currency' => \App\Services\GeoCurrency::detect($request),
+            'popular_currencies' => \App\Support\Currencies::POPULAR,
             'text' => \App\Services\SiteContent::texts(),
             'whisper_content' => \App\Services\SiteContent::whisper(),
             'music' => \App\Services\SiteContent::public(true)['music'],
@@ -312,6 +316,7 @@ class AppApiController extends Controller
             'role' => $user->role,
             'is_staff' => $user->isStaff(),
             'preferred_currency' => $user->preferred_currency,
+            'currency_chosen' => (bool)$user->currency_chosen,
             'birthday' => \App\Services\BirthdayBook::settings($user),
             'wallets' => WalletService::balances($user),
             'gifts_sent' => Gift::where('sender_id', $user->id)->whereNotIn('status', ['Awaiting Payment', 'Refunded', 'Cancelled'])->count(),

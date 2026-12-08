@@ -130,6 +130,17 @@ function Create() {
   const canNext = !stepError;
 
   const { me } = useMe();
+  // Use the sender's own currency (picked before, or detected from where they are) unless the link set one.
+  const autoCurrency = useRef(!(s.amount && s.currency));
+  useEffect(() => {
+    if (!autoCurrency.current || gift.mode !== "money") return;
+    const want = (me?.currency_chosen && me.preferred_currency) || content.detectedCurrency;
+    if (!want || want === gift.currency || !content.currencies.some((c) => c.code === want)) return;
+    if (!content.detectedCurrency && !me) return;
+    autoCurrency.current = false;
+    const c = content.currencies.find((x) => x.code === want)!;
+    setGift((g) => ({ ...g, currency: want, amount: c.presets[1] ?? c.presets[0] ?? g.amount }));
+  }, [me, content.detectedCurrency, content.currencies, gift.mode, gift.currency]);
   const userId = me === undefined ? undefined : (me?.id ?? null);
 
   async function mediaBlob(): Promise<Blob | null> {

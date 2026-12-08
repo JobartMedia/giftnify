@@ -67,6 +67,7 @@ class AuthController extends Controller
         }
 
         $user = User::create([
+            'preferred_currency' => \App\Services\GeoCurrency::detect(request()),
             'name' => $validated['name'],
             'email' => strtolower($validated['email']),
             'password' => Hash::make($validated['password']),

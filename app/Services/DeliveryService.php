@@ -22,7 +22,7 @@ class DeliveryService
     {
         $channels = [];
         if (self::termiiReady() && config('services.termii.whatsapp_device')) $channels[] = 'WhatsApp';
-        if (self::termiiReady()) $channels[] = 'SMS';
+        if (self::termiiReady() || BrevoSettings::smsReady()) $channels[] = 'SMS';
         if (config('services.email_delivery')) $channels[] = 'Email';
         $channels[] = 'Link';
         return $channels;
@@ -98,6 +98,10 @@ class DeliveryService
      */
     public static function sendText(string $channel, string $to, string $message): void
     {
+        if ($channel === 'SMS' && !self::termiiReady() && BrevoSettings::smsReady()) {
+            BrevoSettings::sendSms($to, $message);
+            return;
+        }
         if (!self::termiiReady()) {
             throw new \RuntimeException('SMS/WhatsApp provider is not configured.');
         }

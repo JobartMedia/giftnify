@@ -38,11 +38,55 @@ class PaymentService
      */
     public static function providerFor(string $currency): ?string
     {
-        $route = config('services.payments.routes.' . strtoupper($currency));
+        $currency = strtoupper($currency);
+        $route = config('services.payments.routes.' . $currency);
         if ($route && in_array($route, self::PROVIDERS, true) && $route !== 'demo' && self::isProviderReady($route)) {
             return $route;
         }
+        // No fixed route: use any connected provider that accepts this currency.
+        foreach (['paystack', 'flutterwave', 'stripe'] as $p) {
+            if (self::accepts($p, $currency) && self::isProviderReady($p)) return $p;
+        }
         return self::demoAllowed() ? 'demo' : null;
+    }
+
+    /** Currencies each provider can charge in (Stripe takes almost all). */
+    public const ACCEPTS = [
+        'paystack' => ['NGN', 'GHS', 'ZAR', 'KES', 'USD'],
+        'flutterwave' => ['NGN', 'USD', 'GBP', 'EUR', 'GHS', 'KES', 'ZAR', 'UGX', 'TZS', 'RWF', 'XAF', 'XOF', 'ZMW', 'MWK', 'EGP', 'MAD', 'CAD', 'SLE', 'ETB', 'MZN', 'AUD', 'JPY'],
+        'stripe_excluded' => ['IRR', 'CUP', 'SYP', 'SDG', 'SSP', 'VES', 'ERN', 'LYD', 'MMK', 'BYN', 'RUB', 'AFN', 'TMT', 'IQD', 'MRU', 'STN', 'SLE'],
+    ];
+
+    public static function accepts(string $provider, string $currency): bool
+    {
+        return $provider === 'stripe' ? !in_array($currency, self::ACCEPTS['stripe_excluded'], true) : in_array($currency, self::ACCEPTS[$provider] ?? [], true);
+    }
+
+    /**
+     * How a gift in $currency is charged: in its own currency when a provider
+     * takes it, otherwise converted at today's rate to one that can be charged.
+     * @return array{currency: string, rate: float}|null
+     */
+    public static function chargePlan(string $currency): ?array
+    {
+        $currency = strtoupper($currency);
+        if (self::providerFor($currency) !== null) return ['currency' => $currency, 'rate' => 1.0];
+        $per = \App\Models\CmsCurrency::pluck('per_usd', 'code')->map(fn ($r) => (float)$r);
+        if (empty($per[$currency])) return null;
+        foreach (['USD', 'EUR', 'GBP', 'NGN'] as $fb) {
+            if (!empty($per[$fb]) && self::providerFor($fb) !== null) return ['currency' => $fb, 'rate' => $per[$fb] / $per[$currency]];
+        }
+        return null;
+    }
+
+    /** Currencies a sender can pick: all of them, as long as one currency can be charged. */
+    public static function sendableCurrencies(): array
+    {
+        $active = \App\Models\CmsCurrency::where('active', true)->pluck('code')->all();
+        foreach (['USD', 'EUR', 'GBP', 'NGN'] as $fb) {
+            if (in_array($fb, $active, true) && self::providerFor($fb) !== null) return $active;
+        }
+        return array_values(array_filter($active, fn ($c) => self::providerFor($c) !== null));
     }
 
     /** Currencies a sender can pay in right now. */

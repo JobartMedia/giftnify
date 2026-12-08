@@ -35,7 +35,7 @@ class PaymentController extends Controller
                 'status' => $gift->status,
             ],
             'quote' => $quote,
-            'provider' => PaymentService::providerFor($gift->currency),
+            'provider' => ($p = PaymentService::chargePlan($gift->currency)) ? PaymentService::providerFor($p['currency']) : null,
         ]);
     }
 
@@ -122,12 +122,20 @@ class PaymentController extends Controller
             return ['status' => 'already_paid', 'token' => $gift->token, 'message' => 'This gift has already been paid.'];
         }
 
-        $provider = PaymentService::providerFor($gift->currency);
+        $plan = PaymentService::chargePlan($gift->currency);
+        $provider = $plan ? PaymentService::providerFor($plan['currency']) : null;
         if (!$provider) {
             return ['status' => 'error', 'message' => "Payments in {$gift->currency} aren't available yet. Create the gift in another currency."];
         }
 
         $quote = $this->quoteFor($gift, $promoCode);
+        if ($plan['currency'] !== $gift->currency) {
+            // Charged in a currency the provider accepts, at today's rate. The gift itself stays in its own currency.
+            $dec = (int)(\App\Models\CmsCurrency::where('code', $plan['currency'])->value('decimals') ?? 2);
+            foreach (['amount', 'fee', 'discount', 'total'] as $k) $quote[$k] = round($quote[$k] * $plan['rate'], $dec);
+            $quote['total'] = max($quote['total'], 0.5);
+            $quote['currency'] = $plan['currency'];
+        }
         $promo = $quote['promo_applied'] ? PromoCode::where('code', $quote['promo_code'])->first() : null;
         // Paystack accepts only letters, digits, "-", "." and "=" in references.
         $reference = 'gn-' . $gift->token . '-' . base_convert((string)time(), 10, 36);
@@ -142,7 +150,7 @@ class PaymentController extends Controller
                 'fee' => $quote['fee'],
                 'discount' => $quote['discount'],
                 'promo_code' => $promo?->code,
-                'currency' => $gift->currency,
+                'currency' => $quote['currency'],
                 'status' => 'pending',
             ]);
 
@@ -170,7 +178,7 @@ class PaymentController extends Controller
             $checkout = PaymentService::startCheckout($provider, [
                 'reference' => $reference,
                 'amount' => $quote['total'],
-                'currency' => $gift->currency,
+                'currency' => $quote['currency'],
                 'email' => $user->email,
                 'return_url' => route('payments.callback', ['reference' => $reference]),
                 'description' => $gift->item ? "Gift: {$gift->item}" : "Gift for {$gift->recipient_name}",
@@ -296,7 +304,16 @@ class PaymentController extends Controller
             }
         }
 
+        $total = max(0.5, round($amount + $fee - $discount, 2));
+        $plan = PaymentService::chargePlan($gift->currency);
+        $chargedAs = null;
+        if ($plan && $plan['currency'] !== $gift->currency) {
+            $dec = (int)(\App\Models\CmsCurrency::where('code', $plan['currency'])->value('decimals') ?? 2);
+            $chargedAs = ['currency' => $plan['currency'], 'total' => max(0.5, round($total * $plan['rate'], $dec))];
+        }
+
         return [
+            'charged_as' => $chargedAs,
             'amount' => $amount,
             'fee' => $fee,
             'fee_rate' => $feeRate,

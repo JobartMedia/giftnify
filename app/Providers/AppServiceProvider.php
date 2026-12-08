@@ -35,5 +35,9 @@ class AppServiceProvider extends ServiceProvider
         // Payment keys saved in the staff console override .env.
         \App\Services\PaymentSettings::apply();
         \App\Services\GoogleSettings::apply();
+
+        // Brevo (email + SMS) saved in Admin → Brevo.
+        \Illuminate\Support\Facades\Mail::extend('brevo', fn () => new \App\Mail\BrevoTransport((string)\App\Services\BrevoSettings::key()));
+        \App\Services\BrevoSettings::apply();
     }
 }

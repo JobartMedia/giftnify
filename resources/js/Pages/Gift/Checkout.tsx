@@ -132,6 +132,11 @@ export default function Checkout({ gift, quote: initialQuote, provider }: any) {
               <dt className="font-extrabold text-ink">Total</dt>
               <dd className="font-display text-3xl font-extrabold tabular-nums text-ink">{money(quote.total, quote.currency)}</dd>
             </div>
+            {quote.charged_as && (
+              <p className="rounded-2xl bg-petal px-4 py-3 text-sm text-ink-soft">
+                Your card is charged <b className="text-ink">{money(quote.charged_as.total, quote.charged_as.currency)}</b> ({quote.charged_as.currency}) at today's exchange rate. {gift.recipient_name} still receives {money(quote.amount, quote.currency)}.
+              </p>
+            )}
           </dl>
 
           {provider ? (
@@ -142,7 +147,7 @@ export default function Checkout({ gift, quote: initialQuote, provider }: any) {
               className="mt-6 inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-gradient-primary text-base font-extrabold text-white shadow-glow transition active:scale-[0.98] disabled:opacity-60"
             >
               {paying ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <Lock className="size-5" aria-hidden />}
-              Pay {money(quote.total, quote.currency)}
+              Pay {quote.charged_as ? money(quote.charged_as.total, quote.charged_as.currency) : money(quote.total, quote.currency)}
             </button>
           ) : (
             <p role="alert" className="mt-6 rounded-2xl bg-[#FFF4E0] p-4 text-sm font-semibold text-[#8A5A00]">

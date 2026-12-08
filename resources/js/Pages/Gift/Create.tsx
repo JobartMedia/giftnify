@@ -4,6 +4,7 @@ import { Head, router, usePage } from '@inertiajs/react';
 import { AppLayout } from '../../Layouts/AppLayout';
 import { Icon3D } from '../../Components/Icon3D';
 import { MessageRecorder, type MusicTrack } from '../../Components/recorder/MessageRecorder';
+import { CurrencyPicker, convertAmount, niceAmount, presetsFor } from '../../Components/currency/CurrencyPicker';
 import { 
   ChevronLeft, ArrowRight, MessageSquare, Video, Mic, 
   Sparkles, Check, Gift as GiftIcon, DollarSign, Lock, 
@@ -67,17 +68,22 @@ export default function Create({ contacts, preselected, creator }: any) {
 
   // Gift state
   const [giftMode, setGiftMode] = useState<'money' | 'item'>(preselected?.item ? 'item' : 'money');
-  const preferred = auth?.user?.preferred_currency;
-  const [currency, setCurrency] = useState(
-    preselected?.currency && currencies.some((c: any) => c.code === preselected.currency) ? preselected.currency
-      : creator && currencies.some((c: any) => c.code === creator.currency) ? creator.currency
-      : currencies.some((c: any) => c.code === preferred) ? preferred : (currencies[0]?.code ?? 'NGN')
+  // Currency: the visitor's own (detected from where they are) unless they picked one before.
+  const preferred = auth?.user?.currency_chosen ? auth?.user?.preferred_currency : null;
+  const has = (code?: string | null) => !!code && currencies.some((c: any) => c.code === code);
+  const [currency, setCurrency] = useState<string>(
+    has(preselected?.currency) ? preselected.currency
+      : creator && has(creator.currency) ? creator.currency
+      : has(preferred) ? preferred
+      : has(cms?.geo_currency) ? cms.geo_currency
+      : has(auth?.user?.preferred_currency) ? auth.user.preferred_currency : (currencies[0]?.code ?? 'NGN')
   );
   const [amount, setAmount] = useState<number>(() => {
     if (preselected?.amount) return Number(preselected.amount);
-    const perUsd = Number(currencies.find((c: any) => c.code === currency)?.per_usd ?? 1);
-    if (preselected?.price_usd) return Math.max(1, Math.round(preselected.price_usd * perUsd));
-    return currency === 'NGN' ? 10000 : 50;
+    const cur = currencies.find((c: any) => c.code === currency);
+    const perUsd = Number(cur?.per_usd ?? 1);
+    if (preselected?.price_usd) return Math.max(1, niceAmount(preselected.price_usd * perUsd, cur?.decimals ?? 2));
+    return presetsFor(cur)[1];
   });
   const [selectedItem, setSelectedItem] = useState(preselected?.item || '');
 
@@ -196,14 +202,14 @@ export default function Create({ contacts, preselected, creator }: any) {
   };
 
   const handleCurrencyChange = (newCode: string) => {
-    const prevPerUsd = (currentCurrency as any).per_usd || 1.0;
-    const targetCur = currencies.find((c: any) => c.code === newCode) || { per_usd: 1.0 };
-    const targetPerUsd = targetCur.per_usd || 1.0;
-    
-    const inUsd = amount / prevPerUsd;
-    const newAmount = Math.round(inUsd * targetPerUsd);
+    const target = currencies.find((c: any) => c.code === newCode);
+    setAmount(niceAmount(convertAmount(amount, currentCurrency as any, target), target?.decimals ?? 2));
     setCurrency(newCode);
-    setAmount(newAmount > 0 ? newAmount : 50);
+    // Remember it, so they don't have to switch again.
+    if (auth?.user) {
+      const m = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/);
+      void fetch('/account/currency', { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...(m ? { 'X-XSRF-TOKEN': decodeURIComponent(m[1]) } : {}) }, body: JSON.stringify({ currency: newCode }) }).catch(() => undefined);
+    }
   };
 
   const handleSubmit = async () => {
@@ -570,31 +576,16 @@ export default function Create({ contacts, preselected, creator }: any) {
             </div>
 
             {/* Currency Selector */}
-            <div className="flex items-center justify-between pb-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2">
               <span className="text-xs font-bold uppercase tracking-wider text-[#7B6674]">
-                Select Currency
+                Currency
               </span>
-              <div className="flex gap-1.5">
-                {currencies.map((c: any) => (
-                  <button
-                    key={c.code}
-                    type="button"
-                    onClick={() => handleCurrencyChange(c.code)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
-                      currency === c.code
-                        ? 'bg-gradient-primary text-white shadow-glow'
-                        : 'bg-[#FFF0F7] text-[#7B6674] hover:text-[#251522]'
-                    }`}
-                  >
-                    {c.code}
-                  </button>
-                ))}
-              </div>
+              <CurrencyPicker value={currency} currencies={currencies} detected={cms?.geo_currency} popular={cms?.popular_currencies ?? []} onChange={handleCurrencyChange} />
             </div>
 
             {/* Quick chips */}
             <div className="grid grid-cols-4 gap-2">
-              {(currency === 'NGN' ? [5000, 10000, 25000, 50000] : [25, 50, 100, 250]).map((preset) => (
+              {presetsFor(currentCurrency as any).map((preset) => (
                 <button
                   key={preset}
                   type="button"
@@ -615,17 +606,18 @@ export default function Create({ contacts, preselected, creator }: any) {
               <label className="block text-xs font-bold uppercase tracking-wider text-[#7B6674] mb-2">
                 Custom Amount
               </label>
-              <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#7B6674] font-bold text-lg">
-                  {currentCurrency.symbol}
-                </span>
+              <div className="flex items-center rounded-2xl border border-[#EADDE5] bg-white transition focus-within:border-[#E5007D] focus-within:ring-4 focus-within:ring-[#E5007D]/10">
+                <span className="shrink-0 pl-4 pr-2 text-lg font-bold text-[#7B6674]">{currentCurrency.symbol}</span>
                 <input
                   type="number"
                   min="1"
+                  inputMode="decimal"
+                  aria-label={`Amount in ${currentCurrency.code}`}
                   value={amount}
                   onChange={(e) => setAmount(Number(e.target.value))}
-                  className="w-full pl-10 pr-4 py-3.5 rounded-2xl border border-[#EADDE5] bg-white text-lg font-bold text-[#251522] focus:border-[#E5007D] focus:ring-4 focus:ring-[#E5007D]/10 outline-none transition"
+                  className="min-w-0 flex-1 bg-transparent py-3.5 pr-4 text-lg font-bold text-[#251522] outline-none"
                 />
+                <span className="shrink-0 pr-4 text-xs font-bold text-[#7B6674]">{currentCurrency.code}</span>
               </div>
             </div>
 

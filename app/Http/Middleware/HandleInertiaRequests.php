@@ -21,7 +21,8 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $currencies = cache()->remember('cms_currencies', 60, function () {
-            return CmsCurrency::where('active', true)->get();
+            return CmsCurrency::where('active', true)->orderBy('code')->get()
+                ->map(fn ($c) => (object)['code' => $c->code, 'symbol' => $c->symbol, 'name' => $c->name, 'per_usd' => (float)$c->per_usd, 'decimals' => (int)$c->decimals]);
         });
 
         $occasions = cache()->remember('cms_occasions', 60, function () {
@@ -37,7 +38,7 @@ class HandleInertiaRequests extends Middleware
         ]) ?? []);
 
         // Only offer what can really be paid for and delivered right now.
-        $payable = \App\Services\PaymentService::payableCurrencies();
+        $payable = \App\Services\PaymentService::sendableCurrencies();
         $currencies = $currencies->isEmpty() ? collect() : $currencies->filter(fn ($c) => in_array($c->code, $payable, true))->values();
 
         return [
@@ -49,6 +50,7 @@ class HandleInertiaRequests extends Middleware
                     'email' => $request->user()->email,
                     'role' => $request->user()->role,
                     'preferred_currency' => $request->user()->preferred_currency,
+                    'currency_chosen' => (bool)$request->user()->currency_chosen,
                     'is_staff' => $request->user()->isStaff(),
                     'is_admin' => $request->user()->isAdmin(),
                     'is_finance' => $request->user()->isFinance(),
@@ -79,6 +81,8 @@ class HandleInertiaRequests extends Middleware
                 'google_login' => \App\Services\GoogleSettings::configured(),
                 'genie' => \App\Services\AiSettings::ready() && (\App\Services\SiteContent::features()['giftsense_ai'] ?? true),
                 'site' => \App\Services\SiteContent::public(),
+                'geo_currency' => \App\Services\GeoCurrency::detect($request),
+                'popular_currencies' => \App\Support\Currencies::POPULAR,
             ],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),

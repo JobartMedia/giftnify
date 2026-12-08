@@ -20,7 +20,7 @@ export const Route = createFileRoute("/whisper/$type")({
 function WhisperPage() {
   const { type } = Route.useParams();
   const s = Route.useSearch();
-  const { currencies, deliveryChannels, features } = useContent();
+  const { currencies, deliveryChannels, features, detectedCurrency, popularCurrencies } = useContent();
   const { me } = useMe();
 
   return (
@@ -29,8 +29,10 @@ function WhisperPage() {
         key={type}
         type={type as WhisperType}
         channels={deliveryChannels}
-        currencies={currencies.map((c) => ({ code: c.code, symbol: c.symbol }))}
-        defaultCurrency={me?.preferred_currency || "NGN"}
+        currencies={currencies.map((c) => ({ code: c.code, symbol: c.symbol, name: c.name, per_usd: c.perUsd, decimals: c.decimals }))}
+        defaultCurrency={(me?.currency_chosen && me?.preferred_currency) || detectedCurrency || me?.preferred_currency || "NGN"}
+        detectedCurrency={detectedCurrency}
+        popularCurrencies={popularCurrencies}
         initialTo={s.to ?? ""}
         initialContact={s.contact ?? ""}
         signedIn={!!me}

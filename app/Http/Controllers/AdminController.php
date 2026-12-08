@@ -97,6 +97,46 @@ class AdminController extends Controller
         return back()->with('success', 'Google settings saved.');
     }
 
+    public function brevoSettings(Request $request): Response
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+        return Inertia::render('Admin/BrevoSettings', ['settings' => \App\Services\BrevoSettings::status(), 'adminEmail' => $request->user()->email]);
+    }
+
+    public function saveBrevoSettings(Request $request)
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+        $v = $request->validate([
+            'api_key' => 'nullable|string|max:300', 'sender_email' => 'nullable|string|max:254', 'sender_name' => 'nullable|string|max:60',
+            'enabled' => 'boolean', 'sms_enabled' => 'boolean', 'sms_sender' => 'nullable|string|max:15', 'clear_key' => 'boolean',
+        ]);
+        if ($errors = \App\Services\BrevoSettings::save($v)) return back()->withErrors($errors);
+        AuditLog::record('settings.brevo_updated', 'brevo_settings', ['key_changed' => !empty($v['api_key']), 'sms' => $v['sms_enabled'] ?? false]);
+        if (!empty($v['api_key'])) {
+            $check = \App\Services\BrevoSettings::check();
+            if (!$check['ok']) return back()->withErrors(['api_key' => $check['message']]);
+        }
+        return back()->with('success', 'Brevo settings saved.');
+    }
+
+    /** Checks the key and sends a test email to the admin. */
+    public function testBrevo(Request $request)
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+        $check = \App\Services\BrevoSettings::check();
+        if (!$check['ok']) return response()->json($check);
+        if (!\App\Services\BrevoSettings::emailReady()) return response()->json(['ok' => false, 'message' => 'Key works. Add a sender email (verified in Brevo) to send emails.']);
+        $to = $request->input('to') && filter_var($request->input('to'), FILTER_VALIDATE_EMAIL) ? $request->input('to') : $request->user()->email;
+        try {
+            \Illuminate\Support\Facades\Mail::html('<div style="font-family:sans-serif;padding:24px"><h2 style="color:#E5007D">Brevo is connected 🎉</h2><p>Giftnify can now deliver gifts by email and send reminders.</p></div>', function ($m) use ($to) {
+                $m->to($to)->subject('Giftnify × Brevo test email');
+            });
+        } catch (\Throwable $e) {
+            return response()->json(['ok' => false, 'message' => \Illuminate\Support\Str::limit($e->getMessage(), 220)]);
+        }
+        return response()->json(['ok' => true, 'message' => "Test email sent to {$to}. Check the inbox (and spam).", 'account' => $check['account']]);
+    }
+
     public function aiSettings(Request $request): Response
     {
         abort_unless($request->user()->isAdmin(), 403);

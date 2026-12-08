@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Reveal } from '../motion/Motion';
 import { drawShareCard, shareImage } from './shareCard';
+import { CurrencyPicker } from '../currency/CurrencyPicker';
 import { WhisperGenie, type GenieAsk, type GenieAnswer } from './WhisperGenie';
 import { ArrowRight, Check, Copy, Gift, Link2, Loader2, Lock, Mail, MessageCircle, Phone, Plus, Share2, Sparkles, X } from 'lucide-react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
@@ -26,8 +27,11 @@ export type WhisperResult =
 interface Props {
   type: WhisperType;
   channels: string[];
-  currencies: { code: string; symbol: string }[];
+  currencies: { code: string; symbol: string; name?: string; per_usd?: number; decimals?: number }[];
   defaultCurrency?: string;
+  /** Where the sender is, for the currency picker (shown first). */
+  detectedCurrency?: string | null;
+  popularCurrencies?: string[];
   initialTo?: string;
   initialContact?: string;
   signedIn: boolean;
@@ -60,7 +64,7 @@ export function Photo({ id, alt, className = '', eager }: { id: string; alt: str
   return <img src={whisperImage(id)} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" onError={() => setFailed(true)} className={`object-cover ${className}`} />;
 }
 
-export function WhisperComposer({ type, channels, currencies, defaultCurrency = 'NGN', initialTo = '', initialContact = '', signedIn, signInHref, hrefFor, submit, onCheckout, myWhispersHref, genie }: Props) {
+export function WhisperComposer({ type, channels, currencies, defaultCurrency = 'NGN', detectedCurrency, popularCurrencies = [], initialTo = '', initialContact = '', signedIn, signInHref, hrefFor, submit, onCheckout, myWhispersHref, genie }: Props) {
   const reduceMotion = useReducedMotion();
   const def = whisperDef(type);
   const draftKey = `giftnify.whisper.${type}`;
@@ -100,7 +104,7 @@ export function WhisperComposer({ type, channels, currencies, defaultCurrency = 
 
   const first = to.trim().split(/\s+/)[0] || 'them';
   const symbol = currencies.find((c) => c.code === currency)?.symbol ?? '';
-  const gifts = suggestedGifts(currency, def.gift);
+  const gifts = suggestedGifts(currency, def.gift, currencies.find((c) => c.code === currency)?.per_usd);
   const finalAmount = custom ? Math.max(0, Number(custom) || 0) : amount;
   const ch = CHANNEL[delivery] ?? CHANNEL.Link;
 
@@ -353,10 +357,9 @@ export function WhisperComposer({ type, channels, currencies, defaultCurrency = 
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className={h2}><Gift className="mr-2.5 size-6 text-[#E5007D]" aria-hidden />Add a gift? <span className="ml-1.5 text-sm font-bold text-ink-soft">(optional)</span></h2>
               {currencies.length > 1 && (
-                <select aria-label="Currency" value={currency} onChange={(e) => { setCurrency(e.target.value); setAmount(0); setCustom(''); }}
-                  className="h-10 rounded-full border border-line bg-white px-3 text-sm font-bold text-ink outline-none">
-                  {currencies.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
-                </select>
+                <CurrencyPicker compact value={currency} detected={detectedCurrency} popular={popularCurrencies}
+                  currencies={currencies.map((c) => ({ code: c.code, symbol: c.symbol, name: c.name ?? c.code, per_usd: c.per_usd, decimals: c.decimals }))}
+                  onChange={(code) => { setCurrency(code); setAmount(0); setCustom(''); }} />
               )}
             </div>
             <p className="mt-1 text-sm text-ink-soft">{def.gift === 'sorry' ? "A gift can't buy forgiveness, but it shows you mean it." : 'A small surprise makes the whisper unforgettable.'}</p>

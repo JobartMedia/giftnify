@@ -53,7 +53,7 @@ class WhisperController extends Controller
         $amount = (float)($v['amount'] ?? 0);
         if ($amount > 0) {
             $currency = strtoupper((string)($v['currency'] ?? ''));
-            if (!in_array($currency, PaymentService::payableCurrencies(), true)) {
+            if (!in_array($currency, PaymentService::sendableCurrencies(), true)) {
                 return $this->fail('currency', "Payments in {$currency} aren't available yet. Choose another currency, or send it without a gift.");
             }
             if ($amount < 0.5) return $this->fail('amount', 'Add a bigger gift, or send it without one.');

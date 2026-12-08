@@ -119,6 +119,7 @@ class GoogleService
         }
 
         $user = User::create([
+            'preferred_currency' => \App\Services\GeoCurrency::detect(request()),
             'name' => mb_substr($p['name'], 0, 80),
             'email' => $p['email'],
             'password' => \Illuminate\Support\Facades\Hash::make(\Illuminate\Support\Str::random(40)),

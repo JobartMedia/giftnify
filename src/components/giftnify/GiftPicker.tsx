@@ -1,4 +1,5 @@
-import { CURRENCIES, formatMoney, type CurrencyCode } from "@/lib/currency";
+import { currencyFor, formatMoney, niceAmount, type CurrencyCode } from "@/lib/currency";
+import { CurrencyPicker } from "./currency/CurrencyPicker";
 import { useContent } from "@/lib/content";
 import { Icon3D } from "./Icon3D";
 import { cn } from "@/lib/utils";
@@ -6,23 +7,17 @@ import { cn } from "@/lib/utils";
 export interface GiftChoice { mode: "money" | "item"; currency: CurrencyCode; amount: number; item?: string | undefined }
 
 export function CurrencySelector({ value, onChange }: { value: CurrencyCode; onChange: (c: CurrencyCode) => void }) {
-  const { currencies } = useContent();
+  const { currencies, detectedCurrency, popularCurrencies } = useContent();
   return (
-    <div className="grid grid-cols-4 gap-2">
-      {currencies.map((c) => (
-        <button key={c.code} onClick={() => onChange(c.code)}
-          className={cn("rounded-2xl border py-3 text-center transition", value === c.code ? "border-primary bg-blush text-primary" : "border-border bg-card")}>
-          <span className="block text-xl font-extrabold">{c.symbol}</span>
-          <span className="text-xs font-bold">{c.code}</span>
-        </button>
-      ))}
-    </div>
+    <CurrencyPicker value={value} detected={detectedCurrency} popular={popularCurrencies}
+      currencies={currencies.map((c) => ({ code: c.code, symbol: c.symbol, name: c.name, per_usd: c.perUsd, decimals: c.decimals }))}
+      onChange={onChange} />
   );
 }
 
 export function GiftPicker({ value, onChange }: { value: GiftChoice; onChange: (g: GiftChoice) => void }) {
   const { currencies, items } = useContent();
-  const byCode = (c: CurrencyCode) => currencies.find((x) => x.code === c) ?? CURRENCIES[c];
+  const byCode = (c: CurrencyCode) => currencies.find((x) => x.code === c) ?? currencyFor(c);
   const cur = byCode(value.currency);
   const convert = (a: number, from: CurrencyCode, to: CurrencyCode) => (a / byCode(from).perUsd) * byCode(to).perUsd;
   const isPreset = cur.presets.includes(value.amount);
@@ -40,7 +35,10 @@ export function GiftPicker({ value, onChange }: { value: GiftChoice; onChange: (
 
       {value.mode === "money" ? (
         <>
-          <CurrencySelector value={value.currency} onChange={(c) => onChange({ ...value, currency: c, amount: byCode(c).presets[1] ?? byCode(c).presets[0] ?? 0 })} />
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Currency</span>
+            <CurrencySelector value={value.currency} onChange={(c) => onChange({ ...value, currency: c, amount: value.amount ? niceAmount(convert(value.amount, value.currency, c), byCode(c).decimals) : byCode(c).presets[1] ?? 0 })} />
+          </div>
           <div className="rounded-3xl bg-gradient-blush p-6 text-center">
             <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-1 text-4xl font-extrabold min-[375px]:text-5xl">
               <span className="text-primary">{cur.symbol}</span>

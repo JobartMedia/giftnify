@@ -74,7 +74,7 @@ class GiftController extends Controller
             'message_type' => 'required|in:text,audio,video',
             'message_text' => 'nullable|string|max:2000',
             'currency' => ['required', 'string', 'max:10', function ($attr, $value, $fail) {
-                if (!in_array(strtoupper($value), \App\Services\PaymentService::payableCurrencies(), true)) {
+                if (!in_array(strtoupper($value), \App\Services\PaymentService::sendableCurrencies(), true)) {
                     $fail("Payments in {$value} aren't available yet. Choose another currency.");
                 }
             }],

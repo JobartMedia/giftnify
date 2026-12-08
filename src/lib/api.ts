@@ -126,6 +126,7 @@ export interface Me {
   role: string;
   is_staff: boolean;
   preferred_currency: string | null;
+  currency_chosen?: boolean;
   wallets: { currency: string; balance: number }[];
   gifts_sent: number;
   birthday?: { birth_day: number | null; birth_month: number | null; birthday_locked: boolean; birthday_visible: boolean; birthday_reminders: boolean; phone: string | null };

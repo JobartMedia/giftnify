@@ -164,8 +164,9 @@ const SUGGEST: Record<string, [number, number, number]> = {
   NGN: [1000, 5000, 10000], USD: [3, 10, 25], GBP: [3, 8, 20], EUR: [3, 10, 25],
   CAD: [5, 12, 30], GHS: [20, 60, 150], KES: [300, 1000, 3000], ZAR: [50, 150, 400],
 };
-export const suggestedGifts = (currency: string, kind: 'normal' | 'sorry') => {
-  const base = SUGGEST[currency] ?? SUGGEST.USD;
+export const suggestedGifts = (currency: string, kind: 'normal' | 'sorry', perUsd?: number) => {
+  const nice = (n: number) => { const m = Math.pow(10, Math.max(0, Math.floor(Math.log10(n)) - 1)); return Math.max(1, Math.round(n / m) * m); };
+  const base: [number, number, number] = SUGGEST[currency] ?? (perUsd && currency !== 'USD' ? SUGGEST.USD.map((u) => nice(u * perUsd)) as [number, number, number] : SUGGEST.USD);
   return kind === 'sorry' ? base.map((a) => a * 2) as [number, number, number] : base;
 };
 

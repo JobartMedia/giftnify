@@ -195,7 +195,10 @@ export const AppLayout: React.FC<Props> = ({ children }) => {
               Mystery gifts with a personal video, voice note or letter. Cash or a curated gift, revealed only when the message plays.
             </p>
             {(cms?.currencies ?? []).length > 0 && (
-              <p className="text-[13px]">Pay in {(cms.currencies as any[]).map((c) => c.code).join(', ')}.</p>
+              <p className="text-[13px]">
+                Pay in your own currency: {['NGN', 'USD', 'GBP', 'EUR'].map((code) => (cms.currencies as any[]).find((c) => c.code === code)?.symbol).filter(Boolean).join(' ')}
+                {(cms.currencies as any[]).length > 4 ? ` and ${(cms.currencies as any[]).length - 4} more.` : '.'}
+              </p>
             )}
           </div>
 

@@ -55,3 +55,6 @@ dist-ssr
 !/storage/framework/sessions/.gitkeep
 !/storage/framework/views/.gitkeep
 .tanstack
+
+# Laravel test-run files
+storage/framework/testing/

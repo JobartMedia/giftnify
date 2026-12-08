@@ -97,6 +97,11 @@ Route::middleware('auth')->group(function () {
     // My gift link (creator)
     Route::get('/creator', [\App\Http\Controllers\CreatorController::class, 'edit'])->name('creator.edit');
     Route::post('/creator', [\App\Http\Controllers\CreatorController::class, 'update'])->name('creator.update');
+    Route::post('/account/currency', function (\Illuminate\Http\Request $r) {
+        $v = $r->validate(['currency' => ['required', 'string', 'size:3', \Illuminate\Validation\Rule::exists('cms_currencies', 'code')->where('active', true)]]);
+        $r->user()->forceFill(['preferred_currency' => $v['currency'], 'currency_chosen' => true])->save();
+        return response()->json(['ok' => true]);
+    })->middleware('throttle:30,1');
     Route::get('/welcome', [\App\Http\Controllers\WelcomeController::class, 'show'])->name('welcome');
     Route::post('/welcome/profile', [\App\Http\Controllers\WelcomeController::class, 'saveProfile'])->middleware('throttle:20,1');
     Route::post('/welcome/done', [\App\Http\Controllers\WelcomeController::class, 'done']);
@@ -129,6 +134,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/settings/payments', [AdminController::class, 'savePaymentSettings'])->name('settings.payments.save');
         Route::get('/settings/google', [AdminController::class, 'googleSettings'])->name('settings.google');
         Route::get('/settings/ai', [AdminController::class, 'aiSettings'])->name('settings.ai');
+        Route::get('/settings/brevo', [AdminController::class, 'brevoSettings'])->name('settings.brevo');
+        Route::post('/settings/brevo', [AdminController::class, 'saveBrevoSettings'])->name('settings.brevo.save');
+        Route::post('/settings/brevo/test', [AdminController::class, 'testBrevo'])->middleware('throttle:6,1')->name('settings.brevo.test');
         Route::get('/content', [\App\Http\Controllers\Admin\ContentController::class, 'index'])->name('content');
         Route::post('/content/texts', [\App\Http\Controllers\Admin\ContentController::class, 'saveTexts']);
         Route::post('/content/whisper', [\App\Http\Controllers\Admin\ContentController::class, 'saveWhisper']);
