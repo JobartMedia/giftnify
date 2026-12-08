@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
-import { Head } from '@inertiajs/react';
+import { applyWhisperContent } from '../../Components/whisper/whispers';
+import { Head, usePage } from '@inertiajs/react';
 import { AlertTriangle } from 'lucide-react';
 import { Wordmark } from '../../Layouts/AppLayout';
 import { RevealTheatre, type RevealApi, type RevealGift, type RedeemResult } from '../../Components/reveal/RevealTheatre';
@@ -22,6 +23,7 @@ async function post(url: string, body: unknown) {
 }
 
 export default function Reveal({ gift, error, message, banks }: any) {
+  applyWhisperContent((usePage().props as any).cms?.site?.whisper);
   const api = useMemo<RevealApi | null>(() => {
     if (!gift) return null;
     const t = encodeURIComponent(gift.token);

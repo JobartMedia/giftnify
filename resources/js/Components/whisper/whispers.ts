@@ -5,18 +5,30 @@
  *   src/components/giftnify/whisper/whispers.ts
  * The server's list of types and answers is app/Support/WhisperTypes.php.
  *
- * Photos: free Pexels photos (pexels.com/license: free for commercial use,
- * no credit needed), loaded from Pexels' image CDN.
+ * Pictures: Giftnify's own artwork in /images/whisper (website public/ and
+ * app public-app/). Admins can replace pictures and wording in
+ * Admin → Site content; pages pass those in with applyWhisperContent().
  */
 
 export type WhisperType = 'crush' | 'sorry' | 'birthday' | 'missyou' | 'thanks' | 'prayer' | 'kudos' | 'encourage';
 export type WhisperAnswer = 'mutual' | 'friends' | 'forgiven' | 'time' | 'love' | 'stop';
 
-export const pexels = (id: number, w = 800) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${w}`;
-export const pexelsSet = (id: number) => `${pexels(id, 480)} 480w, ${pexels(id, 800)} 800w, ${pexels(id, 1200)} 1200w`;
+/** Picture for a type ('hero' for the landing page), with any admin upload. */
+let imageOverrides: Record<string, string> = {};
+export const whisperImage = (t: string) => imageOverrides[t] || `/images/whisper/${t}.webp`;
+export const HERO_PHOTO = 'hero';
 
-/** Woman smiling at her phone, Lagos (Ninthgrid on Pexels). */
-export const HERO_PHOTO = 30675544;
+export interface WhisperContent { images?: Record<string, string | null>; types?: Record<string, { tagline?: string | null; heading?: string | null }> }
+/** Admin-edited pictures and wording (Admin → Site content). Safe to call repeatedly. */
+export function applyWhisperContent(c?: WhisperContent | null) {
+  if (!c) return;
+  imageOverrides = Object.fromEntries(Object.entries(c.images ?? {}).filter(([, v]) => !!v)) as Record<string, string>;
+  for (const w of WHISPERS) {
+    const t = c.types?.[w.id];
+    if (t?.tagline) w.tagline = t.tagline;
+    if (t?.heading) w.heading = t.heading;
+  }
+}
 
 export interface WhisperDef {
   id: WhisperType;
@@ -24,7 +36,7 @@ export interface WhisperDef {
   tagline: string;
   /** What the receiver reads first. {n} = their first name. */
   heading: string;
-  photo: number;
+  photo: string;
   photoAlt: string;
   templates: string[];
   /** The "yes" answer that can show the sender's name. */
@@ -37,7 +49,7 @@ export interface WhisperDef {
 export const WHISPERS: WhisperDef[] = [
   {
     id: 'crush', label: 'Crush', tagline: "Tell them how you feel, without the fear.",
-    heading: '{n}, someone has a crush on you.', photo: 38686548, photoAlt: 'A happy couple in traditional outfits in a garden',
+    heading: '{n}, someone has a crush on you.', photo: 'crush', photoAlt: 'Giftnify crush whisper: a heart with an arrow and an anonymous message',
     templates: [
       "{n}, I've wanted to tell you this for a while. You're amazing, and I can't stop thinking about you.",
       'Your smile makes my whole day, {n}. I just had to say it.',
@@ -47,7 +59,7 @@ export const WHISPERS: WhisperDef[] = [
   },
   {
     id: 'sorry', label: 'Sorry', tagline: 'Too shy to say sorry face-to-face? Whisper it.',
-    heading: '{n}, someone is sorry.', photo: 5699848, photoAlt: 'A man apologising to his partner at home',
+    heading: '{n}, someone is sorry.', photo: 'sorry', photoAlt: 'Giftnify sorry whisper: a mended heart and an anonymous apology',
     templates: [
       "{n}, I'm sorry. I hate that I hurt you. Please forgive me.",
       "I was wrong and you were right. No excuses. I miss us, {n}.",
@@ -57,7 +69,7 @@ export const WHISPERS: WhisperDef[] = [
   },
   {
     id: 'birthday', label: 'Birthday', tagline: 'A secret birthday wish they have to guess.',
-    heading: '{n}, someone remembered your birthday.', photo: 7867927, photoAlt: 'A woman celebrating with a birthday cake',
+    heading: '{n}, someone remembered your birthday.', photo: 'birthday', photoAlt: 'Giftnify birthday whisper: a cake and a secret birthday wish',
     templates: [
       'Happy birthday, {n}!  May this year bring you everything you have been praying for.',
       "Happy birthday to one of my favourite people. You don't know how much you mean to me, {n}.",
@@ -67,7 +79,7 @@ export const WHISPERS: WhisperDef[] = [
   },
   {
     id: 'missyou', label: 'Miss You', tagline: 'Break the silence. Tell them you miss them.',
-    heading: '{n}, someone misses you.', photo: 2170458, photoAlt: 'Two friends laughing together outdoors',
+    heading: '{n}, someone misses you.', photo: 'missyou', photoAlt: 'Giftnify miss-you whisper: a love letter and an anonymous message',
     templates: [
       "{n}, I miss you. I miss our gist and our laughter. Let's talk soon.",
       "It's been too long. I think about you often, {n}. I miss us.",
@@ -77,7 +89,7 @@ export const WHISPERS: WhisperDef[] = [
   },
   {
     id: 'thanks', label: 'Thank You', tagline: 'Thank someone who never knew they helped.',
-    heading: '{n}, someone is grateful for you.', photo: 30677594, photoAlt: 'A smiling woman waving, holding her phone',
+    heading: '{n}, someone is grateful for you.', photo: 'thanks', photoAlt: 'Giftnify thank-you whisper: a flower and an anonymous thank-you',
     templates: [
       "{n}, thank you. What you did meant more to me than you'll ever know.",
       "I never said it properly, so here it is: thank you, {n}. You're a blessing.",
@@ -87,7 +99,7 @@ export const WHISPERS: WhisperDef[] = [
   },
   {
     id: 'prayer', label: 'Prayer', tagline: "Let them know someone is praying for them.",
-    heading: '{n}, someone is praying for you.', photo: 6860405, photoAlt: 'A woman praying with her hands together',
+    heading: '{n}, someone is praying for you.', photo: 'prayer', photoAlt: 'Giftnify prayer whisper: praying hands and an anonymous prayer',
     templates: [
       '{n}, I am praying for you. God has not forgotten you. Your season is coming.',
       'May God strengthen you and give you peace, {n}. You are not alone.',
@@ -97,7 +109,7 @@ export const WHISPERS: WhisperDef[] = [
   },
   {
     id: 'kudos', label: 'Kudos', tagline: 'Praise a colleague. Let the work speak.',
-    heading: '{n}, someone at work noticed you.', photo: 30688588, photoAlt: 'Colleagues in a Lagos office giving a high five',
+    heading: '{n}, someone at work noticed you.', photo: 'kudos', photoAlt: 'Giftnify kudos whisper: a trophy and anonymous praise',
     templates: [
       '{n}, your work on this project was outstanding. The team noticed. Well done!',
       "You make this place better, {n}. Thank you for always going the extra mile.",
@@ -107,7 +119,7 @@ export const WHISPERS: WhisperDef[] = [
   },
   {
     id: 'encourage', label: 'You Got This', tagline: 'Lift someone who is going through it.',
-    heading: '{n}, someone believes in you.', photo: 35603053, photoAlt: 'A woman smiling as she reads a message on her phone',
+    heading: '{n}, someone believes in you.', photo: 'encourage', photoAlt: 'Giftnify encouragement whisper: a rocket and an anonymous "you got this"',
     templates: [
       "{n}, I know things are hard right now, but you are stronger than you think. You've got this!",
       "Don't give up, {n}. Better days are coming, and I'm rooting for you.",

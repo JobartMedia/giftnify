@@ -77,6 +77,8 @@ class HandleInertiaRequests extends Middleware
                 'fee_rate' => $feeRate,
                 'features' => $features,
                 'google_login' => \App\Services\GoogleSettings::configured(),
+                'genie' => \App\Services\AiSettings::ready() && (\App\Services\SiteContent::features()['giftsense_ai'] ?? true),
+                'site' => \App\Services\SiteContent::public(),
             ],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),

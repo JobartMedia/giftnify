@@ -18,7 +18,7 @@ const STEPS = [
   {
     art: 'video',
     title: 'Record your message',
-    body: 'Film a short video, record a voice note or write a letter. Giftgenie A.i can help you find the words.',
+    body: 'Film a short video, record a voice note or write a letter. GiftGenie can help you find the words.',
   },
   {
     art: 'money',
@@ -35,6 +35,7 @@ const STEPS = [
 export default function Home({ sample_token }: { stats?: any; sample_token: string }) {
   const { cms } = usePage().props as any;
   const occasions: any[] = cms?.occasions || [];
+  const text = cms?.site?.text ?? { home_headline: 'More than a gift.', home_headline_accent: "It's a feeling.", home_subtitle: '', home_cta: 'Send a mystery gift' };
   const sampleHref = sample_token ? `/gift/${sample_token}` : '/demo';
 
   const [greeting, setGreeting] = useState('Hello');
@@ -58,13 +59,13 @@ export default function Home({ sample_token }: { stats?: any; sample_token: stri
           <p className="text-[15px] font-semibold text-ink-soft">{greeting}. Who are we surprising today?</p>
 
           <h1 className="mt-3 font-display text-[2.6rem] font-extrabold leading-[0.98] tracking-[-0.035em] text-ink min-[400px]:text-[2.9rem] sm:text-6xl lg:text-[4.6rem]">
-            More than a gift.
+            {text.home_headline}
             <br />
-            It's a feeling.
+            {text.home_headline_accent}
           </h1>
 
           <p className="mt-5 max-w-[34rem] text-base leading-relaxed text-ink-soft sm:text-lg">
-            Send a mystery gift with a private video, voice note or letter. The sender and the gift stay hidden until your message plays.
+            {text.home_subtitle}
           </p>
 
           <div className="mt-7 grid gap-3 sm:flex sm:items-center">
@@ -72,7 +73,7 @@ export default function Home({ sample_token }: { stats?: any; sample_token: stri
               href="/create"
               className="group inline-flex h-14 items-center justify-center gap-2.5 rounded-full bg-gradient-primary px-7 text-base font-extrabold text-white shadow-glow transition active:scale-[0.98]"
             >
-              Send a mystery gift
+              {text.home_cta}
               <ArrowRight className="size-5 transition-transform duration-300 group-hover:translate-x-1" aria-hidden />
             </Link>
             <Link
@@ -135,7 +136,7 @@ export default function Home({ sample_token }: { stats?: any; sample_token: stri
           <div className="grid gap-3 md:gap-4">
             {[
               { href: '/create?type=item', icon: 'gift', title: 'Send a gift', body: 'Perfume, flowers, spa days and more.' },
-              { href: '/giftsense', icon: 'sparkle', title: 'Ask Giftgenie A.i', body: 'Tell us about them, get ideas that fit.' },
+              { href: '/giftsense', icon: 'sparkle', title: 'Ask GiftGenie', body: 'Tell us about them, get ideas that fit.' },
             ].map((t) => (
               <Link
                 key={t.title}
@@ -161,7 +162,7 @@ export default function Home({ sample_token }: { stats?: any; sample_token: stri
       <section aria-labelledby="whisper-title" className="pt-4">
         <Reveal>
         <div className="relative overflow-hidden rounded-[2rem] bg-plum text-white">
-          <Photo id={HERO_PHOTO} alt="A young woman in Lagos smiling at a message on her phone" className="absolute inset-0 size-full" sizes="(min-width: 1152px) 1152px, 100vw" />
+          <Photo id={HERO_PHOTO} alt="Giftnify Whisper: an open mystery gift glowing with anonymous messages" className="absolute inset-0 size-full object-[72%_50%]" sizes="(min-width: 1152px) 1152px, 100vw" />
           <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#2A0B1F] via-[#2A0B1F]/75 to-[#2A0B1F]/10 md:bg-gradient-to-r md:from-[#2A0B1F] md:via-[#2A0B1F]/80 md:to-transparent" />
           <div className="relative px-5 pb-6 pt-48 sm:px-8 md:max-w-xl md:py-14">
             <p className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-extrabold uppercase tracking-wide backdrop-blur"><Glyph name="whisper" size={16} /> New · Whisper</p>

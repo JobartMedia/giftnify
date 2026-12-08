@@ -35,6 +35,9 @@ Route::prefix('v1')->name('api.v1.')->middleware(OptionalApiUser::class)->group(
     // AI helpers
     Route::post('/ai/write-message', [GiftSenseController::class, 'writeMessage']);
     Route::post('/ai/ideas', [GiftSenseController::class, 'generate']);
+    Route::get('/ai/genie', [\App\Http\Controllers\GenieController::class, 'status']);
+    Route::post('/ai/genie', [\App\Http\Controllers\GenieController::class, 'chat'])->middleware('throttle:12,1');
+    Route::post('/ai/whisper', [\App\Http\Controllers\GenieController::class, 'whisper'])->middleware('throttle:12,1');
     Route::post('/ai/hint', [GiftController::class, 'hint']);
 
     // Opening a gift (anyone with the link)

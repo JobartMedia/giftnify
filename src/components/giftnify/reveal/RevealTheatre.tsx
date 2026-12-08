@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { ANSWERS, ANSWER_DONE, whisperDef, type WhisperType } from '../whisper/whispers';
 import { Glyph, type GlyphName } from '../icons/Glyph';
+import { drawShareCard, shareImage, type ShareCard } from '../whisper/shareCard';
 import { motion } from 'motion/react';
 import { unlockRevealSound, playRevealSound, playCountdownTick, setRevealMuted, isRevealMuted, playGiftLanded, stopGiftLanded } from './revealSound';
 
@@ -955,18 +956,23 @@ function RevealStage({ gift, data, api, hasFrame, walletHref, guessed, guessedNa
           )}
 
           {/* Share the moment (never the amount). An apology is only shared once it's settled. */}
-          {(whisperType !== 'sorry' || forgiven === 'forgiven') && <a
-            href={`https://wa.me/?text=${encodeURIComponent(whisperType === 'sorry'
-              ? 'We made up 🤝❤️ Someone sent me a Sorry Whisper on Giftnify and I forgave them. Too shy to say sorry? https://giftnify.app/whisper/sorry'
-              : whisperType
-              ? `Someone sent me an anonymous ${whisperDef(whisperType).label} Whisper 🤫 on Giftnify! Send yours: https://giftnify.app/whisper`
-              : `I just got Giftnified! 🎁 ${data.anonymous ? 'Someone' : data.senderFirst} sent me a ${gift.occasion.toLowerCase()} mystery gift. Send one: https://giftnify.app`)}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-3 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#25D366]/15 text-sm font-bold text-[#7EF0A8] ring-1 ring-inset ring-[#25D366]/30 transition hover:bg-[#25D366]/25"
-          >
-            <Share2 className="size-4" aria-hidden /> {whisperType === 'sorry' ? 'Share "We made up" on WhatsApp Status' : 'Post it on WhatsApp Status'}
-          </a>}
+          {(whisperType !== 'sorry' || forgiven === 'forgiven') && (
+            <ShareMoment
+              text={whisperType === 'sorry'
+                ? 'We made up 🤝❤️ Someone sent me a Sorry Whisper on Giftnify and I forgave them. Too shy to say sorry? https://giftnify.app/whisper/sorry'
+                : whisperType
+                ? `Someone sent me an anonymous ${whisperDef(whisperType).label} Whisper 🤫 on Giftnify! Send yours: https://giftnify.app/whisper`
+                : `I just got Giftnified! 🎁 ${data.anonymous ? 'Someone' : data.senderFirst} sent me a ${gift.occasion.toLowerCase()} mystery gift. Send one: https://giftnify.app`}
+              card={{
+                title: !hidden && whisperType ? 'Secret giver unlocked' : whisperType === 'crush' ? 'I have a secret admirer' : whisperType === 'sorry' ? 'We made up' : whisperType === 'birthday' ? 'Someone remembered my birthday' : whisperType ? 'Someone whispered to me' : 'I just got Giftnified',
+                subtitle: whisperType ? `A ${whisperDef(whisperType).label} Whisper on Giftnify` : `A mystery ${gift.occasion.toLowerCase()} gift`,
+                giver: hidden ? null : (shownName || null),
+                message: gift.messageText || null,
+                footer: whisperType ? 'Send yours free · giftnify.app/whisper' : 'Send a mystery gift · giftnify.app',
+              }}
+              label={whisperType === 'sorry' ? 'Share "We made up" on WhatsApp Status' : 'Share to WhatsApp Status'}
+            />
+          )}
 
           {data.wallet?.credited && (
             <a
@@ -987,6 +993,31 @@ function RevealStage({ gift, data, api, hasFrame, walletHref, guessed, guessedNa
           )}
       </div>
     </div>
+  );
+}
+
+/* ---------- Share the moment as a branded image ---------- */
+
+function ShareMoment({ card, text, label }: { card: ShareCard; text: string; label: string }) {
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const go = async () => {
+    setBusy(true); setNote(null);
+    try {
+      const blob = await drawShareCard(card);
+      const r = await shareImage(blob, text, 'giftnify-whisper.png');
+      if (r === 'saved') setNote('Picture saved. Add it to your WhatsApp Status from your gallery.');
+    } catch { setNote('Couldn\'t make the picture. Try again.'); }
+    finally { setBusy(false); }
+  };
+  return (
+    <>
+      <button type="button" onClick={go} disabled={busy}
+        className="mt-3 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#25D366] text-sm font-extrabold text-white shadow-lg transition hover:brightness-105 active:scale-[0.98] disabled:opacity-70">
+        {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Share2 className="size-4" aria-hidden />} {busy ? 'Making your picture…' : label}
+      </button>
+      {note && <p className="mt-2 text-center text-xs text-white/70" role="status">{note}</p>}
+    </>
   );
 }
 

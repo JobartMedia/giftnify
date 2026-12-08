@@ -6,6 +6,7 @@ import { WHISPERS, whisperDef, type WhisperType } from "@/components/giftnify/wh
 import { useContent } from "@/lib/content";
 import { useMe } from "@/lib/auth";
 import { sendWhisper } from "@/lib/whispers.functions";
+import { genieWhisper } from "@/lib/ai.functions";
 
 export const Route = createFileRoute("/whisper/$type")({
   validateSearch: z.object({ to: z.string().optional(), contact: z.string().optional() }),
@@ -19,7 +20,7 @@ export const Route = createFileRoute("/whisper/$type")({
 function WhisperPage() {
   const { type } = Route.useParams();
   const s = Route.useSearch();
-  const { currencies, deliveryChannels } = useContent();
+  const { currencies, deliveryChannels, features } = useContent();
   const { me } = useMe();
 
   return (
@@ -38,6 +39,7 @@ function WhisperPage() {
         submit={sendWhisper}
         onCheckout={(url) => { window.location.href = url; }}
         myWhispersHref="/activity"
+        genie={features.genie ? (a) => genieWhisper(a as unknown as Record<string, string>) : null}
       />
     </AppShell>
   );

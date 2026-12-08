@@ -12,7 +12,7 @@ class GiftSenseController extends Controller
 {
     public function index(): Response
     {
-        return Inertia::render('GiftSense/Index');
+        return Inertia::render('GiftSense/Index', ['ready' => \App\Services\AiSettings::ready()]);
     }
 
     public function generate(Request $request)

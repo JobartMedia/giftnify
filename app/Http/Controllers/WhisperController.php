@@ -21,6 +21,7 @@ class WhisperController extends Controller
 
     public function compose(Request $request, string $type)
     {
+        if (!\App\Services\SiteContent::features()['whisper']) return redirect('/');
         if (!WhisperTypes::exists($type)) return redirect('/whisper');
         return Inertia::render('Whisper/Compose', [
             'type' => $type,

@@ -2,7 +2,7 @@ import React from 'react';
 import { Head, usePage } from '@inertiajs/react';
 import { AppLayout } from '../../Layouts/AppLayout';
 import { WhisperComposer, type WhisperPayload, type WhisperResult } from '../../Components/whisper/WhisperComposer';
-import { whisperDef, pexels, type WhisperType } from '../../Components/whisper/whispers';
+import { whisperDef, whisperImage, type WhisperType } from '../../Components/whisper/whispers';
 
 const csrfHeaders = (): Record<string, string> => {
   const m = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/);
@@ -36,7 +36,7 @@ export default function WhisperCompose({ type, to, contact }: { type: WhisperTyp
       <Head title={`${def.label} Whisper — Giftnify`}>
         <meta name="description" content={`${def.tagline} Send an anonymous ${def.label} Whisper on Giftnify. They get hints and 3 guesses.`} />
         <meta property="og:title" content={`${def.label} Whisper · Giftnify`} />
-        <meta property="og:image" content={pexels(def.photo, 1200)} />
+        <meta property="og:image" content={whisperImage(def.photo)} />
       </Head>
       <WhisperComposer
         type={type}
@@ -51,6 +51,12 @@ export default function WhisperCompose({ type, to, contact }: { type: WhisperTyp
         submit={submit}
         onCheckout={(url) => { window.location.href = url; }}
         myWhispersHref="/gifts"
+        genie={cms?.genie ? async (a) => {
+          const res = await fetch('/genie/whisper', { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...csrfHeaders() }, body: JSON.stringify(a) });
+          const d = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(d.message || 'GiftGenie didn\'t answer. Try again.');
+          return d;
+        } : null}
       />
     </AppLayout>
   );

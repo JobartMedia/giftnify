@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Reveal } from '../motion/Motion';
+import { drawShareCard, shareImage } from './shareCard';
+import { WhisperGenie, type GenieAsk, type GenieAnswer } from './WhisperGenie';
 import { ArrowRight, Check, Copy, Gift, Link2, Loader2, Lock, Mail, MessageCircle, Phone, Plus, Share2, Sparkles, X } from 'lucide-react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { Glyph } from '../icons/Glyph';
-import { WHISPERS, HINT_IDEAS, whisperDef, fillName, suggestedGifts, pexels, pexelsSet, type WhisperType } from './whispers';
+import { WHISPERS, HINT_IDEAS, whisperDef, fillName, suggestedGifts, whisperImage, type WhisperType } from './whispers';
 
 /**
  * Write a whisper: who, how it reaches them, the message, hints for the
@@ -35,6 +37,8 @@ interface Props {
   /** Paid whispers continue at checkout. */
   onCheckout: (url: string) => void;
   myWhispersHref: string;
+  /** GiftGenie AI helper; hidden when not given. */
+  genie?: ((a: GenieAsk) => Promise<GenieAnswer>) | null;
 }
 
 const CHANNEL: Record<string, { icon: typeof Mail; label: string; placeholder: string; type: string }> = {
@@ -50,13 +54,13 @@ const store = {
   del(k: string) { try { localStorage.removeItem(k); } catch { /* ignore */ } },
 };
 
-export function Photo({ id, alt, className = '', sizes = '100vw', eager }: { id: number; alt: string; className?: string; sizes?: string; eager?: boolean }) {
+export function Photo({ id, alt, className = '', eager }: { id: string; alt: string; className?: string; sizes?: string; eager?: boolean }) {
   const [failed, setFailed] = useState(false);
   if (failed) return <span aria-hidden className={`block bg-gradient-plum ${className}`} />;
-  return <img src={pexels(id)} srcSet={pexelsSet(id)} sizes={sizes} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" onError={() => setFailed(true)} className={`object-cover ${className}`} />;
+  return <img src={whisperImage(id)} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" onError={() => setFailed(true)} className={`object-cover ${className}`} />;
 }
 
-export function WhisperComposer({ type, channels, currencies, defaultCurrency = 'NGN', initialTo = '', initialContact = '', signedIn, signInHref, hrefFor, submit, onCheckout, myWhispersHref }: Props) {
+export function WhisperComposer({ type, channels, currencies, defaultCurrency = 'NGN', initialTo = '', initialContact = '', signedIn, signInHref, hrefFor, submit, onCheckout, myWhispersHref, genie }: Props) {
   const reduceMotion = useReducedMotion();
   const def = whisperDef(type);
   const draftKey = `giftnify.whisper.${type}`;
@@ -78,6 +82,7 @@ export function WhisperComposer({ type, channels, currencies, defaultCurrency = 
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState<Extract<WhisperResult, { ok: true }> | null>(null);
   const [copied, setCopied] = useState(false);
+  const [sharing, setSharing] = useState(false);
 
   // Keep a draft, so signing in (or a dropped connection) doesn't lose it.
   useEffect(() => {
@@ -165,10 +170,19 @@ export function WhisperComposer({ type, channels, currencies, defaultCurrency = 
         </p>
         {!sent.delivered && (
           <div className="mt-6 grid gap-2.5">
-            <a href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer"
-              className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-[#25D366] px-5 font-extrabold text-white shadow-soft">
-              <Share2 className="size-5" aria-hidden /> Send on WhatsApp
-            </a>
+            <button type="button" disabled={sharing} onClick={async () => {
+                setSharing(true);
+                try {
+                  const blob = await drawShareCard({ title: `${first}, someone has a secret for you`, subtitle: `An anonymous ${def.label} Whisper`, giver: null,
+                    message: 'Tap the link to read it, then try to guess who I am. You get 3 tries.', footer: 'Open your whisper on giftnify.app' });
+                  await shareImage(blob, shareText, 'giftnify-whisper.png');
+                } catch { window.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, '_blank', 'noopener'); }
+                finally { setSharing(false); }
+              }}
+              className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-[#25D366] px-5 font-extrabold text-white shadow-soft disabled:opacity-70">
+              {sharing ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <Share2 className="size-5" aria-hidden />} Send on WhatsApp with a picture
+            </button>
+            <a href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer" className="text-sm font-bold text-ink-soft hover:text-ink">Send the link only</a>
             <button type="button" onClick={copy} className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full border border-line bg-white px-5 font-extrabold text-ink">
               {copied ? <Check className="size-5 text-[#0B7A55]" aria-hidden /> : <Copy className="size-5" aria-hidden />} {copied ? 'Link copied' : 'Copy link'}
             </button>
@@ -269,6 +283,7 @@ export function WhisperComposer({ type, channels, currencies, defaultCurrency = 
               ))}
               <span className="ml-auto text-xs text-ink-soft">{message.length}/1000</span>
             </div>
+            {genie && <WhisperGenie type={type} to={to} draft={message} ask={genie} onUse={(t) => { setMessage(t.slice(0, 1000)); setEdited(true); setPicked('own'); }} />}
             </Reveal>
           </section>
 
@@ -313,6 +328,8 @@ export function WhisperComposer({ type, channels, currencies, defaultCurrency = 
                 <button type="button" onClick={addCustom} disabled={hints.length >= 3 || customHint.trim().length < 3} aria-label="Add hint"
                   className="grid size-[52px] shrink-0 place-items-center rounded-2xl bg-ink text-white disabled:opacity-40"><Plus className="size-5" aria-hidden /></button>
               </div>
+              {genie && <WhisperGenie type={type} to={to} draft={message} mode="hints" compact ask={genie}
+                onUse={(t) => setHints((cur) => (cur.includes(t) || cur.length >= 3 ? cur : [...cur, t.slice(0, 120)]))} />}
             </div>
             </Reveal>
           </section>

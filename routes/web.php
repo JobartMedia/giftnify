@@ -46,6 +46,7 @@ Route::get('/@{username}', [\App\Http\Controllers\CreatorController::class, 'sho
     ->where('username', '[A-Za-z0-9_]{3,30}')->name('creator.show');
 
 // Google Contacts + Calendar
+Route::get('/media/music/{id}', [\App\Http\Controllers\Admin\ContentController::class, 'musicFile'])->where('id', 'u[a-z0-9]{10}')->name('music.file');
 Route::get('/auth/google', [\App\Http\Controllers\GoogleController::class, 'login'])->middleware('throttle:20,1')->name('google.login');
 Route::get('/integrations/google/callback', [\App\Http\Controllers\GoogleController::class, 'callback'])->name('google.callback');
 Route::get('/integrations/google/app/{user}', [\App\Http\Controllers\GoogleController::class, 'appStart'])->middleware('signed')->name('google.app-start');
@@ -62,6 +63,9 @@ Route::get('/leaderboard', [\App\Http\Controllers\LeaderboardController::class, 
 Route::get('/giftsense', [GiftSenseController::class, 'index'])->name('giftsense.index');
 Route::post('/giftsense/generate', [GiftSenseController::class, 'generate'])->name('giftsense.generate');
 Route::post('/giftsense/write-message', [GiftSenseController::class, 'writeMessage'])->name('giftsense.write_message');
+Route::get('/genie/status', [\App\Http\Controllers\GenieController::class, 'status']);
+Route::post('/genie/chat', [\App\Http\Controllers\GenieController::class, 'chat'])->middleware('throttle:12,1');
+Route::post('/genie/whisper', [\App\Http\Controllers\GenieController::class, 'whisper'])->middleware('throttle:12,1');
 
 // Occasions & Calendar
 Route::get('/occasions', [OccasionsController::class, 'index'])->name('occasions.index');
@@ -124,6 +128,17 @@ Route::middleware('auth')->group(function () {
         Route::get('/settings/payments', [AdminController::class, 'paymentSettings'])->name('settings.payments');
         Route::post('/settings/payments', [AdminController::class, 'savePaymentSettings'])->name('settings.payments.save');
         Route::get('/settings/google', [AdminController::class, 'googleSettings'])->name('settings.google');
+        Route::get('/settings/ai', [AdminController::class, 'aiSettings'])->name('settings.ai');
+        Route::get('/content', [\App\Http\Controllers\Admin\ContentController::class, 'index'])->name('content');
+        Route::post('/content/texts', [\App\Http\Controllers\Admin\ContentController::class, 'saveTexts']);
+        Route::post('/content/whisper', [\App\Http\Controllers\Admin\ContentController::class, 'saveWhisper']);
+        Route::post('/content/whisper/image', [\App\Http\Controllers\Admin\ContentController::class, 'whisperImage']);
+        Route::delete('/content/whisper/image/{key}', [\App\Http\Controllers\Admin\ContentController::class, 'resetWhisperImage']);
+        Route::post('/content/music', [\App\Http\Controllers\Admin\ContentController::class, 'addMusic']);
+        Route::post('/content/music/{id}', [\App\Http\Controllers\Admin\ContentController::class, 'toggleMusic']);
+        Route::delete('/content/music/{id}', [\App\Http\Controllers\Admin\ContentController::class, 'deleteMusic']);
+        Route::post('/settings/ai', [AdminController::class, 'saveAiSettings'])->name('settings.ai.save');
+        Route::post('/settings/ai/test', [AdminController::class, 'testAi'])->middleware('throttle:10,1')->name('settings.ai.test');
         Route::post('/settings/google', [AdminController::class, 'saveGoogleSettings'])->name('settings.google.save');
         Route::post('/settings/payments/check', [AdminController::class, 'checkPaystack'])->middleware('throttle:10,1')->name('settings.payments.check');
         Route::get('/promos', [AdminController::class, 'promos'])->name('promos');

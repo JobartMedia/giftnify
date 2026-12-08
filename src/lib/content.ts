@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "./api";
 import { CURRENCIES, type Currency, type CurrencyCode, SERVICE_FEE_RATE } from "./currency";
 import { GIFT_ITEMS, OCCASIONS } from "./gifts";
+import { applyWhisperContent, type WhisperContent } from "@/components/giftnify/whisper/whispers";
+import type { MusicTrack } from "@/components/giftnify/recorder/MessageRecorder";
 
 export interface Occasion { id: string; label: string; icon: string }
 export interface CatalogItem { name: string; cat: string; icon: string; price: number }
@@ -15,8 +17,10 @@ export interface AppContent {
   limits: Limits;
   /** Delivery channels the website can actually send on (always includes Link). */
   deliveryChannels: string[];
+  /** Background music for video and voice messages (Admin → Site content). */
+  music: MusicTrack[];
 }
-export interface Features { giftsense: boolean; promo_codes: boolean; video_messages: boolean; voice_messages: boolean; google_login?: boolean }
+export interface Features { giftsense: boolean; promo_codes: boolean; video_messages: boolean; voice_messages: boolean; google_login?: boolean; genie?: boolean; whisper?: boolean; background_music?: boolean }
 export interface Limits { max_gift_usd: number; daily_gifts: number }
 export const DEFAULT_FEATURES: Features = { giftsense: true, promo_codes: true, video_messages: true, voice_messages: true };
 export const DEFAULT_LIMITS: Limits = { max_gift_usd: 1000, daily_gifts: 20 };
@@ -40,6 +44,7 @@ export const FALLBACK_CONTENT: AppContent = {
   features: DEFAULT_FEATURES,
   limits: DEFAULT_LIMITS,
   deliveryChannels: ["Link"],
+  music: [],
 };
 
 export const contentQueryKey = ["cms", "content"] as const;
@@ -53,12 +58,15 @@ interface ContentResponse {
   text?: Partial<AppText>;
   limits?: Partial<Limits>;
   delivery_channels?: string[];
+  music?: MusicTrack[];
+  whisper_content?: WhisperContent;
 }
 
 /** The same occasions, catalogue, currencies and switches the website's admin sets. */
 async function fetchContent(): Promise<AppContent> {
   try {
     const r = await api<ContentResponse>("/content");
+    applyWhisperContent(r.whisper_content);
     const currencies = r.currencies
       .filter((c) => c.code in CURRENCIES)
       .map((c) => ({
@@ -74,6 +82,7 @@ async function fetchContent(): Promise<AppContent> {
       features: { ...DEFAULT_FEATURES, ...r.features },
       limits: { ...DEFAULT_LIMITS, ...(r.limits ?? {}) },
       deliveryChannels: r.delivery_channels?.length ? r.delivery_channels : ["Link"],
+      music: r.music ?? [],
     };
   } catch {
     return FALLBACK_CONTENT;

@@ -30,3 +30,10 @@ export async function giftSense({ data }: {
     recommendations: r.recommendations.map((x, i) => ({ ...x, tag: x.tag || "Idea", match: Math.max(70, 96 - i * 4) })),
   };
 }
+
+/** GiftGenie chat and Whisper helper (real AI on the website). */
+export const genieStatus = () => api<{ ready: boolean; web_search: boolean }>("/ai/genie");
+export const genieChat = (messages: { role: "user" | "assistant"; content: string }[], currency: string) =>
+  api<import("@/components/giftnify/genie/GenieChat").GenieReply>("/ai/genie", { body: { messages, currency } });
+export const genieWhisper = (body: Record<string, string>) =>
+  api<{ options: { text: string; note: string }[]; tip: string }>("/ai/whisper", { body });

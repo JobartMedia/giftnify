@@ -43,7 +43,7 @@ export default function GoogleSettings({ settings }: { settings: Settings }) {
       <div className="mx-auto max-w-3xl space-y-6 pb-16">
         <div>
           <h1 className="flex items-center gap-3 text-2xl font-extrabold text-white"><CalendarDays className="size-6 text-pink-400" aria-hidden /> Google Contacts &amp; Calendar</h1>
-          <p className="mt-2 text-sm text-white/60">Lets people bring in their Google Contacts (with birthdays) and get a "Giftnify Birthdays" calendar with reminders. The secret is stored encrypted.</p>
+          <p className="mt-2 text-sm text-white/60">One Google key powers three things: <b className="text-white">Sign in / sign up with Google</b>, importing Google Contacts (with birthdays), and the "Giftnify Birthdays" calendar with reminders. The secret is stored encrypted. The "Continue with Google" button appears on the sign-in page as soon as both values are saved.</p>
         </div>
 
         <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
@@ -57,9 +57,10 @@ export default function GoogleSettings({ settings }: { settings: Settings }) {
           <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-white/75">
             <li>Go to <a className="font-semibold text-pink-300 underline" href="https://console.cloud.google.com/" target="_blank" rel="noreferrer">console.cloud.google.com</a> and create a project called Giftnify.</li>
             <li>APIs &amp; Services → Library: turn on <b>People API</b> and <b>Google Calendar API</b>.</li>
-            <li>OAuth consent screen (Google Auth Platform → Branding): app name Giftnify, your logo, support email, privacy policy link. Under Data access, add the scopes <code>contacts.readonly</code> and <code>calendar.app.created</code>.</li>
+            <li>OAuth consent screen (Google Auth Platform → Branding): app name Giftnify, your logo, support email, privacy policy link. Under Data access, add the scopes <code>openid</code>, <code>email</code>, <code>profile</code> (for "Sign in with Google"), <code>contacts.readonly</code> and <code>calendar.app.created</code>.</li>
             <li>Clients → Create client → <b>Web application</b>. Add the two values below, then copy the client ID and secret here.</li>
-            <li>While Google reviews the app, add testers under Audience (up to 100 people can use it before approval).</li>
+            <li>While Google reviews the app, add testers under Audience (up to 100 people can use it before approval). Sign-in alone (openid, email, profile) needs no review.</li>
+            <li>Testing on your PC? Add <code>http://127.0.0.1:8000</code> as an origin and <code>http://127.0.0.1:8000/integrations/google/callback</code> as a redirect URI too. The live site needs its own https address.</li>
           </ol>
           <div className="mt-4 grid gap-3">
             <CopyRow label="Authorised JavaScript origin" value={settings.origin} />

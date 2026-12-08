@@ -97,6 +97,36 @@ class AdminController extends Controller
         return back()->with('success', 'Google settings saved.');
     }
 
+    public function aiSettings(Request $request): Response
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+        return Inertia::render('Admin/AiSettings', ['settings' => \App\Services\AiSettings::status()]);
+    }
+
+    public function saveAiSettings(Request $request)
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+        $v = $request->validate([
+            'provider' => 'required|string|max:20', 'model' => 'nullable|string|max:80', 'api_key' => 'nullable|string|max:300',
+            'web_search' => 'boolean', 'enabled' => 'boolean', 'daily_limit' => 'nullable|integer|min:1|max:500', 'clear_key' => 'boolean',
+        ]);
+        if ($errors = \App\Services\AiSettings::save($v)) return back()->withErrors($errors);
+        AuditLog::record('settings.ai_updated', 'ai_settings', ['provider' => $v['provider'], 'model' => $v['model'] ?? null, 'key_changed' => !empty($v['api_key'])]);
+        return back()->with('success', 'AI settings saved.');
+    }
+
+    /** Sends one tiny prompt so the admin knows the key and model work. */
+    public function testAi(Request $request)
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+        try {
+            $r = \App\Services\Llm::complete('Reply with exactly: GiftGenie is ready.', [['role' => 'user', 'content' => 'Say it.']], ['max_tokens' => 30, 'temperature' => 0, 'timeout' => 30]);
+            return response()->json(['ok' => true, 'reply' => mb_substr($r['text'], 0, 120)]);
+        } catch (\Throwable $e) {
+            return response()->json(['ok' => false, 'message' => $e->getMessage()], 200);
+        }
+    }
+
     public function savePaymentSettings(Request $request)
     {
         abort_unless($request->user()->isAdmin(), 403);

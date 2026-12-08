@@ -8,6 +8,7 @@ import { writeMessage } from "@/lib/ai.functions";
 import type { MessageType } from "@/lib/gifts";
 import { useContent } from "@/lib/content";
 import { cn } from "@/lib/utils";
+import { MessageRecorder } from "./recorder/MessageRecorder";
 
 export interface MessageState { type: MessageType; text: string; mediaUrl?: string | undefined; duration?: number | undefined }
 
@@ -46,86 +47,17 @@ export function MessageComposer({ value, onChange, recipient, occasion }: { valu
 }
 
 function Recorder({ kind, value, onChange }: { kind: "video" | "audio"; value: MessageState; onChange: (m: MessageState) => void }) {
-  const [rec, setRec] = useState(false);
-  const [secs, setSecs] = useState(0);
-  const mr = useRef<MediaRecorder | null>(null);
-  const live = useRef<HTMLVideoElement>(null);
-  const stream = useRef<MediaStream | null>(null);
-  const MAX = 120;
-
-  useEffect(() => {
-    if (!rec) return;
-    const t = setInterval(() => setSecs((s) => { if (s + 1 >= MAX) stop(); return s + 1; }), 1000);
-    return () => clearInterval(t);
-  }, [rec]);
-  useEffect(() => () => stream.current?.getTracks().forEach((t) => t.stop()), []);
-
-  async function start() {
-    try {
-      const s = await navigator.mediaDevices.getUserMedia(kind === "video" ? { video: true, audio: true } : { audio: true });
-      stream.current = s;
-      if (live.current) { live.current.srcObject = s; void live.current.play(); }
-      const chunks: Blob[] = [];
-      const r = new MediaRecorder(s);
-      r.ondataavailable = (e) => chunks.push(e.data);
-      r.onstop = () => {
-        const blob = new Blob(chunks, { type: kind === "video" ? "video/webm" : "audio/webm" });
-        s.getTracks().forEach((t) => t.stop());
-        setSecs((d) => { onChange({ ...value, mediaUrl: URL.createObjectURL(blob), duration: d }); return d; });
-      };
-      r.start();
-      mr.current = r;
-      setSecs(0);
-      setRec(true);
-    } catch {
-      toast.error(`Couldn't access your ${kind === "video" ? "camera" : "microphone"}. Try uploading instead.`);
-    }
-  }
-  function stop() { mr.current?.stop(); setRec(false); }
-
-  function upload(f: File) {
-    const url = URL.createObjectURL(f);
-    const el = document.createElement(kind);
-    el.src = url;
-    el.onloadedmetadata = () => onChange({ ...value, mediaUrl: url, duration: Math.round(el.duration) || 0 });
-  }
-
+  const { music } = useContent();
   return (
     <div className="space-y-4">
-      <div className={cn("relative grid place-items-center overflow-hidden rounded-3xl bg-gradient-plum", kind === "video" ? "aspect-[4/5]" : "h-52")}>
-        {kind === "video" && rec && <video ref={live} muted playsInline className="absolute inset-0 size-full object-cover" />}
-        {kind === "video" && !rec && value.mediaUrl && <video src={value.mediaUrl} controls playsInline className="absolute inset-0 size-full object-cover" />}
-        {kind === "video" && !rec && !value.mediaUrl && (
-          <div className="text-center text-plum-foreground/80"><Video className="mx-auto size-10" /><p className="mt-2 text-sm font-semibold">Up to 2 minutes</p></div>
-        )}
-        {kind === "audio" && (
-          <div className="w-full px-6">
-            <div className="flex h-20 items-center justify-center gap-1">
-              {Array.from({ length: 36 }).map((_, i) => (
-                <motion.span key={i} className="w-1.5 rounded-full bg-primary"
-                  animate={{ height: rec ? [8, 12 + ((i * 37) % 52), 8] : 6 + ((i * 23) % 30) * (value.mediaUrl ? 1 : 0.3) }}
-                  transition={{ duration: 0.6 + (i % 5) * 0.1, repeat: rec ? Infinity : 0 }} />
-              ))}
-            </div>
-            {value.mediaUrl && !rec && <audio src={value.mediaUrl} controls className="mt-3 w-full" />}
-          </div>
-        )}
-        {rec && <span className="absolute left-4 top-4 flex items-center gap-2 rounded-full bg-plum/70 px-3 py-1 text-sm font-bold text-plum-foreground"><Circle className="size-3 fill-primary text-primary" />{fmt(secs)} / 02:00</span>}
-        {!rec && value.mediaUrl && kind === "audio" && <span className="absolute left-4 top-4 text-sm font-bold text-plum-foreground">{fmt(value.duration ?? 0)}</span>}
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        {rec ? (
-          <Btn onClick={stop} className="col-span-2"><Square className="size-4 fill-current" /> Stop · {fmt(secs)}</Btn>
-        ) : (
-          <>
-            <Btn onClick={start}><Circle className="size-4 fill-current" /> {value.mediaUrl ? "Re-record" : "Record"}</Btn>
-            <label className="inline-flex h-13 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-border bg-card text-[15px] font-bold hover:bg-blush">
-              <Upload className="size-4" /> Upload
-              <input type="file" accept={kind === "video" ? "video/*" : "audio/*"} hidden onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
-            </label>
-          </>
-        )}
-      </div>
+      <MessageRecorder
+        kind={kind}
+        maxSeconds={120}
+        music={music}
+        value={value.mediaUrl ? { url: value.mediaUrl, duration: value.duration } : null}
+        onRecorded={(r) => onChange({ ...value, mediaUrl: r.url, duration: r.duration })}
+        onReset={() => onChange({ ...value, mediaUrl: undefined, duration: undefined })}
+      />
       <textarea value={value.text} onChange={(e) => onChange({ ...value, text: e.target.value })} rows={2} placeholder="Add a short note (shown after the reveal)…"
         className="w-full resize-none rounded-2xl border border-input bg-card p-4 text-[15px] outline-none focus:border-primary focus:ring-4 focus:ring-primary/15" />
     </div>

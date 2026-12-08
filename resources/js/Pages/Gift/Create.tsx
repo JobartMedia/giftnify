@@ -3,6 +3,7 @@ import { Glyph } from '../../Components/icons/Glyph';
 import { Head, router, usePage } from '@inertiajs/react';
 import { AppLayout } from '../../Layouts/AppLayout';
 import { Icon3D } from '../../Components/Icon3D';
+import { MessageRecorder, type MusicTrack } from '../../Components/recorder/MessageRecorder';
 import { 
   ChevronLeft, ArrowRight, MessageSquare, Video, Mic, 
   Sparkles, Check, Gift as GiftIcon, DollarSign, Lock, 
@@ -82,13 +83,8 @@ export default function Create({ contacts, preselected, creator }: any) {
 
   const [recordedBlob, setRecordedBlob] = useState<Blob | null>(null);
   const [recordedUrl, setRecordedUrl] = useState<string | null>(null);
-  const [isRecording, setIsRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
 
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-  const timerRef = useRef<any>(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -192,60 +188,6 @@ export default function Create({ contacts, preselected, creator }: any) {
     }
   };
 
-  const startMediaRecording = async () => {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: messageType === 'video',
-        audio: true,
-      });
-      streamRef.current = stream;
-      if (videoRef.current && messageType === 'video') {
-        videoRef.current.srcObject = stream;
-        videoRef.current.play();
-      }
-
-      const recorder = new MediaRecorder(stream);
-      mediaRecorderRef.current = recorder;
-      const chunks: Blob[] = [];
-
-      recorder.ondataavailable = (e) => {
-        if (e.data.size > 0) chunks.push(e.data);
-      };
-
-      recorder.onstop = () => {
-        const mime = messageType === 'video' ? 'video/webm' : 'audio/webm';
-        const blob = new Blob(chunks, { type: mime });
-        setRecordedBlob(blob);
-        setRecordedUrl(URL.createObjectURL(blob));
-        stream.getTracks().forEach((track) => track.stop());
-      };
-
-      recorder.start();
-      setIsRecording(true);
-      setRecordSeconds(0);
-
-      timerRef.current = setInterval(() => {
-        setRecordSeconds((s) => {
-          if (s >= 59) {
-            stopMediaRecording();
-            return 60;
-          }
-          return s + 1;
-        });
-      }, 1000);
-    } catch {
-      toast.error('Camera / microphone access denied or unavailable.');
-    }
-  };
-
-  const stopMediaRecording = () => {
-    if (timerRef.current) clearInterval(timerRef.current);
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
-      mediaRecorderRef.current.stop();
-    }
-    setIsRecording(false);
-  };
-
   const resetRecording = () => {
     if (recordedUrl) URL.revokeObjectURL(recordedUrl);
     setRecordedBlob(null);
@@ -306,7 +248,9 @@ export default function Create({ contacts, preselected, creator }: any) {
         formData.append('on_wall', onWall ? '1' : '0');
       }
       if (recordedBlob) {
-        formData.append('media', recordedBlob, `greeting.webm`);
+        const t = recordedBlob.type || (messageType === 'video' ? 'video/webm' : 'audio/webm');
+        const ext = t.includes('mp4') ? (messageType === 'video' ? 'mp4' : 'm4a') : t.includes('ogg') ? 'ogg' : t.includes('mpeg') ? 'mp3' : t.includes('wav') ? 'wav' : 'webm';
+        formData.append('media', recordedBlob, `greeting.${ext}`);
       }
 
       const res = await fetch('/create', {
@@ -579,7 +523,7 @@ export default function Create({ contacts, preselected, creator }: any) {
                 <div className="flex items-center justify-between p-3.5 rounded-2xl bg-[#FFF0F7] border border-[#EADDE5]">
                   <div className="flex items-center gap-2 text-xs font-bold text-[#E5007D]">
                     <Sparkles className="w-4 h-4" />
-                    <span>Giftgenie A.i Writer</span>
+                    <span>GiftGenie Writer</span>
                   </div>
                   <button
                     type="button"
@@ -595,81 +539,15 @@ export default function Create({ contacts, preselected, creator }: any) {
             )}
 
             {messageType !== 'text' && (
-              <div className="p-6 rounded-2xl border-2 border-dashed border-[#EADDE5] bg-[#FFF0F7]/40 text-center space-y-4">
-                {recordedUrl ? (
-                  <div className="space-y-3">
-                    {messageType === 'video' ? (
-                      <div className="rounded-2xl overflow-hidden bg-black border border-[#EADDE5] max-h-60 mx-auto">
-                        <video src={recordedUrl} controls playsInline className="w-full h-full object-cover" />
-                      </div>
-                    ) : (
-                      <div className="p-4 rounded-2xl bg-white border border-[#EADDE5]">
-                        <audio src={recordedUrl} controls className="w-full" />
-                      </div>
-                    )}
-                    <button
-                      type="button"
-                      onClick={resetRecording}
-                      className="px-4 py-2 rounded-xl bg-white border border-[#EADDE5] text-[#251522] hover:bg-[#FFF0F7] font-bold text-xs transition shadow-soft"
-                    >
-                      Delete & Re-record
-                    </button>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    {messageType === 'video' && (
-                      <div className="w-full h-56 rounded-2xl bg-[#251522] border border-[#EADDE5] overflow-hidden relative flex items-center justify-center">
-                        <video ref={videoRef} muted playsInline className="w-full h-full object-cover" />
-                        {!isRecording && (
-                          <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/40 text-white">
-                            <Video className="w-8 h-8 text-[#E5007D] mb-1" />
-                            <span className="text-xs font-semibold">Camera preview starts on recording</span>
-                          </div>
-                        )}
-                        {isRecording && (
-                          <div className="absolute top-3 right-3 flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-600 text-white text-xs font-bold animate-pulse">
-                            <span className="w-2 h-2 rounded-full bg-white" />
-                            <span>00:{recordSeconds < 10 ? `0${recordSeconds}` : recordSeconds} / 01:00</span>
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {messageType === 'audio' && (
-                      <div className="py-6 space-y-2">
-                        <div className={`w-14 h-14 rounded-full mx-auto flex items-center justify-center transition-all ${
-                          isRecording ? 'bg-red-500/20 text-red-500 scale-110 shadow-lg' : 'bg-[#FFF0F7] text-[#E5007D]'
-                        }`}>
-                          <Mic className="w-7 h-7" />
-                        </div>
-                        {isRecording && (
-                          <p className="text-xs font-bold text-red-500 animate-pulse">
-                            Recording Audio: 00:{recordSeconds < 10 ? `0${recordSeconds}` : recordSeconds}
-                          </p>
-                        )}
-                      </div>
-                    )}
-
-                    {!isRecording ? (
-                      <button
-                        type="button"
-                        onClick={startMediaRecording}
-                        className="px-6 py-3 rounded-2xl bg-gradient-primary text-white font-bold text-xs shadow-glow hover:opacity-95 transition"
-                      >
-                        Start {messageType === 'video' ? 'Video' : 'Voice'} Recording (60s Max)
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={stopMediaRecording}
-                        className="px-6 py-3 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs shadow-lg transition"
-                      >
-                        Stop Recording
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
+              <MessageRecorder
+                key={messageType}
+                kind={messageType === 'video' ? 'video' : 'audio'}
+                maxSeconds={120}
+                music={(cms?.site?.music ?? []) as MusicTrack[]}
+                value={recordedUrl ? { url: recordedUrl, duration: recordSeconds } : null}
+                onRecorded={(r) => { setRecordedBlob(r.blob); setRecordedUrl(r.url); setRecordSeconds(r.duration); }}
+                onReset={resetRecording}
+              />
             )}
 
             <button

@@ -9,7 +9,6 @@ class AiService
 {
     public static function writeMessage(array $data): string
     {
-        $key = config('services.ai.key');
         // Any of these can be missing from the request; never index them directly.
         $recipient = trim((string)($data['recipient'] ?? '')) ?: 'a loved one';
         $occasion = trim((string)($data['occasion'] ?? '')) ?: 'special day';
@@ -18,8 +17,7 @@ class AiService
         $language = trim((string)($data['language'] ?? '')) ?: 'English';
         $length = trim((string)($data['length'] ?? '')) ?: 'medium';
 
-        if (!$key) {
-            // Intelligent fallback template
+        if (!AiSettings::ready()) {
             return "Wishing you an unforgettable {$occasion}, {$recipient}! May this day bring you endless joy and happiness. Enjoy every moment of your special gift!";
         }
 
@@ -28,22 +26,8 @@ class AiService
             if (!empty($draft)) {
                 $prompt .= " Polish and elevate this draft while keeping its heartfelt intent: \"{$draft}\".";
             }
-
-            $response = Http::withHeaders([
-                'Authorization' => "Bearer {$key}",
-                'Content-Type' => 'application/json',
-            ])->timeout(12)->post('https://api.openai.com/v1/chat/completions', [
-                'model' => 'gpt-4o-mini',
-                'messages' => [
-                    ['role' => 'system', 'content' => 'You are an elite luxury personal gift writer. Write emotional, warm, memorable gift cards. Return only the message text without quotation marks or conversational preamble.'],
-                    ['role' => 'user', 'content' => $prompt]
-                ],
-                'temperature' => 0.7,
-            ]);
-
-            if ($response->successful()) {
-                return trim($response->json('choices.0.message.content'));
-            }
+            $r = Llm::complete('You are GiftGenie, Giftnify\'s gift-message writer. Write emotional, warm, memorable gift messages that sound like a real person, not a greeting card. Nigerian warmth is welcome where it fits. Return only the message text, with no quotation marks or preamble.', [['role' => 'user', 'content' => $prompt]], ['max_tokens' => 500, 'temperature' => 0.8]);
+            if ($r['text'] !== '') return trim($r['text'], " \"\n");
         } catch (\Throwable $e) {
             Log::error('AI generation error: ' . $e->getMessage());
         }
@@ -59,7 +43,6 @@ class AiService
      */
     public static function giftSense(array $data): array
     {
-        $key = config('services.ai.key');
         $examples = [
             ['name' => 'Signature perfume', 'icon' => 'perfume', 'priceUsd' => 85, 'why' => 'A personal, everyday reminder of you.', 'tag' => 'Example'],
             ['name' => 'Spa day for one', 'icon' => 'spa', 'priceUsd' => 75, 'why' => 'Time to rest, which most people never book for themselves.', 'tag' => 'Example'],
@@ -69,7 +52,7 @@ class AiService
             ['name' => 'Cash gift', 'icon' => 'money', 'priceUsd' => 50, 'why' => 'Lets them choose exactly what they want.', 'tag' => 'Example'],
         ];
 
-        if (!$key) {
+        if (!AiSettings::ready()) {
             return ['examples' => true, 'recommendations' => $examples];
         }
 
@@ -80,19 +63,8 @@ class AiService
         );
 
         try {
-            $response = Http::withHeaders(['Authorization' => "Bearer {$key}"])
-                ->timeout(20)
-                ->post('https://api.openai.com/v1/chat/completions', [
-                    'model' => 'gpt-4o-mini',
-                    'temperature' => 0.8,
-                    'response_format' => ['type' => 'json_object'],
-                    'messages' => [
-                        ['role' => 'system', 'content' => 'You suggest thoughtful, specific gifts. Return JSON: {"ideas":[{"name": short gift name, "why": one sentence tied to their interests, "priceUsd": typical price as a number, "icon": one of ' . implode('|', self::IDEA_ICONS) . ', "tag": one or two words}]}. No brand claims you are unsure of.'],
-                        ['role' => 'user', 'content' => $prompt],
-                    ],
-                ]);
-
-            $ideas = (array)(json_decode((string)$response->json('choices.0.message.content'), true)['ideas'] ?? []);
+            $r = Llm::complete('You suggest thoughtful, specific gifts. Return only JSON: {"ideas":[{"name": short gift name, "why": one sentence tied to their interests, "priceUsd": typical price as a number, "icon": one of ' . implode('|', self::IDEA_ICONS) . ', "tag": one or two words}]}. No brand claims you are unsure of.', [['role' => 'user', 'content' => $prompt]], ['max_tokens' => 900]);
+            $ideas = (array)(Llm::json($r['text'])['ideas'] ?? []);
             $clean = [];
             foreach ($ideas as $i) {
                 if (empty($i['name']) || empty($i['why'])) continue;
@@ -176,39 +148,23 @@ class AiService
             preg_split('/\s+/', (string)($data['recipient_name'] ?? '')) ?: [],
         ), fn ($w) => mb_strlen($w) >= 3);
 
-        $key = config('services.ai.key');
-        if ($key) {
+        if (AiSettings::ready()) {
             try {
-                $response = Http::withHeaders([
-                    'Authorization' => "Bearer {$key}",
-                    'Content-Type' => 'application/json',
-                ])->timeout(10)->post('https://api.openai.com/v1/chat/completions', [
-                    'model' => 'gpt-4o-mini',
-                    'temperature' => 0.9,
-                    'messages' => [
-                        ['role' => 'system', 'content' => implode("\n", [
-                            'You write the single hint a person reads before they find out who sent them a mystery gift.',
-                            'Goal: curiosity without giving the sender away. The hint must honestly fit at least five different people in their life.',
-                            'Rules:',
-                            '- One sentence, 8 to 18 words, starting with "Someone who".',
-                            '- Warm, specific in feeling, vague in facts. Describe the kind of bond (time, trust, a shared season), never facts.',
-                            '- Never include names, initials, nicknames, places, dates, ages, numbers, jobs, physical traits, gendered words or pronouns (he/she/his/her), or family titles.',
-                            '- Never use: "someone special", "secret admirer", "who loves you", "who cares about you".',
-                            '- No emojis, no quotation marks.',
-                            'Return a JSON object: {"hints": [three different candidate sentences]}.',
-                        ])],
-                        ['role' => 'user', 'content' => "Private context (do not state it): the sender is their {$relationship}. Occasion: {$occasion}."],
-                    ],
-                    'response_format' => ['type' => 'json_object'],
-                ]);
-
-                if ($response->successful()) {
-                    $decoded = json_decode((string)$response->json('choices.0.message.content'), true);
-                    foreach ((array)($decoded['hints'] ?? []) as $candidate) {
-                        $clean = self::cleanHint((string)$candidate);
-                        if (self::hintIsValid($clean, $forbiddenNames)) {
-                            return $clean;
-                        }
+                $r = Llm::complete(implode("\n", [
+                    'You write the single hint a person reads before they find out who sent them a mystery gift.',
+                    'Goal: curiosity without giving the sender away. The hint must honestly fit at least five different people in their life.',
+                    'Rules:',
+                    '- One sentence, 8 to 18 words, starting with "Someone who".',
+                    '- Warm, specific in feeling, vague in facts. Describe the kind of bond (time, trust, a shared season), never facts.',
+                    '- Never include names, initials, nicknames, places, dates, ages, numbers, jobs, physical traits, gendered words or pronouns (he/she/his/her), or family titles.',
+                    '- Never use: "someone special", "secret admirer", "who loves you", "who cares about you".',
+                    '- No emojis, no quotation marks.',
+                    'Return only a JSON object: {"hints": [three different candidate sentences]}.',
+                ]), [['role' => 'user', 'content' => "Private context (do not state it): the sender is their {$relationship}. Occasion: {$occasion}."]], ['max_tokens' => 400, 'temperature' => 0.9, 'timeout' => 20]);
+                foreach ((array)(Llm::json($r['text'])['hints'] ?? []) as $candidate) {
+                    $clean = self::cleanHint((string)$candidate);
+                    if (self::hintIsValid($clean, $forbiddenNames)) {
+                        return $clean;
                     }
                 }
             } catch (\Throwable $e) {

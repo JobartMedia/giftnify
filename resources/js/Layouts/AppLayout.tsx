@@ -1,5 +1,6 @@
 import React, { ReactNode, useEffect } from 'react';
 import { Glyph } from '../Components/icons/Glyph';
+import { applyWhisperContent } from '../Components/whisper/whispers';
 import { toast } from 'sonner';
 import { InstallPrompt } from '../Components/InstallPrompt';
 import { Link, usePage } from '@inertiajs/react';
@@ -26,8 +27,8 @@ export function Wordmark({ light = false }: { light?: boolean }) {
 
 const DESKTOP_NAV = [
   { href: '/', label: 'Home' },
-  { href: '/giftsense', label: 'Giftgenie A.i' },
-  { href: '/creator', label: 'My gift link' },
+  { href: '/giftsense', label: 'GiftGenie' },
+  { href: '/creator', label: 'Gift link' },
   { href: '/whisper', label: 'Whisper' },
   { href: '/leaderboard', label: 'Leaderboard' },
   { href: '/occasions', label: 'Occasions' },
@@ -41,6 +42,7 @@ function isActive(path: string, href: string) {
 
 export const AppLayout: React.FC<Props> = ({ children }) => {
   const { auth, url, cms } = usePage().props as any;
+  applyWhisperContent(cms?.site?.whisper);
   const page = usePage();
   const path = String(page.url || url || '/').split('?')[0];
   const user = auth?.user;
@@ -88,19 +90,23 @@ export const AppLayout: React.FC<Props> = ({ children }) => {
             <Wordmark />
           </Link>
 
-          <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
-            {navItems.map((item) => {
+          <nav aria-label="Main" className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 lg:flex xl:gap-1">
+            {navItems.map((item, idx) => {
               const active = isActive(path, item.href);
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   aria-current={active ? 'page' : undefined}
-                  className={`relative rounded-full px-3.5 py-2 text-[14px] font-semibold transition-colors ${
+                  className={`relative shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-2 text-[14px] font-semibold leading-none transition-colors xl:px-3.5 ${idx >= 5 ? 'hidden xl:inline-flex' : 'inline-flex'} ${
                     active ? 'text-ink' : 'text-ink-soft hover:text-ink'
                   }`}
                 >
-                  <span className="inline-flex items-center gap-1">{item.href === '/whisper' && <Glyph name="whisper" size={16} />}{item.label}</span>
+                  <span className="inline-flex items-center gap-1.5">
+                    {item.href === '/whisper' && <Glyph name="whisper" size={16} />}
+                    {item.href === '/giftsense' && <Glyph name="sparkle" size={16} />}
+                    {item.label}
+                  </span>
                   {active && <span aria-hidden className="absolute inset-x-3.5 -bottom-[17px] h-[2px] rounded-full bg-magenta" />}
                 </Link>
               );
@@ -202,7 +208,7 @@ export const AppLayout: React.FC<Props> = ({ children }) => {
                 ['/leaderboard', 'Birthday leaderboard'],
                 ['/whisper', 'Send an anonymous whisper'],
                 ['/whisper/sorry', 'Say sorry with a whisper'],
-                ['/giftsense', 'Giftgenie A.i ideas'],
+                ['/giftsense', 'GiftGenie AI ideas'],
                 ['/occasions', 'Occasions & reminders'],
                 ['/demo', 'Sample unboxing'],
               ].map(([href, label]) => (

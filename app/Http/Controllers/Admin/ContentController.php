@@ -1,0 +1,102 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
+use App\Services\SiteContent;
+use App\Support\WhisperTypes;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Inertia\Inertia;
+
+/** Admin → Site content & media. */
+class ContentController extends Controller
+{
+    private function admin(Request $r): void
+    {
+        abort_unless($r->user()->isAdmin(), 403);
+    }
+
+    public function index(Request $request)
+    {
+        $this->admin($request);
+        return Inertia::render('Admin/Content', [
+            'texts' => SiteContent::texts(),
+            'textDefaults' => SiteContent::TEXT,
+            'features' => SiteContent::features(),
+            'featureLabels' => SiteContent::FEATURES,
+            'whisper' => SiteContent::whisper(),
+            'types' => collect(WhisperTypes::TYPES)->map(fn ($t, $id) => ['id' => $id, 'label' => $t['label']])->values(),
+            'music' => SiteContent::music(true),
+        ]);
+    }
+
+    public function saveTexts(Request $request)
+    {
+        $this->admin($request);
+        $v = $request->validate(['texts' => 'array', 'texts.*' => 'nullable|string|max:300', 'features' => 'array', 'features.*' => 'boolean']);
+        SiteContent::saveTexts($v['texts'] ?? [], $v['features'] ?? []);
+        AuditLog::record('content.texts_updated', 'site_content', ['features' => $v['features'] ?? []]);
+        return back()->with('success', 'Saved.');
+    }
+
+    public function saveWhisper(Request $request)
+    {
+        $this->admin($request);
+        $v = $request->validate(['types' => 'array', 'types.*.tagline' => 'nullable|string|max:120', 'types.*.heading' => 'nullable|string|max:120']);
+        SiteContent::saveWhisperTypes($v['types'] ?? []);
+        return back()->with('success', 'Whisper wording saved.');
+    }
+
+    public function whisperImage(Request $request)
+    {
+        $this->admin($request);
+        $v = $request->validate(['key' => 'required|string|max:20', 'image' => 'required|image|mimes:jpg,jpeg,png,webp|max:4096']);
+        abort_unless($v['key'] === 'hero' || WhisperTypes::exists($v['key']), 422);
+        SiteContent::setWhisperImage($v['key'], $request->file('image'));
+        AuditLog::record('content.whisper_image', 'site_content', ['key' => $v['key']]);
+        return back()->with('success', 'Picture updated.');
+    }
+
+    public function resetWhisperImage(Request $request, string $key)
+    {
+        $this->admin($request);
+        SiteContent::removeWhisperImage($key);
+        return back()->with('success', 'Back to the Giftnify picture.');
+    }
+
+    public function addMusic(Request $request)
+    {
+        $this->admin($request);
+        $v = $request->validate(['title' => 'required|string|max:40', 'mood' => 'nullable|string|max:20', 'file' => 'required|file|mimes:mp3,mpga,m4a,aac,ogg,wav|max:10240']);
+        SiteContent::addMusic($v['title'], (string)($v['mood'] ?? ''), $request->file('file'));
+        AuditLog::record('content.music_added', 'site_content', ['title' => $v['title']]);
+        return back()->with('success', 'Track added. Only upload music you have the rights to.');
+    }
+
+    public function toggleMusic(Request $request, string $id)
+    {
+        $this->admin($request);
+        SiteContent::toggleMusic($id, $request->boolean('enabled'));
+        return back();
+    }
+
+    public function deleteMusic(Request $request, string $id)
+    {
+        $this->admin($request);
+        SiteContent::deleteMusic($id);
+        return back()->with('success', 'Track removed.');
+    }
+
+    /** Uploaded tracks, readable from the app too (CORS) so they can be mixed into recordings. */
+    public function musicFile(string $id)
+    {
+        $path = SiteContent::musicPath($id);
+        abort_unless($path && Storage::disk('public')->exists($path), 404);
+        return response()->file(Storage::disk('public')->path($path), [
+            'Access-Control-Allow-Origin' => '*',
+            'Cache-Control' => 'public, max-age=604800',
+        ]);
+    }
+}

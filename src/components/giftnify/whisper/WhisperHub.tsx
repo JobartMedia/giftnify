@@ -28,7 +28,7 @@ export function WhisperHub({ hrefFor, demoHref }: { hrefFor: (t: WhisperType) =>
     <div className="mx-auto max-w-6xl pb-12">
       {/* Hero */}
       <section className="relative overflow-hidden rounded-[2rem] bg-plum text-white">
-        <Photo id={HERO_PHOTO} alt="A young woman in Lagos smiling at a message on her phone" className="absolute inset-0 size-full" eager sizes="(min-width: 1152px) 1152px, 100vw" />
+        <Photo id={HERO_PHOTO} alt="Giftnify Whisper: an open mystery gift glowing with anonymous messages" className="absolute inset-0 size-full object-[72%_50%]" eager sizes="(min-width: 1152px) 1152px, 100vw" />
         <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#2A0B1F] via-[#2A0B1F]/75 to-[#2A0B1F]/5 md:bg-gradient-to-r md:from-[#2A0B1F] md:via-[#2A0B1F]/80 md:to-transparent" />
         <WhisperBubbles lines={[...BUBBLES]} className="absolute right-4 top-5 sm:right-8 sm:top-8 md:right-10 md:top-auto md:bottom-10" />
         <div className="relative px-5 pb-8 pt-60 sm:px-10 sm:pt-72 md:max-w-xl md:py-20">
@@ -52,7 +52,6 @@ export function WhisperHub({ hrefFor, demoHref }: { hrefFor: (t: WhisperType) =>
                 <span className="relative block aspect-[4/3] overflow-hidden bg-petal">
                   <Photo id={w.photo} alt={w.photoAlt} className="size-full transition duration-500 group-hover:scale-105" sizes="(min-width: 1024px) 280px, 50vw" />
                   <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/25 to-transparent" />
-                  <span className="absolute left-2.5 top-2.5 grid size-11 place-items-center rounded-2xl bg-white/95 shadow-lg backdrop-blur transition duration-300 group-hover:-rotate-6 group-hover:scale-110" aria-hidden><Glyph name={w.id} size={30} /></span>
                 </span>
                 <span className="block p-3.5 sm:p-4">
                   <span className="block font-display text-base font-extrabold text-ink sm:text-lg">{w.label}</span>

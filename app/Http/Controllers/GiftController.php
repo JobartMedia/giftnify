@@ -82,7 +82,7 @@ class GiftController extends Controller
             'item' => 'nullable|string|max:100',
             'relationship' => 'nullable|string|in:' . implode(',', AiService::RELATIONSHIPS),
             'sender_hint' => 'nullable|string|max:180',
-            'media' => 'nullable|file|mimes:webm,mp4,mov,ogg,mp3,wav|max:51200', // 50MB max
+            'media' => 'nullable|file|mimes:webm,weba,mp4,m4a,m4v,mov,ogg,oga,mp3,wav,aac|max:51200', // 50MB max
             // How the mystery plays out
             'reveal_mode' => 'nullable|in:classic,guess,anonymous',
             'guess_hints' => 'nullable|array|max:3',
