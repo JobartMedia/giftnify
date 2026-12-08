@@ -37,7 +37,7 @@ export default function LeaderboardPage(props: BoardData) {
     <AppLayout>
       <Head title="Birthday Leaderboard — Giftnify">
         <meta name="description" content="Who got the most love on their birthday this month? See the Giftnify Birthday Leaderboard." />
-        <meta property="og:title" content={`Most Gifted · ${props.title} 🎉`} />
+        <meta property="og:title" content={`Most Gifted · ${props.title}`} />
       </Head>
       <LeaderboardView
         data={props}

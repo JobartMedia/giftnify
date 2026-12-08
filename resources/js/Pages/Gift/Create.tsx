@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { Glyph } from '../../Components/icons/Glyph';
 import { Head, router, usePage } from '@inertiajs/react';
 import { AppLayout } from '../../Layouts/AppLayout';
 import { Icon3D } from '../../Components/Icon3D';
@@ -384,7 +385,7 @@ export default function Create({ contacts, preselected, creator }: any) {
 
         {isSorry && (
           <div className="flex items-center gap-3 rounded-2xl bg-gradient-plum px-5 py-4 text-white">
-            <span className="text-2xl" aria-hidden>🤍</span>
+            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-white/95"><Glyph name="sorry" size={30} /></span>
             <div className="min-w-0 flex-1">
               <p className="font-extrabold">Sorry Whisper{recipientName ? ` to ${recipientName}` : ''}</p>
               <p className="text-sm text-white/75">Your apology and gift are ready. Add how to reach them, then pay.</p>

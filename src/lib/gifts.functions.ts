@@ -23,7 +23,7 @@ export interface SealedGift {
   locked: boolean;
   unlockAt: string | null;
   sorry?: boolean;
-  whisper?: { type: string; label: string; emoji: string } | null;
+  whisper?: { type: string; label: string; emoji?: string } | null;
   free?: boolean;
 }
 
@@ -54,7 +54,7 @@ interface SealedResponse {
     message_text: string | null; media_url: string | null; hint: string | null; revealed: boolean; has_reply: boolean;
     reveal_mode?: string; guess?: { hints?: string[]; tries_left?: number; result?: "correct" | "out" | "skipped" | null } | null;
     teaser?: string | null; locked?: boolean; unlock_at?: string | null; sorry?: boolean;
-    whisper?: { type: string; label: string; emoji: string } | null; free?: boolean;
+    whisper?: { type: string; label: string; emoji?: string } | null; free?: boolean;
   };
   banks?: string[];
 }

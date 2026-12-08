@@ -21,7 +21,6 @@ export const HERO_PHOTO = 30675544;
 export interface WhisperDef {
   id: WhisperType;
   label: string;
-  emoji: string;
   tagline: string;
   /** What the receiver reads first. {n} = their first name. */
   heading: string;
@@ -37,84 +36,84 @@ export interface WhisperDef {
 
 export const WHISPERS: WhisperDef[] = [
   {
-    id: 'crush', label: 'Crush', emoji: '💘', tagline: "Tell them how you feel, without the fear.",
+    id: 'crush', label: 'Crush', tagline: "Tell them how you feel, without the fear.",
     heading: '{n}, someone has a crush on you.', photo: 38686548, photoAlt: 'A happy couple in traditional outfits in a garden',
     templates: [
-      "{n}, I've wanted to tell you this for a while. You're amazing, and I can't stop thinking about you. 💘",
+      "{n}, I've wanted to tell you this for a while. You're amazing, and I can't stop thinking about you.",
       'Your smile makes my whole day, {n}. I just had to say it.',
       "I like you, {n}. Like, really like you. Can you guess who I am?",
     ],
-    yes: "The feeling's mutual 💘", yesIf: "they say the feeling's mutual", gift: 'normal',
+    yes: "The feeling's mutual", yesIf: "they say the feeling's mutual", gift: 'normal',
   },
   {
-    id: 'sorry', label: 'Sorry', emoji: '🤍', tagline: 'Too shy to say sorry face-to-face? Whisper it.',
+    id: 'sorry', label: 'Sorry', tagline: 'Too shy to say sorry face-to-face? Whisper it.',
     heading: '{n}, someone is sorry.', photo: 5699848, photoAlt: 'A man apologising to his partner at home',
     templates: [
       "{n}, I'm sorry. I hate that I hurt you. Please forgive me.",
       "I was wrong and you were right. No excuses. I miss us, {n}.",
       "I've been thinking about what I said. I'm truly sorry. Can we talk?",
     ],
-    yes: 'I forgive you ❤️', yesIf: 'they forgive you', gift: 'sorry',
+    yes: 'I forgive you', yesIf: 'they forgive you', gift: 'sorry',
   },
   {
-    id: 'birthday', label: 'Birthday', emoji: '🎂', tagline: 'A secret birthday wish they have to guess.',
+    id: 'birthday', label: 'Birthday', tagline: 'A secret birthday wish they have to guess.',
     heading: '{n}, someone remembered your birthday.', photo: 7867927, photoAlt: 'A woman celebrating with a birthday cake',
     templates: [
-      'Happy birthday, {n}! 🎂 May this year bring you everything you have been praying for.',
+      'Happy birthday, {n}!  May this year bring you everything you have been praying for.',
       "Happy birthday to one of my favourite people. You don't know how much you mean to me, {n}.",
-      'Cheers to you, {n}! Enjoy your day. Guess who remembered? 😉',
+      'Cheers to you, {n}! Enjoy your day. Guess who remembered?',
     ],
-    yes: 'This made my day ❤️', yesIf: 'they send a heart back', gift: 'normal',
+    yes: 'This made my day', yesIf: 'they send a heart back', gift: 'normal',
   },
   {
-    id: 'missyou', label: 'Miss You', emoji: '🥺', tagline: 'Break the silence. Tell them you miss them.',
+    id: 'missyou', label: 'Miss You', tagline: 'Break the silence. Tell them you miss them.',
     heading: '{n}, someone misses you.', photo: 2170458, photoAlt: 'Two friends laughing together outdoors',
     templates: [
       "{n}, I miss you. I miss our gist and our laughter. Let's talk soon.",
       "It's been too long. I think about you often, {n}. I miss us.",
       'Life has been busy, but you have been on my mind, {n}. Miss you!',
     ],
-    yes: 'Miss you too ❤️', yesIf: 'they say they miss you too', gift: 'normal',
+    yes: 'Miss you too', yesIf: 'they say they miss you too', gift: 'normal',
   },
   {
-    id: 'thanks', label: 'Thank You', emoji: '🙌🏾', tagline: 'Thank someone who never knew they helped.',
+    id: 'thanks', label: 'Thank You', tagline: 'Thank someone who never knew they helped.',
     heading: '{n}, someone is grateful for you.', photo: 30677594, photoAlt: 'A smiling woman waving, holding her phone',
     templates: [
       "{n}, thank you. What you did meant more to me than you'll ever know.",
       "I never said it properly, so here it is: thank you, {n}. You're a blessing.",
       'You helped me when I needed it most, {n}. I will never forget it.',
     ],
-    yes: "You're welcome ❤️", yesIf: 'they send a heart back', gift: 'normal',
+    yes: "You're welcome", yesIf: 'they send a heart back', gift: 'normal',
   },
   {
-    id: 'prayer', label: 'Prayer', emoji: '🙏🏾', tagline: "Let them know someone is praying for them.",
+    id: 'prayer', label: 'Prayer', tagline: "Let them know someone is praying for them.",
     heading: '{n}, someone is praying for you.', photo: 6860405, photoAlt: 'A woman praying with her hands together',
     templates: [
       '{n}, I am praying for you. God has not forgotten you. Your season is coming.',
       'May God strengthen you and give you peace, {n}. You are not alone.',
       'I lifted your name in prayer today, {n}. Everything will be alright.',
     ],
-    yes: 'Amen 🙏🏾', yesIf: 'they say Amen', gift: 'normal',
+    yes: 'Amen', yesIf: 'they say Amen', gift: 'normal',
   },
   {
-    id: 'kudos', label: 'Kudos', emoji: '🏆', tagline: 'Praise a colleague. Let the work speak.',
+    id: 'kudos', label: 'Kudos', tagline: 'Praise a colleague. Let the work speak.',
     heading: '{n}, someone at work noticed you.', photo: 30688588, photoAlt: 'Colleagues in a Lagos office giving a high five',
     templates: [
       '{n}, your work on this project was outstanding. The team noticed. Well done!',
       "You make this place better, {n}. Thank you for always going the extra mile.",
       'Kudos, {n}! The way you handled that was impressive.',
     ],
-    yes: 'Thank you ❤️', yesIf: 'they send a heart back', gift: 'normal',
+    yes: 'Thank you', yesIf: 'they send a heart back', gift: 'normal',
   },
   {
-    id: 'encourage', label: 'You Got This', emoji: '💪🏾', tagline: 'Lift someone who is going through it.',
+    id: 'encourage', label: 'You Got This', tagline: 'Lift someone who is going through it.',
     heading: '{n}, someone believes in you.', photo: 35603053, photoAlt: 'A woman smiling as she reads a message on her phone',
     templates: [
-      "{n}, I know things are hard right now, but you are stronger than you think. You've got this! 💪🏾",
+      "{n}, I know things are hard right now, but you are stronger than you think. You've got this!",
       "Don't give up, {n}. Better days are coming, and I'm rooting for you.",
       'I believe in you, {n}. Keep going. You are closer than you think.',
     ],
-    yes: 'Thank you ❤️', yesIf: 'they send a heart back', gift: 'normal',
+    yes: 'Thank you', yesIf: 'they send a heart back', gift: 'normal',
   },
 ];
 
@@ -128,22 +127,22 @@ export const HINT_IDEAS: { group: string; items: string[] }[] = [
 ];
 
 /** Receiver's answers, per type (first one is the "yes"). */
-export const ANSWERS: Record<WhisperType, { id: WhisperAnswer; label: string }[]> = {
-  crush: [{ id: 'mutual', label: "The feeling's mutual 💘" }, { id: 'friends', label: "Let's be friends 🤝" }],
-  sorry: [{ id: 'forgiven', label: 'I forgive you' }, { id: 'time', label: 'I need some time' }],
-  birthday: [{ id: 'love', label: 'This made my day ❤️' }],
-  missyou: [{ id: 'love', label: 'Miss you too ❤️' }],
-  thanks: [{ id: 'love', label: "You're welcome ❤️" }],
-  prayer: [{ id: 'love', label: 'Amen 🙏🏾' }],
-  kudos: [{ id: 'love', label: 'Thank you ❤️' }],
-  encourage: [{ id: 'love', label: 'Thank you, I needed this ❤️' }],
+export const ANSWERS: Record<WhisperType, { id: WhisperAnswer; label: string; icon?: 'heart' | 'crush' | 'friends' | 'hourglass' | 'prayer' }[]> = {
+  crush: [{ id: 'mutual', label: "The feeling's mutual", icon: 'crush' }, { id: 'friends', label: "Let's be friends", icon: 'friends' }],
+  sorry: [{ id: 'forgiven', label: 'I forgive you', icon: 'heart' }, { id: 'time', label: 'I need some time', icon: 'hourglass' }],
+  birthday: [{ id: 'love', label: 'This made my day', icon: 'heart' }],
+  missyou: [{ id: 'love', label: 'Miss you too', icon: 'heart' }],
+  thanks: [{ id: 'love', label: "You're welcome", icon: 'heart' }],
+  prayer: [{ id: 'love', label: 'Amen', icon: 'prayer' }],
+  kudos: [{ id: 'love', label: 'Thank you', icon: 'heart' }],
+  encourage: [{ id: 'love', label: 'Thank you, I needed this', icon: 'heart' }],
 };
 
 export const ANSWER_DONE: Record<WhisperAnswer, string> = {
-  forgiven: 'Forgiven ❤️',
-  mutual: "It's mutual 💘",
-  friends: 'Friends it is 🤝',
-  love: 'Heart sent ❤️',
+  forgiven: 'Forgiven',
+  mutual: "It's mutual",
+  friends: 'Friends it is',
+  love: 'Heart sent',
   time: 'Take your time',
   stop: 'Stopped',
 };

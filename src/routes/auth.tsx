@@ -1,8 +1,12 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Glyph } from "@/components/giftnify/icons/Glyph";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import { toast } from "sonner";
-import { ApiError, forgotPassword, getToken, signIn, signUp } from "@/lib/api";
+import { ApiError, forgotPassword, getToken, signIn, signInWithGoogle, signUp } from "@/lib/api";
+import { useContent } from "@/lib/content";
+import { GoogleMark } from "@/components/giftnify/contacts/ContactImport";
+import { Loader2 } from "lucide-react";
 import { AppShell, Logo } from "@/components/giftnify/ui";
 
 // Only same-site relative paths without open-redirect tricks are allowed as return destinations.
@@ -54,6 +58,18 @@ function AuthPage() {
   const [error, setError] = useState<string | null>(null);
 
   const go = () => navigate({ to: dest as "/profile", replace: true });
+  const { features } = useContent();
+  const [gBusy, setGBusy] = useState(false);
+  const google = async () => {
+    setGBusy(true); setError(null);
+    try {
+      const r = await signInWithGoogle();
+      if (r.needsOnboarding) { navigate({ to: "/welcome", search: redirect ? { next: dest } : {}, replace: true }); return; }
+      go();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Google sign-in didn't finish. Try again.");
+    } finally { setGBusy(false); }
+  };
 
   useEffect(() => {
     if (getToken()) go();
@@ -74,9 +90,8 @@ function AuthPage() {
       if (mode === "in") { await signIn(email, password); go(); return; }
       if (!bday || !bmonth) { setError("Pick your birthday day and month."); return; }
       await signUp(email, password, { name: name.trim() || undefined, phone: phone.trim() || undefined, birth_day: bday, birth_month: bmonth, birthday_visible: visible });
-      // New account with nowhere else to go: add the people you love first.
-      if (!redirect) { navigate({ to: "/occasions", replace: true }); return; }
-      go();
+      // New account: bring in your people and sync Google Calendar first.
+      navigate({ to: "/welcome", search: redirect ? { next: dest } : {}, replace: true });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Something went wrong. Try again.");
     } finally {
@@ -89,7 +104,20 @@ function AuthPage() {
       <div className="pt-6"><Logo /></div>
       <h1 className="mt-10 text-[32px] font-extrabold leading-tight">{mode === "in" ? "Welcome back." : mode === "up" ? "Create your account." : "Reset your password."}</h1>
       <p className="mt-2 text-muted-foreground">{redirect === "/create" ? "Sign in to continue — your gift draft is saved." : mode === "forgot" ? "We'll email you a link to choose a new password." : "Your gifts, saved and tracked in one place."}</p>
-      <form onSubmit={submit} className="mt-8 grid gap-3" noValidate={false}>
+      {features.google_login && mode !== "forgot" && (
+        <div className="mt-8">
+          <button type="button" onClick={google} disabled={gBusy}
+            className="flex min-h-[54px] w-full items-center justify-center gap-3 rounded-full border border-border bg-card px-5 text-[15px] font-extrabold shadow-soft transition active:scale-[0.98] disabled:opacity-70">
+            {gBusy ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <GoogleMark className="size-5" />}
+            {gBusy ? "Finish in your browser…" : mode === "up" ? "Sign up with Google" : "Continue with Google"}
+          </button>
+          {gBusy && <p className="mt-2 text-center text-xs text-muted-foreground">Choose your Google account in the browser, then come back here.</p>}
+          <div className="mt-6 flex items-center gap-3 text-xs font-bold uppercase tracking-wider text-muted-foreground" role="separator">
+            <span className="h-px flex-1 bg-border" /> or use your email <span className="h-px flex-1 bg-border" />
+          </div>
+        </div>
+      )}
+      <form onSubmit={submit} className={`${features.google_login && mode !== "forgot" ? "mt-6" : "mt-8"} grid gap-3`} noValidate={false}>
         {mode === "up" && (
           <>
             <label className="grid gap-1.5 text-sm font-bold">Full name
@@ -101,7 +129,7 @@ function AuthPage() {
             </label>
             <fieldset className="grid gap-2 rounded-2xl bg-blush p-4">
               <legend className="sr-only">Birthday</legend>
-              <p className="font-extrabold">🎂 When's your birthday?</p>
+              <p className="inline-flex items-center gap-2 font-extrabold"><Glyph name="birthday" size={22} /> When's your birthday?</p>
               <p className="text-xs text-muted-foreground">So friends get reminded to gift you. Day and month only. It can't be changed later.</p>
               <div className="grid grid-cols-[1fr_1.6fr] gap-2">
                 <select aria-label="Day" required value={bday} onChange={(e) => setBday(Number(e.target.value))} className={inputCls}>

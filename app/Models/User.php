@@ -55,6 +55,7 @@ class User extends Authenticatable
             'birthday_set_at' => 'datetime',
             'leaderboard_opt_in' => 'boolean',
             'birthday_visible' => 'boolean',
+            'onboarded_at' => 'datetime',
             'birthday_reminders' => 'boolean',
         ];
     }

@@ -1,4 +1,5 @@
 import React, { ReactNode, useEffect } from 'react';
+import { Glyph } from '../Components/icons/Glyph';
 import { toast } from 'sonner';
 import { InstallPrompt } from '../Components/InstallPrompt';
 import { Link, usePage } from '@inertiajs/react';
@@ -27,7 +28,7 @@ const DESKTOP_NAV = [
   { href: '/', label: 'Home' },
   { href: '/giftsense', label: 'Giftgenie A.i' },
   { href: '/creator', label: 'My gift link' },
-  { href: '/whisper', label: 'Whisper 🤫' },
+  { href: '/whisper', label: 'Whisper' },
   { href: '/leaderboard', label: 'Leaderboard' },
   { href: '/occasions', label: 'Occasions' },
   { href: '/demo', label: 'Sample unboxing' },
@@ -99,7 +100,7 @@ export const AppLayout: React.FC<Props> = ({ children }) => {
                     active ? 'text-ink' : 'text-ink-soft hover:text-ink'
                   }`}
                 >
-                  {item.label}
+                  <span className="inline-flex items-center gap-1">{item.href === '/whisper' && <Glyph name="whisper" size={16} />}{item.label}</span>
                   {active && <span aria-hidden className="absolute inset-x-3.5 -bottom-[17px] h-[2px] rounded-full bg-magenta" />}
                 </Link>
               );

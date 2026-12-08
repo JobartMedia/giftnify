@@ -5,6 +5,8 @@ import {
   Lightbulb, HelpCircle, Timer, Share2, Target, Heart, Clock3,
 } from 'lucide-react';
 import { ANSWERS, ANSWER_DONE, whisperDef, type WhisperType } from '../whisper/whispers';
+import { Glyph, type GlyphName } from '../icons/Glyph';
+import { motion } from 'motion/react';
 import { unlockRevealSound, playRevealSound, playCountdownTick, setRevealMuted, isRevealMuted, playGiftLanded, stopGiftLanded } from './revealSound';
 
 /**
@@ -61,7 +63,7 @@ export interface RevealGift {
   /** Sorry Whisper: an apology with a gift; the recipient can Forgive. */
   sorry?: boolean;
   /** Whisper: an anonymous message. Read first, then guess who, then answer. */
-  whisper?: { type: string; label: string; emoji: string } | null;
+  whisper?: { type: string; label: string; emoji?: string } | null;
   /** No money or item attached. */
   free?: boolean;
 }
@@ -360,7 +362,7 @@ function Sealed({ gift, icon, game, onStart, onSkipGame, onSkip, failure }: {
 
       {(gift.sorry || gift.whisper) && (
         <p className="mt-7 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-[#FFC2DE]">
-          {gift.whisper ? <span aria-hidden>{gift.whisper.emoji}</span> : <Heart className="size-3.5" aria-hidden />} {gift.whisper ? `${gift.whisper.label} Whisper` : 'Sorry Whisper'}
+          {gift.whisper ? <Glyph name={gift.whisper.type as GlyphName} size={16} /> : <Heart className="size-3.5" aria-hidden />} {gift.whisper ? `${gift.whisper.label} Whisper` : 'Sorry Whisper'}
         </p>
       )}
       <h1 className={`${gift.sorry || gift.whisper ? 'mt-3' : 'mt-8'} font-display text-[2.4rem] font-extrabold leading-[1.02] tracking-tight`}>
@@ -422,7 +424,7 @@ function Sealed({ gift, icon, game, onStart, onSkipGame, onSkip, failure }: {
 function TeaserChip({ text }: { text: string }) {
   return (
     <p className="mx-auto mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#FFD27A]/15 px-3.5 py-1.5 text-sm font-bold text-[#FFD27A] ring-1 ring-inset ring-[#FFD27A]/25">
-      <span aria-hidden>👀</span> {text}
+      <Glyph name="sparkle" size={16} /> {text}
     </p>
   );
 }
@@ -577,7 +579,7 @@ function GuessGame({ gift, api, onDone }: { gift: RevealGift; api: RevealApi; on
         </button>
       </form>
       <button type="button" onClick={() => onDone({ kind: 'skipped' })} className="mt-3 h-12 w-full rounded-full text-sm font-bold text-white/70 transition hover:text-white">
-        {gift.whisper ? "Skip. I'll never know 🙈" : 'Skip. Just show me the message'}
+        {gift.whisper ? "Skip. I'll never know" : 'Skip. Just show me the message'}
       </button>
     </div>
   );
@@ -602,7 +604,8 @@ function Guessed({ gift, outcome, onContinue }: { gift: RevealGift; outcome: Gue
   }
   return (
     <div className="text-center">
-      <h1 className="font-display text-[2.6rem] font-extrabold leading-tight">{gift.whisper ? 'Still a mystery 🤫' : 'So close!'}</h1>
+      {gift.whisper && <motion.span className="mx-auto mb-3 block w-fit" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1, y: [0, -6, 0] }} transition={{ y: { duration: 3, repeat: Infinity, ease: 'easeInOut' } }}><Glyph name="whisper" size={72} /></motion.span>}
+      <h1 className="font-display text-[2.6rem] font-extrabold leading-tight">{gift.whisper ? 'Still a mystery' : 'So close!'}</h1>
       <p className="mx-auto mt-3 max-w-xs text-white/75">{gift.whisper ? "No more tries. They stay anonymous, unless they choose to show themselves when you answer." : `No more tries. Their ${v.noun} might give it away. The name appears when it ends.`}</p>
       <button type="button" onClick={onContinue} className="mt-8 inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-gradient-primary text-base font-extrabold text-white shadow-glow">
         {gift.whisper ? 'Continue' : <>{gift.messageType !== 'text' && <Play className="size-5 fill-current" aria-hidden />} {v.cta}</>}
@@ -956,7 +959,7 @@ function RevealStage({ gift, data, api, hasFrame, walletHref, guessed, guessedNa
             href={`https://wa.me/?text=${encodeURIComponent(whisperType === 'sorry'
               ? 'We made up 🤝❤️ Someone sent me a Sorry Whisper on Giftnify and I forgave them. Too shy to say sorry? https://giftnify.app/whisper/sorry'
               : whisperType
-              ? `Someone sent me an anonymous ${whisperDef(whisperType).label} Whisper ${whisperDef(whisperType).emoji} on Giftnify! Send yours: https://giftnify.app/whisper`
+              ? `Someone sent me an anonymous ${whisperDef(whisperType).label} Whisper 🤫 on Giftnify! Send yours: https://giftnify.app/whisper`
               : `I just got Giftnified! 🎁 ${data.anonymous ? 'Someone' : data.senderFirst} sent me a ${gift.occasion.toLowerCase()} mystery gift. Send one: https://giftnify.app`)}`}
             target="_blank"
             rel="noopener noreferrer"
@@ -1027,7 +1030,11 @@ function AnswerPanel({ type, data, api, who, onAnswer }: { type: WhisperType; da
     return (
       <div className={`relative mb-4 overflow-hidden rounded-[1.5rem] p-5 text-center ring-1 ring-inset ${positive ? 'bg-[#FF4FA3]/15 ring-[#FF8AC4]/40' : 'bg-white/[0.07] ring-white/15'}`} role="status">
         {positive && <HeartBurst />}
-        {positive && <Heart className="mx-auto size-9 fill-[#FF4FA3] text-[#FF4FA3]" aria-hidden />}
+        {positive && (
+          <motion.span className="mx-auto block w-fit" initial={{ scale: 0, rotate: -25 }} animate={{ scale: [0, 1.25, 1], rotate: 0 }} transition={{ duration: 0.7, ease: 'easeOut' }}>
+            <Glyph name={(options[0].icon ?? 'heart') as GlyphName} size={56} />
+          </motion.span>
+        )}
         <p className="mt-2 font-display text-2xl font-extrabold">{ANSWER_DONE[answer as keyof typeof ANSWER_DONE]}</p>
         {named
           ? <p className="mt-2 text-white/85">It was <b className="text-white">{named}</b>. They'll know right away.</p>
@@ -1053,7 +1060,7 @@ function AnswerPanel({ type, data, api, who, onAnswer }: { type: WhisperType; da
         {options.filter((o) => !(answer === 'time' && o.id === 'time')).map((o, i) => (
           <button key={o.id} type="button" onClick={() => send(o.id as Forgiveness)} disabled={!!busy}
             className={`inline-flex min-h-[56px] items-center justify-center gap-2 rounded-full px-4 font-extrabold transition active:scale-[0.98] disabled:opacity-70 ${i === 0 ? 'bg-white text-plum hover:bg-petal' : 'bg-white/12 text-white ring-1 ring-inset ring-white/25 hover:bg-white/20'}`}>
-            {busy === o.id ? <Loader2 className="size-5 animate-spin" aria-hidden /> : o.id === 'forgiven' ? <Heart className="size-5 fill-[#E5007D] text-[#E5007D]" aria-hidden /> : o.id === 'time' ? <Clock3 className="size-5" aria-hidden /> : null}
+            {busy === o.id ? <Loader2 className="size-5 animate-spin" aria-hidden /> : o.icon ? <Glyph name={o.icon} size={24} /> : null}
             {answer === 'time' && o.id === 'forgiven' ? "I'm ready to forgive" : o.label}
           </button>
         ))}

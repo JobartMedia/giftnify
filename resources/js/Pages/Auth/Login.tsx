@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { GoogleSignIn } from '../../Components/GoogleSignIn';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { AppLayout } from '../../Layouts/AppLayout';
 import { Lock, Mail, ArrowRight, Loader2 } from 'lucide-react';
@@ -29,6 +30,7 @@ export default function Login({ redirect }: { redirect?: string }) {
         </div>
 
         <div className="p-7 sm:p-9 rounded-3xl bg-white border border-[#EADDE5] shadow-soft space-y-6">
+          <GoogleSignIn redirect={redirect} />
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-[#7B6674] mb-2">

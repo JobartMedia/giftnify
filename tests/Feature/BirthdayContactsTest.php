@@ -39,7 +39,7 @@ class BirthdayContactsTest extends TestCase
         $this->post('/register', $base + ['birth_day' => 30, 'birth_month' => 2])->assertSessionHasErrors('birth_day');
 
         $this->post('/register', $base + ['birth_day' => 27, 'birth_month' => 11, 'phone' => '0803 555 0142'])
-            ->assertRedirect('/occasions?welcome=1');
+            ->assertRedirect('/welcome');
         $u = User::where('email', 'ada@example.com')->first();
         $this->assertSame([27, 11, '8035550142'], [$u->birth_day, $u->birth_month, $u->phone_key]);
         $this->assertNotNull($u->birthday_set_at);

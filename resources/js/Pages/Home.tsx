@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { Reveal } from '../Components/motion/Motion';
+import { Glyph } from '../Components/icons/Glyph';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { AppLayout } from '../Layouts/AppLayout';
 import { Photo } from '../Components/whisper/WhisperComposer';
@@ -107,6 +109,7 @@ export default function Home({ sample_token }: { stats?: any; sample_token: stri
 
       {/* ---------------- Start with ---------------- */}
       <section aria-labelledby="start-title" className="py-8 md:py-12">
+        <Reveal>
         <h2 id="start-title" className="font-display text-2xl font-extrabold text-ink md:text-3xl">
           Start with
         </h2>
@@ -151,21 +154,23 @@ export default function Home({ sample_token }: { stats?: any; sample_token: stri
             ))}
           </div>
         </div>
+        </Reveal>
       </section>
 
       {/* ---------------- Whisper ---------------- */}
       <section aria-labelledby="whisper-title" className="pt-4">
+        <Reveal>
         <div className="relative overflow-hidden rounded-[2rem] bg-plum text-white">
           <Photo id={HERO_PHOTO} alt="A young woman in Lagos smiling at a message on her phone" className="absolute inset-0 size-full" sizes="(min-width: 1152px) 1152px, 100vw" />
           <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#2A0B1F] via-[#2A0B1F]/75 to-[#2A0B1F]/10 md:bg-gradient-to-r md:from-[#2A0B1F] md:via-[#2A0B1F]/80 md:to-transparent" />
           <div className="relative px-5 pb-6 pt-48 sm:px-8 md:max-w-xl md:py-14">
-            <p className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-extrabold uppercase tracking-wide backdrop-blur">🤫 New · Whisper</p>
+            <p className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-extrabold uppercase tracking-wide backdrop-blur"><Glyph name="whisper" size={16} /> New · Whisper</p>
             <h2 id="whisper-title" className="mt-3 font-display text-3xl font-extrabold leading-tight md:text-4xl">Say it anonymously. Let them guess.</h2>
             <p className="mt-2 text-sm text-white/80 md:text-base">A crush, a sorry, a birthday wish. They get your hints and 3 guesses. Free to send; a gift is optional.</p>
             <div className="no-scrollbar -mx-5 mt-5 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
               {WHISPERS.map((w) => (
-                <Link key={w.id} href={`/whisper/${w.id}`} className="shrink-0 rounded-full bg-white/15 px-3.5 py-2 text-sm font-bold backdrop-blur transition hover:bg-white/25">
-                  <span aria-hidden>{w.emoji}</span> {w.label}
+                <Link key={w.id} href={`/whisper/${w.id}`} className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/15 py-1.5 pl-1.5 pr-3.5 text-sm font-bold backdrop-blur transition hover:-translate-y-0.5 hover:bg-white/25 active:scale-95">
+                  <span className="grid size-7 place-items-center rounded-full bg-white"><Glyph name={w.id} size={20} /></span> {w.label}
                 </Link>
               ))}
             </div>
@@ -174,11 +179,13 @@ export default function Home({ sample_token }: { stats?: any; sample_token: stri
             </Link>
           </div>
         </div>
+        </Reveal>
       </section>
 
       {/* ---------------- Occasions ---------------- */}
       {occasions.length > 0 && (
         <section aria-labelledby="occ-title" className="py-8 md:py-12">
+          <Reveal>
           <div className="flex items-end justify-between gap-4">
             <div>
               <h2 id="occ-title" className="font-display text-2xl font-extrabold text-ink md:text-3xl">
@@ -205,11 +212,13 @@ export default function Home({ sample_token }: { stats?: any; sample_token: stri
               </Link>
             ))}
           </div>
+          </Reveal>
         </section>
       )}
 
       {/* ---------------- Moments ---------------- */}
       <section aria-labelledby="moments-title" className="py-8 md:py-12">
+        <Reveal>
         <h2 id="moments-title" className="font-display text-2xl font-extrabold text-ink md:text-3xl">
           Gifts people remember
         </h2>
@@ -221,10 +230,12 @@ export default function Home({ sample_token }: { stats?: any; sample_token: stri
             renderLink={(href, className, children, label) => <Link href={href} className={className} aria-label={label}>{children}</Link>}
           />
         </div>
+        </Reveal>
       </section>
 
       {/* ---------------- How it works (a real sequence) ---------------- */}
       <section aria-labelledby="how-title" className="py-10 md:py-16">
+        <Reveal>
         <div className="grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
           <div>
             <h2 id="how-title" className="font-display text-3xl font-extrabold leading-tight text-ink md:text-4xl">
@@ -251,10 +262,12 @@ export default function Home({ sample_token }: { stats?: any; sample_token: stri
             ))}
           </ol>
         </div>
+        </Reveal>
       </section>
 
       {/* ---------------- Closing band ---------------- */}
       <section className="relative my-6 overflow-hidden rounded-[2rem] bg-gradient-plum px-6 py-10 text-white sm:px-10 md:my-10 md:py-14">
+        <Reveal>
         <div className="relative grid items-center gap-6 md:grid-cols-[minmax(0,1fr)_auto] md:pr-48 lg:pr-56">
           <div>
             <h2 className="font-display text-3xl font-extrabold leading-tight md:text-4xl">Someone's day is about to change.</h2>
@@ -273,6 +286,7 @@ export default function Home({ sample_token }: { stats?: any; sample_token: stri
         <div aria-hidden className="pointer-events-none absolute -bottom-8 right-6 hidden md:block lg:right-10">
           <Icon3D name="gift-open" size="xl" className="!size-36 rotate-12 md:!size-44" />
         </div>
+        </Reveal>
       </section>
     </AppLayout>
   );

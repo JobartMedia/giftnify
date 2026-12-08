@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Glyph } from "@/components/giftnify/icons/Glyph";
 import { useEffect, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -146,6 +147,7 @@ function Occasions() {
             <ContactImport
               native={isApp ? readPhoneContacts : null}
               google={google.connected && google.contacts ? googleContacts : null}
+              connectGoogle={google.available && !(google.connected && google.contacts) ? () => { connectGoogle(google.connected ? "contacts" : "both").catch(() => toast.error("Couldn't open Google.")); } : null}
               save={async (rows, source) => {
                 try { const r = await importContacts(rows, source); refresh(); return r; }
                 catch (err) { return { error: err instanceof ApiError ? err.message : "Couldn't save. Try again." }; }
@@ -157,9 +159,9 @@ function Occasions() {
             <Card className="mt-6 space-y-4">
               <h2 className="font-extrabold">Reminder settings</h2>
               {me.birthday.birth_month ? (
-                <p className="text-sm">🎂 Your birthday: <b>{me.birthday.birth_day} {["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][me.birthday.birth_month - 1]}</b></p>
+                <p className="inline-flex items-center gap-1.5 text-sm"><Glyph name="birthday" size={18} /> Your birthday: <b>{me.birthday.birth_day} {["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][me.birthday.birth_month - 1]}</b></p>
               ) : (
-                <Link to="/leaderboard" className="block rounded-2xl bg-blush p-3 text-sm font-bold">🎂 Add your birthday so friends get reminded too →</Link>
+                <Link to="/leaderboard" className="block rounded-2xl bg-blush p-3 inline-flex items-center gap-1.5 text-sm font-bold"><Glyph name="birthday" size={18} /> Add your birthday so friends get reminded too →</Link>
               )}
               <label className="flex items-start gap-3 text-sm">
                 <input type="checkbox" defaultChecked={me.birthday.birthday_reminders} onChange={(e) => setPref({ birthday_reminders: e.target.checked })} className="mt-0.5 size-5 accent-[var(--primary)]" />

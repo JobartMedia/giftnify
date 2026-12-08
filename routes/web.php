@@ -46,6 +46,7 @@ Route::get('/@{username}', [\App\Http\Controllers\CreatorController::class, 'sho
     ->where('username', '[A-Za-z0-9_]{3,30}')->name('creator.show');
 
 // Google Contacts + Calendar
+Route::get('/auth/google', [\App\Http\Controllers\GoogleController::class, 'login'])->middleware('throttle:20,1')->name('google.login');
 Route::get('/integrations/google/callback', [\App\Http\Controllers\GoogleController::class, 'callback'])->name('google.callback');
 Route::get('/integrations/google/app/{user}', [\App\Http\Controllers\GoogleController::class, 'appStart'])->middleware('signed')->name('google.app-start');
 
@@ -92,6 +93,9 @@ Route::middleware('auth')->group(function () {
     // My gift link (creator)
     Route::get('/creator', [\App\Http\Controllers\CreatorController::class, 'edit'])->name('creator.edit');
     Route::post('/creator', [\App\Http\Controllers\CreatorController::class, 'update'])->name('creator.update');
+    Route::get('/welcome', [\App\Http\Controllers\WelcomeController::class, 'show'])->name('welcome');
+    Route::post('/welcome/profile', [\App\Http\Controllers\WelcomeController::class, 'saveProfile'])->middleware('throttle:20,1');
+    Route::post('/welcome/done', [\App\Http\Controllers\WelcomeController::class, 'done']);
     Route::post('/whispers', [\App\Http\Controllers\WhisperController::class, 'store'])->middleware('throttle:20,1')->name('whispers.store');
     Route::post('/leaderboard/birthday', [\App\Http\Controllers\LeaderboardController::class, 'birthday'])->middleware('throttle:20,1')->name('leaderboard.birthday');
     Route::post('/creator/gifts/{token}/wall', [\App\Http\Controllers\CreatorController::class, 'wall'])->name('creator.wall');

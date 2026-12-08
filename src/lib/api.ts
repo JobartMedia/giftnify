@@ -167,6 +167,27 @@ export async function signUp(email: string, password: string, extras: SignUpExtr
   return r.user;
 }
 
+/**
+ * "Continue with Google": Google's sign-in opens in the phone's browser
+ * (Google blocks it inside apps); the app waits for the website to hand over
+ * a token for this one-time nonce.
+ */
+export async function signInWithGoogle(opts: { signal?: AbortSignal; open?: (url: string) => void } = {}) {
+  const { url, nonce } = await api<{ url: string; nonce: string }>("/auth/google/start", { method: "POST" });
+  (opts.open ?? ((u: string) => { window.open(u, "_blank") || (window.location.href = u); }))(url);
+  const until = Date.now() + 14 * 60 * 1000;
+  while (Date.now() < until) {
+    if (opts.signal?.aborted) throw new ApiError("Cancelled", 499, {});
+    await new Promise((r) => setTimeout(r, 2000));
+    const r = await api<{ pending?: boolean; token?: string; user?: Me; needs_onboarding?: boolean }>("/auth/google/poll", { body: { nonce } });
+    if (r.token && r.user) {
+      setToken(r.token);
+      return { user: r.user, needsOnboarding: !!r.needs_onboarding };
+    }
+  }
+  throw new ApiError("That Google sign-in expired. Try again.", 410, {});
+}
+
 export async function signOut() {
   try {
     await api("/auth/logout", { method: "POST" });

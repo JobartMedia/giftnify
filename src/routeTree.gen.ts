@@ -25,6 +25,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SorryRouteImport } from './routes/sorry'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as WalletRouteImport } from './routes/wallet'
+import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authenticated/admin/route'
 import { Route as GiftTokenRouteImport } from './routes/gift.$token'
 import { Route as OccasionsOccasionIdRouteImport } from './routes/occasions_.$occasionId'
@@ -122,6 +123,11 @@ const TermsRoute = TermsRouteImport.update({
 const WalletRoute = WalletRouteImport.update({
   id: '/wallet',
   path: '/wallet',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WelcomeRoute = WelcomeRouteImport.update({
+  id: '/welcome',
+  path: '/welcome',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminRouteRoute = AuthenticatedAdminRouteRouteImport.update({
@@ -244,6 +250,7 @@ export interface FileRoutesByFullPath {
   '/sorry': typeof SorryRoute
   '/terms': typeof TermsRoute
   '/wallet': typeof WalletRoute
+  '/welcome': typeof WelcomeRoute
   '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/gift/$token': typeof GiftTokenRoute
   '/occasions/$occasionId': typeof OccasionsOccasionIdRoute
@@ -280,6 +287,7 @@ export interface FileRoutesByTo {
   '/sorry': typeof SorryRoute
   '/terms': typeof TermsRoute
   '/wallet': typeof WalletRoute
+  '/welcome': typeof WelcomeRoute
   '/gift/$token': typeof GiftTokenRoute
   '/occasions/$occasionId': typeof OccasionsOccasionIdRoute
   '/payment/$reference': typeof PaymentReferenceRoute
@@ -317,6 +325,7 @@ export interface FileRoutesById {
   '/sorry': typeof SorryRoute
   '/terms': typeof TermsRoute
   '/wallet': typeof WalletRoute
+  '/welcome': typeof WelcomeRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/gift/$token': typeof GiftTokenRoute
   '/occasions_/$occasionId': typeof OccasionsOccasionIdRoute
@@ -355,6 +364,7 @@ export interface FileRouteTypes {
     | '/sorry'
     | '/terms'
     | '/wallet'
+    | '/welcome'
     | '/admin'
     | '/gift/$token'
     | '/occasions/$occasionId'
@@ -391,6 +401,7 @@ export interface FileRouteTypes {
     | '/sorry'
     | '/terms'
     | '/wallet'
+    | '/welcome'
     | '/gift/$token'
     | '/occasions/$occasionId'
     | '/payment/$reference'
@@ -427,6 +438,7 @@ export interface FileRouteTypes {
     | '/sorry'
     | '/terms'
     | '/wallet'
+    | '/welcome'
     | '/_authenticated/admin'
     | '/gift/$token'
     | '/occasions_/$occasionId'
@@ -465,6 +477,7 @@ export interface RootRouteChildren {
   SorryRoute: typeof SorryRoute
   TermsRoute: typeof TermsRoute
   WalletRoute: typeof WalletRoute
+  WelcomeRoute: typeof WelcomeRoute
   GiftTokenRoute: typeof GiftTokenRoute
   OccasionsOccasionIdRoute: typeof OccasionsOccasionIdRoute
   PaymentReferenceRoute: typeof PaymentReferenceRoute
@@ -586,6 +599,13 @@ declare module '@tanstack/react-router' {
       path: '/wallet'
       fullPath: '/wallet'
       preLoaderRoute: typeof WalletRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/welcome': {
+      id: '/welcome'
+      path: '/welcome'
+      fullPath: '/welcome'
+      preLoaderRoute: typeof WelcomeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin': {
@@ -786,6 +806,7 @@ const rootRouteChildren: RootRouteChildren = {
   SorryRoute: SorryRoute,
   TermsRoute: TermsRoute,
   WalletRoute: WalletRoute,
+  WelcomeRoute: WelcomeRoute,
   GiftTokenRoute: GiftTokenRoute,
   OccasionsOccasionIdRoute: OccasionsOccasionIdRoute,
   PaymentReferenceRoute: PaymentReferenceRoute,

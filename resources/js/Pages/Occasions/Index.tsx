@@ -23,7 +23,7 @@ interface Person {
 }
 interface Settings { birth_day: number | null; birth_month: number | null; birthday_locked: boolean; birthday_visible: boolean; birthday_reminders: boolean; phone: string | null }
 
-const whenLabel = (d: number) => (d === 0 ? 'Today 🎉' : d === 1 ? 'Tomorrow' : d < 7 ? `In ${d} days` : d < 14 ? 'Next week' : d < 60 ? `In ${Math.round(d / 7)} weeks` : `In ${Math.round(d / 30)} months`);
+const whenLabel = (d: number) => (d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : d < 7 ? `In ${d} days` : d < 14 ? 'Next week' : d < 60 ? `In ${Math.round(d / 7)} weeks` : `In ${Math.round(d / 30)} months`);
 const giftHref = (p: Person) => {
   const q = new URLSearchParams({ to: p.name, occasion: p.occasion });
   if (p.email || p.phone) q.set('contact', (p.email || p.phone)!);
@@ -213,6 +213,7 @@ export default function Occasions({ people = [], settings, welcome, leads = [7, 
         <ContactImport
           save={importRows}
           autoGoogle={justConnected}
+          connectGoogle={google.available && !(google.connected && google.contacts) ? () => { window.location.href = '/integrations/google/connect?want=' + (google.connected ? 'contacts' : 'both'); } : null}
           google={google.connected && google.contacts ? async () => {
             const { res, d } = await gjson('/integrations/google/contacts');
             if (!res.ok) throw new Error(d.message || 'Google Contacts didn\'t respond.');

@@ -26,13 +26,13 @@ class GoogleService
     public const CALENDAR_NAME = 'Giftnify Birthdays';
 
     /** Where to send the person to approve. $features: contacts and/or calendar. */
-    public static function authUrl(User $user, array $features, string $return = 'web'): string
+    public static function authUrl(User $user, array $features, string $return = 'web', string $back = '/occasions'): string
     {
         $scopes = ['openid', 'email'];
         if (in_array('contacts', $features, true)) $scopes[] = GoogleConnection::CONTACTS;
         if (in_array('calendar', $features, true)) $scopes[] = GoogleConnection::CALENDAR;
 
-        $state = Crypt::encryptString(json_encode(['u' => $user->id, 'f' => array_values($features), 'r' => $return, 't' => time()]));
+        $state = Crypt::encryptString(json_encode(['u' => $user->id, 'f' => array_values($features), 'r' => $return, 'b' => $back, 't' => time()]));
 
         return self::AUTH . '?' . http_build_query([
             'client_id' => config('services.google.client_id'),
@@ -46,6 +46,99 @@ class GoogleService
         ]);
     }
 
+    /* ---------------- Sign in / sign up with Google ---------------- */
+
+    /**
+     * Google's account chooser for signing in. $return is 'web' or 'app';
+     * the app passes a secret nonce it later polls with to collect its token.
+     */
+    public static function loginUrl(string $return = 'web', ?string $nonce = null, string $to = '/'): string
+    {
+        $state = Crypt::encryptString(json_encode(array_filter([
+            'k' => 'login', 'r' => $return, 'n' => $nonce, 'to' => $to, 't' => time(),
+        ], fn ($v) => $v !== null)));
+
+        return self::AUTH . '?' . http_build_query([
+            'client_id' => config('services.google.client_id'),
+            'redirect_uri' => route('google.callback'),
+            'response_type' => 'code',
+            'scope' => 'openid email profile',
+            'prompt' => 'select_account',
+            'state' => $state,
+        ]);
+    }
+
+    /**
+     * Swap the code for Google's profile.
+     * @return array{sub: string, email: string, verified: bool, name: string, picture: ?string}
+     */
+    public static function loginProfile(string $code): array
+    {
+        $res = Http::asForm()->timeout(20)->post(self::TOKEN, [
+            'code' => $code,
+            'client_id' => config('services.google.client_id'),
+            'client_secret' => config('services.google.client_secret'),
+            'redirect_uri' => route('google.callback'),
+            'grant_type' => 'authorization_code',
+        ]);
+        $claims = self::claims($res->json('id_token'));
+        if (!$res->ok() || !$claims || empty($claims['sub']) || empty($claims['email'])) {
+            throw new \RuntimeException('Google did not accept the sign-in. Try again.');
+        }
+        if (($claims['aud'] ?? null) !== config('services.google.client_id')) {
+            throw new \RuntimeException('That Google sign-in was not meant for Giftnify.');
+        }
+        return [
+            'sub' => (string)$claims['sub'],
+            'email' => strtolower((string)$claims['email']),
+            'verified' => filter_var($claims['email_verified'] ?? false, FILTER_VALIDATE_BOOLEAN),
+            'name' => trim((string)($claims['name'] ?? '')) ?: strstr((string)$claims['email'], '@', true),
+            'picture' => $claims['picture'] ?? null,
+        ];
+    }
+
+    /**
+     * Find the Giftnify account for a Google profile, linking by verified email,
+     * or create one. Returns [user, created].
+     * @return array{0: User, 1: bool}
+     */
+    public static function userFor(array $p): array
+    {
+        $user = User::where('google_id', $p['sub'])->first();
+        if (!$user) {
+            if (!$p['verified']) throw new \RuntimeException('Verify your Google email first, then try again.');
+            $user = User::where('email', $p['email'])->first();
+            if ($user) {
+                $user->forceFill(['google_id' => $p['sub'], 'email_verified_at' => $user->email_verified_at ?? now()])->save();
+            }
+        }
+        if ($user) {
+            if ($user->status && $user->status !== 'active') throw new \RuntimeException('This account is not active. Contact support.');
+            if (!$user->avatar_url && $p['picture']) $user->update(['avatar_url' => $p['picture']]);
+            return [$user, false];
+        }
+
+        $user = User::create([
+            'name' => mb_substr($p['name'], 0, 80),
+            'email' => $p['email'],
+            'password' => \Illuminate\Support\Facades\Hash::make(\Illuminate\Support\Str::random(40)),
+            'role' => 'user',
+            'avatar_url' => $p['picture'],
+            'birthday_visible' => true,
+            'country' => 'NG',
+        ]);
+        $user->forceFill(['google_id' => $p['sub'], 'email_verified_at' => now()])->save();
+        return [$user, true];
+    }
+
+    private static function claims(?string $jwt): ?array
+    {
+        $parts = explode('.', (string)$jwt);
+        if (count($parts) < 2) return null;
+        $payload = json_decode(base64_decode(strtr($parts[1], '-_', '+/')), true);
+        return is_array($payload) ? $payload : null;
+    }
+
     /** @return array{u: string, f: array, r: string}|null */
     public static function readState(?string $state): ?array
     {
@@ -54,7 +147,8 @@ class GoogleService
         } catch (\Throwable) {
             return null;
         }
-        return is_array($s) && isset($s['u'], $s['t']) && time() - (int)$s['t'] < 1800 ? $s : null;
+        if (!is_array($s) || !isset($s['t']) || time() - (int)$s['t'] >= 1800) return null;
+        return isset($s['u']) || ($s['k'] ?? null) === 'login' ? $s : null;
     }
 
     /** Swap the code for tokens and save the connection. */

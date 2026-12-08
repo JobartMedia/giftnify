@@ -1,5 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Reveal } from '../motion/Motion';
 import { ArrowRight, Check, Copy, Gift, Link2, Loader2, Lock, Mail, MessageCircle, Phone, Plus, Share2, Sparkles, X } from 'lucide-react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
+import { Glyph } from '../icons/Glyph';
 import { WHISPERS, HINT_IDEAS, whisperDef, fillName, suggestedGifts, pexels, pexelsSet, type WhisperType } from './whispers';
 
 /**
@@ -54,6 +57,7 @@ export function Photo({ id, alt, className = '', sizes = '100vw', eager }: { id:
 }
 
 export function WhisperComposer({ type, channels, currencies, defaultCurrency = 'NGN', initialTo = '', initialContact = '', signedIn, signInHref, hrefFor, submit, onCheckout, myWhispersHref }: Props) {
+  const reduceMotion = useReducedMotion();
   const def = whisperDef(type);
   const draftKey = `giftnify.whisper.${type}`;
   const usable = channels.length ? channels : ['Link'];
@@ -150,7 +154,8 @@ export function WhisperComposer({ type, channels, currencies, defaultCurrency = 
         <div className="relative mx-auto aspect-[4/3] w-full overflow-hidden rounded-[2rem]">
           <Photo id={def.photo} alt={def.photoAlt} className="absolute inset-0 size-full" sizes="448px" eager />
           <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#2A0B1F] via-[#2A0B1F]/40 to-transparent" />
-          <span className="absolute inset-x-0 bottom-6 text-6xl" aria-hidden>🤫</span>
+          <motion.span initial={{ scale: 0, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 14, delay: 0.15 }}
+            className="absolute inset-x-0 bottom-5 mx-auto grid size-24 place-items-center rounded-[1.75rem] bg-white/95 shadow-glow" aria-hidden><Glyph name="whisper" size={64} /></motion.span>
         </div>
         <h1 className="mt-6 font-display text-3xl font-extrabold text-ink">Whisper sent!</h1>
         <p className="mx-auto mt-2 max-w-sm text-ink-soft">
@@ -191,7 +196,7 @@ export function WhisperComposer({ type, channels, currencies, defaultCurrency = 
         <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#2A0B1F] via-[#2A0B1F]/70 to-[#2A0B1F]/10" />
         <div className="relative px-5 pb-6 pt-28 sm:px-8 sm:pt-40">
           <p className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-extrabold uppercase tracking-wide backdrop-blur">
-            <span aria-hidden>{def.emoji}</span> {def.label} Whisper
+            <Glyph name={type} size={18} /> {def.label} Whisper
           </p>
           <h1 className="mt-3 max-w-xl font-display text-3xl font-extrabold leading-tight sm:text-4xl">{def.tagline}</h1>
           <p className="mt-2 max-w-lg text-sm text-white/80">They read it, then get 3 guesses to find out it's you, with your hints. A gift is optional.</p>
@@ -202,8 +207,8 @@ export function WhisperComposer({ type, channels, currencies, defaultCurrency = 
       <nav aria-label="Whisper type" className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1">
         {WHISPERS.map((w) => (
           <a key={w.id} href={hrefFor(w.id)} aria-current={w.id === type ? 'page' : undefined}
-            className={`shrink-0 rounded-full px-3.5 py-2 text-sm font-bold transition ${w.id === type ? 'bg-ink text-white' : 'bg-white text-ink ring-1 ring-inset ring-line hover:bg-petal'}`}>
-            <span aria-hidden>{w.emoji}</span> {w.label}
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full py-1.5 pl-1.5 pr-3.5 text-sm font-bold transition active:scale-95 ${w.id === type ? 'bg-ink text-white shadow-soft' : 'bg-white text-ink ring-1 ring-inset ring-line hover:-translate-y-0.5 hover:bg-petal'}`}>
+            <span className={`grid size-7 place-items-center rounded-full ${w.id === type ? 'bg-white/15' : 'bg-petal'}`}><Glyph name={w.id} size={20} /></span> {w.label}
           </a>
         ))}
       </nav>
@@ -212,6 +217,7 @@ export function WhisperComposer({ type, channels, currencies, defaultCurrency = 
         <div className="grid min-w-0 gap-5">
           {/* 1. Who */}
           <section className={card}>
+            <Reveal>
             <label htmlFor="w-to" className={h2}><span className={n}>1</span>Who's it for?</label>
             <input id="w-to" value={to} onChange={(e) => rename(e.target.value)} maxLength={80} placeholder="Their name, e.g. Ada" autoComplete="off" className={`${field} mt-4 font-semibold`} />
             <p className="mt-4 text-sm font-bold text-ink">How should it reach them?</p>
@@ -232,10 +238,12 @@ export function WhisperComposer({ type, channels, currencies, defaultCurrency = 
             ) : (
               <p className="mt-3 rounded-2xl bg-petal px-4 py-3 text-sm text-ink">You'll get a link to send them yourself, on WhatsApp or anywhere.</p>
             )}
+            </Reveal>
           </section>
 
           {/* 2. Message */}
           <section className={card}>
+            <Reveal>
             <h2 className={h2}><span className={n}>2</span>Your whisper</h2>
             <p className="mt-1 text-sm text-ink-soft">Pick one to start, then make it yours.</p>
             <div className="mt-4 grid gap-2">
@@ -247,7 +255,7 @@ export function WhisperComposer({ type, channels, currencies, defaultCurrency = 
               ))}
               <button type="button" onClick={() => chooseTemplate('own')} aria-pressed={picked === 'own'}
                 className={`rounded-2xl border border-dashed px-4 py-3 text-left text-sm font-bold ${picked === 'own' ? 'border-[#E5007D] bg-[#FFF0F7] text-[#B4005E]' : 'border-line text-ink-soft'}`}>
-                ✍🏾 I'll write my own
+                <span className="inline-flex items-center gap-1.5"><Plus className="size-4" aria-hidden /> I'll write my own</span>
               </button>
             </div>
             <label htmlFor="w-msg" className="sr-only">Your whisper</label>
@@ -261,10 +269,12 @@ export function WhisperComposer({ type, channels, currencies, defaultCurrency = 
               ))}
               <span className="ml-auto text-xs text-ink-soft">{message.length}/1000</span>
             </div>
+            </Reveal>
           </section>
 
           {/* 3. Hints */}
           <section className={card}>
+            <Reveal>
             <h2 className={h2}><span className={n}>3</span>Hints for the guessing game</h2>
             <p className="mt-1 text-sm text-ink-soft">They see hint 1 first. Each wrong guess unlocks the next. Pick up to 3, and never use your name.</p>
             <ol className="mt-4 grid gap-2" aria-label="Your hints">
@@ -304,10 +314,12 @@ export function WhisperComposer({ type, channels, currencies, defaultCurrency = 
                   className="grid size-[52px] shrink-0 place-items-center rounded-2xl bg-ink text-white disabled:opacity-40"><Plus className="size-5" aria-hidden /></button>
               </div>
             </div>
+            </Reveal>
           </section>
 
           {/* 4. Reveal on yes */}
           <section className={card}>
+            <Reveal>
             <label className="flex items-start gap-3">
               <input type="checkbox" checked={reveal} onChange={(e) => setReveal(e.target.checked)} className="mt-1 size-5 shrink-0 accent-[#E5007D]" />
               <span>
@@ -315,10 +327,12 @@ export function WhisperComposer({ type, channels, currencies, defaultCurrency = 
                 <span className="mt-0.5 block text-sm text-ink-soft">If they guess you right, they'll see your name anyway. Otherwise you stay a secret.</span>
               </span>
             </label>
+            </Reveal>
           </section>
 
           {/* 5. Optional gift */}
           <section className={card}>
+            <Reveal>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className={h2}><Gift className="mr-2.5 size-6 text-[#E5007D]" aria-hidden />Add a gift? <span className="ml-1.5 text-sm font-bold text-ink-soft">(optional)</span></h2>
               {currencies.length > 1 && (
@@ -349,14 +363,16 @@ export function WhisperComposer({ type, channels, currencies, defaultCurrency = 
                   className="h-11 w-32 rounded-full border border-line bg-white pl-8 pr-3 text-sm font-bold text-ink outline-none focus:border-[#E5007D]" />
               </span>
             </label>
+            </Reveal>
           </section>
         </div>
 
         {/* Preview + send */}
         <aside className="grid gap-4 lg:sticky lg:top-24">
           <p className="text-center text-xs font-bold uppercase tracking-wide text-ink-soft">What {first} will see</p>
-          <div className="overflow-hidden rounded-[2rem] bg-gradient-plum p-5 text-white shadow-soft">
-            <p className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-extrabold text-[#FFC2DE]"><span aria-hidden>{def.emoji}</span> {def.label} Whisper</p>
+          <motion.div key={type} initial={reduceMotion ? false : { opacity: 0, y: 12, rotate: -1.5 }} animate={{ opacity: 1, y: 0, rotate: 0 }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+            className="overflow-hidden rounded-[2rem] bg-gradient-plum p-5 text-white shadow-soft">
+            <p className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-extrabold text-[#FFC2DE]"><Glyph name={type} size={16} /> {def.label} Whisper</p>
             <p className="mt-3 font-display text-2xl font-extrabold leading-tight">{fillName(def.heading, to || 'Friend')}</p>
             <blockquote className="mt-3 line-clamp-5 whitespace-pre-line rounded-2xl bg-white/[0.08] p-4 text-[15px] leading-relaxed text-white/90 ring-1 ring-inset ring-white/10">
               {message.trim() || 'Your whisper appears here.'}
@@ -366,8 +382,8 @@ export function WhisperComposer({ type, channels, currencies, defaultCurrency = 
               <p className="mt-0.5 text-sm text-white/90">{hints[0] ?? 'Your first hint'}</p>
               <div className="mt-2.5 flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-2 text-sm text-white/50"><Lock className="size-3.5" aria-hidden /> Type a name… (3 tries)</div>
             </div>
-            {finalAmount > 0 && <p className="mt-3 text-sm font-semibold text-[#7EF0C4]">🎁 Plus a mystery gift</p>}
-          </div>
+            {finalAmount > 0 && <p className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-[#7EF0C4]"><Gift className="size-4" aria-hidden /> Plus a mystery gift</p>}
+          </motion.div>
           <div className="rounded-[1.75rem] border border-line bg-white p-4 shadow-soft">
             {error && <p role="alert" className="mb-3 flex items-start gap-1.5 text-sm font-bold text-[#A12B2B]"><X className="mt-0.5 size-4 shrink-0" aria-hidden /> {error}</p>}
             <button type="button" onClick={send} disabled={busy}
@@ -376,7 +392,7 @@ export function WhisperComposer({ type, channels, currencies, defaultCurrency = 
               {!signedIn ? 'Sign in to send' : finalAmount > 0 ? `Continue · ${symbol}${finalAmount.toLocaleString()} gift` : 'Send whisper · free'}
               {!busy && <ArrowRight className="size-5" aria-hidden />}
             </button>
-            <p className="mt-2.5 text-center text-xs text-ink-soft">They can ask you to stop at any time. Be kind. 🤍</p>
+            <p className="mt-2.5 text-center text-xs text-ink-soft">They can ask you to stop at any time. Be kind.</p>
           </div>
         </aside>
       </div>

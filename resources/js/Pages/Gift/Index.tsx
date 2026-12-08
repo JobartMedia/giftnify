@@ -1,4 +1,5 @@
 import React from 'react';
+import { Glyph } from '../../Components/icons/Glyph';
 import { Head, Link } from '@inertiajs/react';
 import { AppLayout } from '../../Layouts/AppLayout';
 import { Icon3D } from '../../Components/Icon3D';
@@ -55,7 +56,7 @@ export default function Index({ gifts }: any) {
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
                     <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-petal">
-                      {g.whisper_type ? <span className="text-xl" aria-hidden>🤫</span> : <Icon3D name="gift" size="sm" />}
+                      {g.whisper_type ? <Glyph name={g.whisper_type} size={30} /> : <Icon3D name="gift" size="sm" />}
                     </span>
                     <div className="min-w-0">
                       <h3 className="truncate font-sans text-base font-extrabold text-ink">{g.recipient_name}</h3>
@@ -81,7 +82,7 @@ export default function Index({ gifts }: any) {
                   {g.reveal_mode === 'anonymous' && <span className="rounded-full bg-muted px-2.5 py-1 text-ink-soft">Anonymous</span>}
                   {g.sorry_status && (
                     <span className={`rounded-full px-2.5 py-1 ${g.forgiveness === 'forgiven' ? 'bg-[#FFE3F0] text-[#B4005E]' : g.forgiveness === 'stop' ? 'bg-muted text-ink-soft' : 'bg-[#EEF2FF] text-[#3B3F99]'}`}>
-                      {g.whisper_type && g.whisper_type !== 'sorry' ? '🤫' : '🤍'} {g.sorry_status}
+                      <span className="inline-flex items-center gap-1"><Glyph name={g.forgiveness === 'time' ? 'hourglass' : g.forgiveness && g.forgiveness !== 'stop' ? 'heart' : 'whisper'} size={14} /> {g.sorry_status}</span>
                     </span>
                   )}
                   {g.unlock_at && new Date(g.unlock_at).getTime() > Date.now() && (

@@ -1,6 +1,8 @@
 import React from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { AppLayout } from '../../Layouts/AppLayout';
+import { GoogleSignIn } from '../../Components/GoogleSignIn';
+import { Glyph } from '../../Components/icons/Glyph';
 import { ArrowRight, Cake, Loader2, Lock, Mail, Phone, User } from 'lucide-react';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -44,6 +46,7 @@ export default function Register({ redirect }: { redirect?: string }) {
         </div>
 
         <form onSubmit={submit} className="space-y-6 rounded-3xl border border-line bg-white p-6 shadow-soft sm:p-8">
+          <GoogleSignIn redirect={redirect} label="Sign up with Google" />
           {/* About you */}
           <fieldset className="space-y-4">
             <legend className="mb-1 font-display text-lg font-extrabold text-ink">About you</legend>
@@ -77,7 +80,7 @@ export default function Register({ redirect }: { redirect?: string }) {
           {/* Birthday */}
           <fieldset className="space-y-3 rounded-2xl bg-gradient-to-br from-[#FFF0F7] to-[#FFF8E6] p-4 sm:p-5">
             <legend className="sr-only">Your birthday</legend>
-            <p className="flex items-center gap-2 font-display text-lg font-extrabold text-ink"><Cake className="size-5 text-[#E5007D]" aria-hidden /> When's your birthday?</p>
+            <p className="flex items-center gap-2 font-display text-lg font-extrabold text-ink"><Glyph name="birthday" size={26} /> When's your birthday?</p>
             <p className="text-sm text-ink-soft">So your friends get reminded to gift you, and you can climb the Birthday Leaderboard. We only need the day and month.</p>
             <div className="grid grid-cols-[1fr_1.7fr] gap-2">
               <div>
@@ -130,7 +133,7 @@ export default function Register({ redirect }: { redirect?: string }) {
             {processing ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <ArrowRight className="size-5" aria-hidden />}
             Create my account
           </button>
-          <p className="text-center text-xs text-ink-soft">Next, you can add people from your contacts so we can remind you before their birthdays.</p>
+          <p className="text-center text-xs text-ink-soft">Next, bring in your people from Google Contacts and sync their birthdays to Google Calendar.</p>
         </form>
 
         <p className="text-center text-sm text-ink-soft">

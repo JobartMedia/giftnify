@@ -76,6 +76,7 @@ class HandleInertiaRequests extends Middleware
                 ] : $occasions,
                 'fee_rate' => $feeRate,
                 'features' => $features,
+                'google_login' => \App\Services\GoogleSettings::configured(),
             ],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),

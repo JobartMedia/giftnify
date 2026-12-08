@@ -141,7 +141,7 @@ export default function Reveal({ gift, error, message, banks }: any) {
 
   return (
     <>
-      <Head title={gift.whisper ? `A ${gift.whisper.label} Whisper for you 🤫` : gift.sorry ? 'Someone is sorry' : 'You got a gift'} />
+      <Head title={gift.whisper ? `A ${gift.whisper.label} Whisper for you` : gift.sorry ? 'Someone is sorry' : 'You got a gift'} />
       <RevealTheatre
         gift={revealGift}
         api={api}

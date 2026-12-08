@@ -84,8 +84,8 @@ class AuthController extends Controller
             $redirect = '/';
         }
         // New accounts with nowhere else to go: add the people you love first.
-        if ($redirect === '/') $redirect = '/occasions?welcome=1';
-        return redirect()->intended($redirect);
+        $redirect = '/welcome' . ($redirect !== '/' ? '?next=' . urlencode($redirect) : '');
+        return redirect($redirect);
     }
 
     public function logout(Request $request)

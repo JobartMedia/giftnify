@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Glyph } from '../icons/Glyph';
+import { motion } from 'motion/react';
 import { CalendarDays, Crown, Gift, Loader2, MapPin, Share2, Sparkles, Trophy, UserPlus, X } from 'lucide-react';
 
 /**
@@ -121,19 +123,19 @@ async function rankImage(me: MyRank, url: string): Promise<Blob | null> {
   }
   x.globalAlpha = 1; x.textAlign = 'center'; x.fillStyle = '#FFFFFF';
   const font = (w: number, s: number) => `${w} ${s}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
-  x.font = font(800, 64); x.fillText('🎁 Giftnify', 540, 230);
+  x.font = font(800, 64); x.fillText('Giftnify', 540, 230);
   x.font = font(700, 54); x.fillStyle = '#FFD27A'; x.fillText(`Most Gifted in ${me.month_name}`, 540, 470);
   x.fillStyle = '#FFFFFF'; x.font = font(900, 300); x.fillText(`#${me.rank}`, 540, 800);
   x.font = font(600, 46); x.fillStyle = 'rgba(255,255,255,0.8)'; x.fillText(`out of ${fmt(me.total)} ${me.month_name} celebrants`, 540, 890);
   x.fillStyle = '#FFFFFF'; x.font = font(800, 64);
   x.fillText(me.gifters > 0 ? `${me.gifters} ${me.gifters === 1 ? 'person' : 'people'} gifted me!` : 'My birthday week is here!', 540, 1080);
-  if (me.target) { x.font = font(700, 52); x.fillStyle = '#FFD27A'; x.fillText(`Help me reach Top ${me.target.top} 🙏`, 540, 1180); }
+  if (me.target) { x.font = font(700, 52); x.fillStyle = '#FFD27A'; x.fillText(`Help me reach Top ${me.target.top}!`, 540, 1180); }
   x.fillStyle = 'rgba(255,255,255,0.12)';
   x.beginPath(); (x as any).roundRect ? (x as any).roundRect(140, 1420, 800, 170, 85) : x.rect(140, 1420, 800, 170); x.fill();
   x.fillStyle = '#FFFFFF'; x.font = font(700, 44);
   const link = url.replace(/^https?:\/\//, '');
   x.fillText(link.length > 34 ? link.slice(0, 33) + '…' : link, 540, 1520);
-  x.font = font(600, 38); x.fillStyle = 'rgba(255,255,255,0.75)'; x.fillText('Send me a mystery gift 🎉', 540, 1700);
+  x.font = font(600, 38); x.fillStyle = 'rgba(255,255,255,0.75)'; x.fillText('Send me a mystery gift', 540, 1700);
   return new Promise((r) => c.toBlob((b) => r(b), 'image/png'));
 }
 
@@ -180,17 +182,18 @@ function RankCard({ me, boardUrl, giftLinkHref, onClose }: { me: MyRank; boardUr
 
   const head = me.phase === 'upcoming'
     ? `Your birthday is in ${me.days_to_birthday} ${me.days_to_birthday === 1 ? 'day' : 'days'}`
-    : me.phase === 'past' ? `Your ${me.month_name} birthday week` : 'It’s your birthday week! 🎂';
+    : me.phase === 'past' ? `Your ${me.month_name} birthday week` : 'It’s your birthday week!';
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-end bg-ink/50 p-0 backdrop-blur-sm sm:place-items-center sm:p-6" role="dialog" aria-modal aria-labelledby="rank-title" onClick={onClose}>
-      <div className="relative w-full max-w-md overflow-hidden rounded-t-[2rem] bg-white shadow-2xl sm:rounded-[2rem]" onClick={(e) => e.stopPropagation()}>
+      <motion.div initial={{ y: 80, opacity: 0, scale: 0.98 }} animate={{ y: 0, opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 320, damping: 30 }}
+        className="relative w-full max-w-md overflow-hidden rounded-t-[2rem] bg-white shadow-2xl sm:rounded-[2rem]" onClick={(e) => e.stopPropagation()}>
         <div className="relative overflow-hidden bg-gradient-plum px-6 pb-7 pt-8 text-center text-white">
           <Confetti />
           <button type="button" onClick={onClose} aria-label="Close" className="absolute right-3 top-3 z-10 grid size-10 place-items-center rounded-full bg-white/10 hover:bg-white/20"><X className="size-5" aria-hidden /></button>
           <p className="relative text-sm font-bold text-white/70">{head}</p>
-          <p id="rank-title" className="relative mt-2 font-display text-7xl font-extrabold tracking-tight">#{me.rank}</p>
-          <p className="relative mt-1 text-lg font-extrabold text-[#FFD27A]">Most Gifted in {me.month_name}! 🎉</p>
+          <motion.p id="rank-title" initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 14, delay: 0.15 }} className="relative mt-2 font-display text-7xl font-extrabold tracking-tight">#{me.rank}</motion.p>
+          <p className="relative mt-1 inline-flex items-center gap-1.5 text-lg font-extrabold text-[#FFD27A]"><Glyph name="crown" size={22} /> Most Gifted in {me.month_name}!</p>
           <p className="relative mt-1 text-sm text-white/70">out of {fmt(me.total)} {me.month_name} celebrants</p>
         </div>
         <div className="p-6">
@@ -204,7 +207,7 @@ function RankCard({ me, boardUrl, giftLinkHref, onClose }: { me: MyRank; boardUr
           </div>
           {me.target && (
             <p className="mt-4 rounded-2xl border border-[#F5B301]/40 bg-[#FFF8E6] px-4 py-3 text-sm font-bold text-[#7A4B00]">
-              🔥 About {me.target.gifts} more {me.target.gifts === 1 ? 'gift' : 'gifts'} to enter the Top {me.target.top}!
+              <span className="inline-flex items-center gap-1.5"><Glyph name="sparkle" size={18} /> About {me.target.gifts} more {me.target.gifts === 1 ? 'gift' : 'gifts'} to enter the Top {me.target.top}!</span>
             </p>
           )}
           {me.above && (
@@ -230,7 +233,7 @@ function RankCard({ me, boardUrl, giftLinkHref, onClose }: { me: MyRank; boardUr
           </div>
           <p className="mt-3 text-center text-xs text-ink-soft">{note || 'On your phone, pick WhatsApp, then “My status”.'}</p>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }
@@ -337,7 +340,7 @@ export function LeaderboardView({ data, loading, onFilter, saveBirthday, signInH
 
         {/* Filters */}
         <div className="relative mt-5 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Filters">
-          <button type="button" className={chip(f.today)} onClick={() => set({ today: !f.today })}>🎂 Today's birthdays</button>
+          <button type="button" className={chip(f.today)} onClick={() => set({ today: !f.today })}><span className="inline-flex items-center gap-1.5"><Glyph name="birthday" size={18} /> Today's birthdays</span></button>
           <select aria-label="Month" className={sel} value={f.month} disabled={f.today} onChange={(e) => set({ month: Number(e.target.value), today: false })}>
             {MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
           </select>
@@ -365,7 +368,7 @@ export function LeaderboardView({ data, loading, onFilter, saveBirthday, signInH
       {rest.length > 0 && (
         <section className="mt-6" aria-labelledby="rankings">
           <div className="flex items-center justify-between px-1">
-            <h2 id="rankings" className="font-display text-xl font-extrabold text-ink">Top rankings ✨</h2>
+            <h2 id="rankings" className="font-display text-xl font-extrabold text-ink"><span className="inline-flex items-center gap-2">Top rankings <Glyph name="sparkle" size={20} /></span></h2>
             <span className="text-sm font-bold text-ink-soft">{fmt(data.board.total)} celebrants</span>
           </div>
           <ol className="mt-3 grid gap-2.5">

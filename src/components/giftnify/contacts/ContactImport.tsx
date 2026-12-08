@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Cake, Check, FileUp, Loader2, Search, Smartphone, X } from 'lucide-react';
+import { Check, Loader2, Search, ShieldCheck, Smartphone, X } from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
+import { Glyph } from '../icons/Glyph';
 
 /**
- * Add people in bulk: from the phone's contacts (Android app, or Chrome on
- * Android), or from a contacts file (.vcf), which usually carries birthdays.
+ * Add people in bulk: from Google Contacts (with the birthdays saved there)
+ * or the phone's contacts (Android app, or Chrome on Android).
  * Nothing leaves the phone until the person ticks who to add.
  * Framework-free; keep both copies identical:
  *   resources/js/Components/contacts/ContactImport.tsx
@@ -21,6 +23,10 @@ interface Props {
   google?: (() => Promise<PhoneContact[]>) | null;
   /** Open the Google list straight away (just came back from connecting). */
   autoGoogle?: boolean;
+  /** Google is set up on Giftnify but not connected yet: start connecting (Contacts). */
+  connectGoogle?: (() => void) | null;
+  /** Compact header for onboarding. */
+  title?: string;
   onDone?: (added: number) => void;
 }
 
@@ -37,35 +43,6 @@ export function GoogleMark({ className = 'size-5' }: { className?: string }) {
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/** Reads a .vcf export (Android, iPhone, Google Contacts, Outlook). */
-export function parseVCard(text: string): PhoneContact[] {
-  const lines = text.replace(/\r\n[ \t]/g, '').replace(/\n[ \t]/g, '').split(/\r?\n/);
-  const out: PhoneContact[] = [];
-  let cur: (PhoneContact & { n?: string }) | null = null;
-  const value = (l: string) => l.slice(l.indexOf(':') + 1).trim().replace(/\\,/g, ',').replace(/\\;/g, ';');
-  for (const raw of lines) {
-    const l = raw.trim();
-    const key = l.split(':')[0].split(';')[0].toUpperCase().replace(/^ITEM\d+\./, '');
-    if (key === 'BEGIN' && /VCARD/i.test(l)) cur = { name: '' };
-    else if (key === 'END' && cur) {
-      const name = (cur.name || (cur.n ? cur.n.split(';').filter(Boolean).reverse().join(' ') : '') || '').trim();
-      if (name && (cur.phone || cur.email)) out.push({ name, phone: cur.phone ?? null, email: cur.email ?? null, birth_day: cur.birth_day ?? null, birth_month: cur.birth_month ?? null });
-      cur = null;
-    } else if (cur) {
-      if (key === 'FN') cur.name = value(l);
-      else if (key === 'N') cur.n = value(l);
-      else if (key === 'TEL' && !cur.phone) cur.phone = value(l).replace(/^tel:/i, '');
-      else if (key === 'EMAIL' && !cur.email) cur.email = value(l).toLowerCase();
-      else if (key === 'BDAY') {
-        const v = value(l).replace(/T.*$/, '');
-        const m = v.match(/^(?:\d{4}|--)-?(\d{2})-?(\d{2})$/);
-        if (m) { cur.birth_month = Number(m[1]); cur.birth_day = Number(m[2]); }
-      }
-    }
-  }
-  return out;
-}
-
 type BrowserContacts = { select: (props: string[], opts: { multiple: boolean }) => Promise<{ name?: string[]; tel?: string[]; email?: string[] }[]> };
 const browserPicker = (): BrowserContacts | null => {
   if (typeof navigator === 'undefined') return null;
@@ -73,14 +50,14 @@ const browserPicker = (): BrowserContacts | null => {
   return c && typeof c.select === 'function' ? c : null;
 };
 
-export function ContactImport({ save, native, google, autoGoogle, onDone }: Props) {
+export function ContactImport({ save, native, google, autoGoogle, connectGoogle, title, onDone }: Props) {
+  const reduce = useReducedMotion();
   const [rows, setRows] = useState<PhoneContact[] | null>(null);
   const [source, setSource] = useState<ImportSource>('phone');
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState<'reading' | 'saving' | null>(null);
   const [msg, setMsg] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
-  const file = useRef<HTMLInputElement>(null);
   const picker = browserPicker();
   const canPhone = !!native || !!picker;
 
@@ -109,7 +86,7 @@ export function ContactImport({ save, native, google, autoGoogle, onDone }: Prop
         load(res.map((r) => ({ name: r.name?.[0] ?? '', phone: r.tel?.[0] ?? null, email: r.email?.[0] ?? null })), 'phone');
       }
     } catch {
-      setMsg({ tone: 'err', text: "We couldn't open your contacts. Try the contacts file instead." });
+      setMsg({ tone: 'err', text: "We couldn't open your contacts. Try Google Contacts instead." });
     } finally { setBusy(null); }
   };
 
@@ -125,16 +102,6 @@ export function ContactImport({ save, native, google, autoGoogle, onDone }: Prop
     if (autoGoogle && google && !autoRan.current) { autoRan.current = true; void fromGoogle(); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoGoogle, google]);
-
-  const fromFile = async (f: File | undefined) => {
-    if (!f) return;
-    setMsg(null); setBusy('reading');
-    try {
-      if (f.size > 8 * 1024 * 1024) { setMsg({ tone: 'err', text: 'That file is too big. Export up to a few thousand contacts at a time.' }); return; }
-      load(parseVCard(await f.text()), 'vcard');
-    } catch { setMsg({ tone: 'err', text: "That file couldn't be read. Export your contacts as a .vcf file." }); }
-    finally { setBusy(null); if (file.current) file.current.value = ''; }
-  };
 
   const shown = useMemo(() => {
     if (!rows) return [];
@@ -180,8 +147,8 @@ export function ContactImport({ save, native, google, autoGoogle, onDone }: Prop
           <button type="button" onClick={toggleAll} className="h-11 shrink-0 rounded-full bg-petal px-4 text-sm font-bold text-ink">{allShown ? 'Untick all' : 'Tick all'}</button>
         </div>
         <ul className="mt-3 max-h-[52vh] divide-y divide-line overflow-y-auto rounded-2xl border border-line">
-          {shown.map(({ r, i }) => (
-            <li key={i}>
+          {shown.map(({ r, i }, k) => (
+            <motion.li key={i} initial={reduce || k > 14 ? false : { opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: k * 0.025 }}>
               <label className="flex cursor-pointer items-center gap-3 px-3.5 py-3 hover:bg-petal/60">
                 <input type="checkbox" checked={picked.has(i)} onChange={() => toggle(i)} className="size-5 shrink-0 accent-[#E5007D]" />
                 <span className="min-w-0 flex-1">
@@ -190,11 +157,11 @@ export function ContactImport({ save, native, google, autoGoogle, onDone }: Prop
                 </span>
                 {r.birth_month && r.birth_day ? (
                   <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#FFF8E6] px-2.5 py-1 text-xs font-bold text-[#7A4B00]">
-                    <Cake className="size-3.5" aria-hidden /> {r.birth_day} {MONTHS[r.birth_month - 1]}
+                    <Glyph name="birthday" size={14} /> {r.birth_day} {MONTHS[r.birth_month - 1]}
                   </span>
                 ) : null}
               </label>
-            </li>
+            </motion.li>
           ))}
         </ul>
         {msg && <p role="alert" className={`mt-3 text-sm font-bold ${msg.tone === 'ok' ? 'text-[#0B7A55]' : 'text-[#A12B2B]'}`}>{msg.text}</p>}
@@ -207,35 +174,37 @@ export function ContactImport({ save, native, google, autoGoogle, onDone }: Prop
     );
   }
 
+  const googleAction = google ? fromGoogle : connectGoogle ?? null;
   return (
-    <div className="rounded-3xl border border-line bg-white p-4 shadow-soft sm:p-5">
-      <p className="font-display text-lg font-extrabold text-ink">Add people from your contacts</p>
-      <p className="mt-1 text-sm text-ink-soft">We'll remind you before their birthdays. Friends already on Giftnify bring their birthday with them.</p>
-      <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
-        {google && (
-          <button type="button" onClick={fromGoogle} disabled={!!busy} className={`${btn} border border-line bg-white text-ink hover:bg-petal sm:col-span-2`}>
-            {busy === 'reading' ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <GoogleMark />} Import from Google Contacts
+    <div className="relative overflow-hidden rounded-3xl border border-line bg-white p-5 shadow-soft sm:p-6">
+      <span aria-hidden className="pointer-events-none absolute -right-10 -top-10 size-40 rounded-full bg-[radial-gradient(closest-side,#FFE3F1,transparent)]" />
+      <div className="relative flex items-start gap-3">
+        <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-petal"><Glyph name="birthday" size={32} /></span>
+        <div>
+          <p className="font-display text-lg font-extrabold text-ink">{title ?? 'Add the people you love'}</p>
+          <p className="mt-0.5 text-sm text-ink-soft">We'll remind you before their birthdays. Friends already on Giftnify bring their birthday with them.</p>
+        </div>
+      </div>
+      <div className="relative mt-5 grid gap-2.5">
+        {googleAction && (
+          <button type="button" onClick={googleAction} disabled={!!busy}
+            className={`${btn} min-h-[54px] w-full border border-line bg-white text-[15px] text-ink shadow-soft hover:-translate-y-0.5 hover:shadow-glow active:scale-[0.99]`}>
+            {busy === 'reading' ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <GoogleMark />}
+            {google ? 'Import from Google Contacts' : 'Connect Google Contacts'}
+            {!google && <span className="rounded-full bg-[#E9F7EF] px-2 py-0.5 text-[11px] font-extrabold text-[#0B7A55]">Best</span>}
           </button>
         )}
         {canPhone && (
-          <button type="button" onClick={fromPhone} disabled={!!busy} className={`${btn} bg-gradient-primary text-white shadow-glow`}>
-            {busy === 'reading' ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <Smartphone className="size-5" aria-hidden />} Add from my phone
+          <button type="button" onClick={fromPhone} disabled={!!busy} className={`${btn} w-full ${googleAction ? 'bg-petal text-ink hover:bg-[#FFE3F1]' : 'bg-gradient-primary text-white shadow-glow'}`}>
+            {busy === 'reading' && !googleAction ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <Smartphone className="size-5" aria-hidden />} Pick from my phone
           </button>
         )}
-        <button type="button" onClick={() => file.current?.click()} disabled={!!busy} className={`${btn} border border-line bg-white text-ink hover:bg-petal`}>
-          <FileUp className="size-5" aria-hidden /> Upload contacts file (.vcf)
-        </button>
-        <input ref={file} type="file" accept=".vcf,text/vcard,text/x-vcard" className="sr-only" onChange={(e) => fromFile(e.target.files?.[0])} />
+        {!googleAction && !canPhone && (
+          <p className="rounded-2xl bg-petal px-4 py-3 text-sm text-ink-soft">Add people one by one below. Google Contacts import will appear here once it's switched on.</p>
+        )}
       </div>
-      <details className="mt-3 text-xs text-ink-soft">
-        <summary className="cursor-pointer font-bold">How do I get a contacts file?</summary>
-        <ul className="mt-2 list-disc space-y-1 pl-5">
-          <li>Android: Contacts app → Fix &amp; manage (or Settings) → Export to file.</li>
-          <li>iPhone: Contacts → Lists → long-press "All Contacts" → Export.</li>
-          <li>Google Contacts (contacts.google.com): Export → vCard.</li>
-        </ul>
-      </details>
-      {msg && <p role="status" className={`mt-3 text-sm font-bold ${msg.tone === 'ok' ? 'text-[#0B7A55]' : 'text-[#A12B2B]'}`}>{msg.text}</p>}
+      <p className="relative mt-3 flex items-start gap-1.5 text-xs text-ink-soft"><ShieldCheck className="mt-px size-3.5 shrink-0 text-[#0B7A55]" aria-hidden /> Read-only. Nothing is saved until you tick who to add, and we never message your contacts.</p>
+      {msg && <p role="status" className={`relative mt-3 text-sm font-bold ${msg.tone === 'ok' ? 'text-[#0B7A55]' : 'text-[#A12B2B]'}`}>{msg.text}</p>}
     </div>
   );
 }

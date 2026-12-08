@@ -82,6 +82,19 @@ class AppApiController extends Controller
         return response()->json(['token' => $this->token($user, $request), 'user' => $this->me($user)]);
     }
 
+    /** The app polls here after opening Google sign-in in the browser. */
+    public function googleLoginPoll(Request $request): JsonResponse
+    {
+        $nonce = (string)$request->input('nonce');
+        if (strlen($nonce) < 40) return response()->json(['message' => 'Start again.'], 422);
+        $hit = \Illuminate\Support\Facades\Cache::get("google-login:{$nonce}");
+        if (!$hit) return response()->json(['message' => 'That sign-in expired. Try again.'], 410);
+        if (!isset($hit['token'])) return response()->json(['pending' => true], 202);
+        \Illuminate\Support\Facades\Cache::forget("google-login:{$nonce}");
+        $user = User::findOrFail($hit['user']);
+        return response()->json(['token' => $hit['token'], 'user' => $this->me($user), 'created' => (bool)$hit['created'], 'needs_onboarding' => !$user->birth_month || !$user->onboarded_at]);
+    }
+
     public function logout(Request $request): JsonResponse
     {
         $request->user()->currentAccessToken()?->delete();
@@ -151,6 +164,7 @@ class AppApiController extends Controller
                 'promo_codes' => (bool)($features['promo_codes'] ?? true),
                 'video_messages' => (bool)($features['video_messages'] ?? true),
                 'voice_messages' => (bool)($features['voice_messages'] ?? true),
+                'google_login' => \App\Services\GoogleSettings::configured(),
             ],
             'text' => collect(['home_headline', 'home_headline_accent', 'home_subtitle', 'home_cta'])
                 ->mapWithKeys(fn ($k) => [$k => CmsSetting::get($k)])->filter(fn ($v) => is_string($v) && $v !== '')->all(),

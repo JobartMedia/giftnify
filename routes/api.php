@@ -22,6 +22,8 @@ Route::prefix('v1')->name('api.v1.')->middleware(OptionalApiUser::class)->group(
     // Accounts
     Route::post('/auth/register', [AppApiController::class, 'register'])->middleware('throttle:10,1');
     Route::post('/auth/login', [AppApiController::class, 'login'])->middleware('throttle:20,1');
+    Route::post('/auth/google/start', [\App\Http\Controllers\GoogleController::class, 'appLoginStart'])->middleware('throttle:10,1');
+    Route::post('/auth/google/poll', [AppApiController::class, 'googleLoginPoll'])->middleware('throttle:90,1');
     Route::post('/auth/forgot-password', [AppApiController::class, 'forgotPassword'])->middleware('throttle:5,1');
 
     // Shared content
@@ -66,6 +68,9 @@ Route::prefix('v1')->name('api.v1.')->middleware(OptionalApiUser::class)->group(
         Route::post('/wallet/withdraw', [WalletController::class, 'withdraw']);
         Route::post('/gifts/{token}/claim', [WalletController::class, 'claim']);
 
+        Route::get('/me/welcome', fn (\Illuminate\Http\Request $r) => response()->json(['profile' => \App\Http\Controllers\WelcomeController::profile($r->user()), 'people' => $r->user()->contacts()->count()]));
+        Route::post('/me/welcome', [\App\Http\Controllers\WelcomeController::class, 'saveProfile'])->middleware('throttle:20,1');
+        Route::post('/me/onboarded', [\App\Http\Controllers\WelcomeController::class, 'done']);
         Route::post('/me/birthday', [\App\Http\Controllers\LeaderboardController::class, 'birthday'])->middleware('throttle:20,1');
         Route::get('/contacts', [AppApiController::class, 'contacts']);
         Route::post('/contacts', [AppApiController::class, 'storeContact']);
