@@ -69,10 +69,14 @@ class DeliverGift implements ShouldQueue
 
         $creatorGift = (bool)$gift->recipient_user_id;
         $sorry = $gift->isSorry();
+        $whisper = $gift->whisper_type ? \App\Support\WhisperTypes::public($gift->whisper_type) : null;
         if ($gift->delivery === 'Email') {
-            $subject = $sorry ? 'Someone sent you a Sorry Whisper 🤍' : ($creatorGift ? 'Someone just Giftnified you' : 'You got a mystery gift');
+            $subject = $whisper ? "Someone sent you a {$whisper['label']} Whisper {$whisper['emoji']}"
+                : ($sorry ? 'Someone sent you a Sorry Whisper 🤍' : ($creatorGift ? 'Someone just Giftnified you' : 'You got a mystery gift'));
             DeliveryService::sendEmail($gift->recipient_contact, $subject, 'emails.gift', [
-                'sorry' => $sorry,
+                'sorry' => $sorry && !$whisper,
+                'whisper' => $whisper,
+                'free' => $gift->isFree(),
                 'name' => $name,
                 'occasion' => $gift->occasion,
                 'hint' => $gift->reveal_mode === 'guess' ? null : $gift->sender_hint,
@@ -84,9 +88,11 @@ class DeliverGift implements ShouldQueue
             $hint = $gift->reveal_mode === 'guess'
                 ? ' Can you guess who sent it? You get 3 tries.'
                 : ($gift->sender_hint ? " Hint: {$gift->sender_hint}" : '');
-            DeliveryService::sendText($gift->delivery, $gift->recipient_contact, $sorry
+            DeliveryService::sendText($gift->delivery, $gift->recipient_contact, $whisper
+                ? "Hi {$name}, someone sent you an anonymous {$whisper['label']} Whisper {$whisper['emoji']} on Giftnify" . ($gift->isFree() ? '' : ', with a gift') . ". Can you guess who? Read it here: {$link}"
+                : ($sorry
                 ? "Hi {$name}, someone sent you a Sorry Whisper on Giftnify: an apology, with a gift. Read it here: {$link}"
-                : "Hi {$name}, someone sent you a mystery gift on Giftnify." . ($teaser ? " {$teaser}" : '') . "{$hint} Open it here: {$link}");
+                : "Hi {$name}, someone sent you a mystery gift on Giftnify." . ($teaser ? " {$teaser}" : '') . "{$hint} Open it here: {$link}"));
         }
 
         $gift->update(['delivery_status' => 'sent', 'delivered_at' => now(), 'delivery_error' => null]);

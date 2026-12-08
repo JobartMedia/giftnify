@@ -68,7 +68,7 @@ class SorryWhisperTest extends TestCase
         $this->postJson("/gift/{$token}/forgive", ['answer' => 'forgiven'])->assertOk()
             ->assertJson(['forgiveness' => 'forgiven', 'sender_name' => 'Tobi Adeyemi', 'sender_first' => 'Tobi']);
 
-        $this->assertSame('Forgiven ❤️', \App\Services\SorryWhisper::status($g->fresh()));
+        $this->assertSame('Forgiven ❤️', \App\Services\Whispers::status($g->fresh()));
         $this->actingAs($tobi, 'sanctum')->getJson('/api/v1/gifts')->assertJsonPath('0.sorry_status', 'Forgiven ❤️');
     }
 
@@ -108,9 +108,9 @@ class SorryWhisperTest extends TestCase
 
     public function test_sorry_demo_and_composer_page(): void
     {
-        $this->get('/sorry')->assertOk();
+        $this->get('/sorry')->assertRedirect('/whisper/sorry');
         $sealed = $this->getJson('/api/v1/gifts/demo-sorry/sealed')->assertOk()->json('gift');
-        $this->assertSame(['Sorry', true, null], [$sealed['occasion'], $sealed['sorry'], $sealed['guess']]);
+        $this->assertSame(['Sorry', true, 'sorry'], [$sealed['occasion'], $sealed['sorry'], $sealed['whisper']['type']]);
         $this->postJson('/api/v1/gifts/demo-sorry/reveal')->assertOk()->assertJson(['anonymous' => true, 'sorry' => true]);
         $this->postJson('/api/v1/gifts/demo-sorry/forgive', ['answer' => 'forgiven'])->assertOk()->assertJson(['sender_first' => 'Tobi']);
         $this->postJson('/api/v1/gifts/demo-sorry/forgive', ['answer' => 'maybe'])->assertStatus(422);

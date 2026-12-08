@@ -23,6 +23,8 @@ export interface SealedGift {
   locked: boolean;
   unlockAt: string | null;
   sorry?: boolean;
+  whisper?: { type: string; label: string; emoji: string } | null;
+  free?: boolean;
 }
 
 export interface RevealedGift {
@@ -37,8 +39,10 @@ export interface RevealedGift {
   verify: { required: boolean; channel: "email" | "phone" | null; destination: string | null } | null;
   anonymous: boolean;
   guessResult: "correct" | "out" | "skipped" | null;
-  forgiveness?: "forgiven" | "time" | "stop" | null;
+  forgiveness?: "forgiven" | "time" | "stop" | "mutual" | "friends" | "love" | null;
   revealOnForgive?: boolean;
+  whisperType?: string | null;
+  free?: boolean;
 }
 
 type In = { data: { token: string } };
@@ -50,6 +54,7 @@ interface SealedResponse {
     message_text: string | null; media_url: string | null; hint: string | null; revealed: boolean; has_reply: boolean;
     reveal_mode?: string; guess?: { hints?: string[]; tries_left?: number; result?: "correct" | "out" | "skipped" | null } | null;
     teaser?: string | null; locked?: boolean; unlock_at?: string | null; sorry?: boolean;
+    whisper?: { type: string; label: string; emoji: string } | null; free?: boolean;
   };
   banks?: string[];
 }
@@ -67,6 +72,7 @@ export async function getGiftByToken({ data }: In): Promise<(SealedGift & { bank
     revealMode: g.reveal_mode === "guess" ? "guess" : "classic",
     guess: g.guess ? { hints: g.guess.hints ?? [], triesLeft: Number(g.guess.tries_left ?? 3), result: g.guess.result ?? null } : null,
     teaser: g.teaser ?? null, locked: Boolean(g.locked), unlockAt: g.unlock_at ?? null, sorry: Boolean(g.sorry),
+    whisper: g.whisper ?? null, free: Boolean(g.free),
   };
 }
 
@@ -94,13 +100,15 @@ export async function revealGift({ data }: In): Promise<RevealedGift | { error: 
     guessResult: (r["guess_result"] as RevealedGift["guessResult"]) ?? null,
     forgiveness: (r["forgiveness"] as RevealedGift["forgiveness"]) ?? null,
     revealOnForgive: Boolean(r["reveal_on_forgive"]),
+    whisperType: (r["whisper_type"] as string | null) ?? null,
+    free: Boolean(r["free"]),
   };
 }
 
 /** Sorry Whisper: forgiven | time | stop. The sender is told. */
-export async function forgiveGift({ data }: { data: { token: string; answer: "forgiven" | "time" | "stop" } }) {
+export async function forgiveGift({ data }: { data: { token: string; answer: "forgiven" | "time" | "stop" | "mutual" | "friends" | "love" } }) {
   const r = await apiResult<Record<string, unknown>>(`/gifts/${encodeURIComponent(data.token)}/forgive`, { method: "POST", body: { answer: data.answer } });
-  const f = r["forgiveness"] as "forgiven" | "time" | "stop" | undefined;
+  const f = r["forgiveness"] as "forgiven" | "time" | "stop" | "mutual" | "friends" | "love" | undefined;
   if (!f) return { forgiveness: "error" as const };
   return {
     forgiveness: f,

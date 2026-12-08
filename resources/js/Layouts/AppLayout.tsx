@@ -27,6 +27,7 @@ const DESKTOP_NAV = [
   { href: '/', label: 'Home' },
   { href: '/giftsense', label: 'Giftgenie A.i' },
   { href: '/creator', label: 'My gift link' },
+  { href: '/whisper', label: 'Whisper 🤫' },
   { href: '/leaderboard', label: 'Leaderboard' },
   { href: '/occasions', label: 'Occasions' },
   { href: '/demo', label: 'Sample unboxing' },
@@ -63,7 +64,7 @@ export const AppLayout: React.FC<Props> = ({ children }) => {
 
   // Signed-in: the wallet chip sits in the header, Help and the sample move to the footer.
   const navItems = user
-    ? [...DESKTOP_NAV.slice(0, 5), { href: '/activity', label: 'Activity' }]
+    ? [...DESKTOP_NAV.slice(0, 6), { href: '/activity', label: 'Activity' }]
     : DESKTOP_NAV;
 
   const mainBalance = (user?.wallets ?? []).find((w: any) => w.balance > 0);
@@ -198,7 +199,8 @@ export const AppLayout: React.FC<Props> = ({ children }) => {
                 ['/create', 'Send a mystery gift'],
                 ['/creator', 'Get your gift link'],
                 ['/leaderboard', 'Birthday leaderboard'],
-                ['/sorry', 'Say sorry with a gift'],
+                ['/whisper', 'Send an anonymous whisper'],
+                ['/whisper/sorry', 'Say sorry with a whisper'],
                 ['/giftsense', 'Giftgenie A.i ideas'],
                 ['/occasions', 'Occasions & reminders'],
                 ['/demo', 'Sample unboxing'],

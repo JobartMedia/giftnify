@@ -30,6 +30,8 @@ import { Route as GiftTokenRouteImport } from './routes/gift.$token'
 import { Route as OccasionsOccasionIdRouteImport } from './routes/occasions_.$occasionId'
 import { Route as PaymentReferenceRouteImport } from './routes/payment.$reference'
 import { Route as ProfileDnaRouteImport } from './routes/profile_.dna'
+import { Route as WhisperIndexRouteImport } from './routes/whisper.index'
+import { Route as WhisperTypeRouteImport } from './routes/whisper.$type'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
 import { Route as AuthenticatedAdminAuditRouteImport } from './routes/_authenticated/admin/audit'
 import { Route as AuthenticatedAdminContentRouteImport } from './routes/_authenticated/admin/content'
@@ -147,6 +149,16 @@ const ProfileDnaRoute = ProfileDnaRouteImport.update({
   path: '/profile/dna',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WhisperIndexRoute = WhisperIndexRouteImport.update({
+  id: '/whisper/',
+  path: '/whisper/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WhisperTypeRoute = WhisperTypeRouteImport.update({
+  id: '/whisper/$type',
+  path: '/whisper/$type',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -237,6 +249,8 @@ export interface FileRoutesByFullPath {
   '/occasions/$occasionId': typeof OccasionsOccasionIdRoute
   '/payment/$reference': typeof PaymentReferenceRoute
   '/profile/dna': typeof ProfileDnaRoute
+  '/whisper/$type': typeof WhisperTypeRoute
+  '/whisper/': typeof WhisperIndexRoute
   '/admin/audit': typeof AuthenticatedAdminAuditRoute
   '/admin/content': typeof AuthenticatedAdminContentRoute
   '/admin/gifts': typeof AuthenticatedAdminGiftsRoute
@@ -270,6 +284,8 @@ export interface FileRoutesByTo {
   '/occasions/$occasionId': typeof OccasionsOccasionIdRoute
   '/payment/$reference': typeof PaymentReferenceRoute
   '/profile/dna': typeof ProfileDnaRoute
+  '/whisper/$type': typeof WhisperTypeRoute
+  '/whisper': typeof WhisperIndexRoute
   '/admin/audit': typeof AuthenticatedAdminAuditRoute
   '/admin/content': typeof AuthenticatedAdminContentRoute
   '/admin/gifts': typeof AuthenticatedAdminGiftsRoute
@@ -306,6 +322,8 @@ export interface FileRoutesById {
   '/occasions_/$occasionId': typeof OccasionsOccasionIdRoute
   '/payment/$reference': typeof PaymentReferenceRoute
   '/profile_/dna': typeof ProfileDnaRoute
+  '/whisper/$type': typeof WhisperTypeRoute
+  '/whisper/': typeof WhisperIndexRoute
   '/_authenticated/admin/audit': typeof AuthenticatedAdminAuditRoute
   '/_authenticated/admin/content': typeof AuthenticatedAdminContentRoute
   '/_authenticated/admin/gifts': typeof AuthenticatedAdminGiftsRoute
@@ -342,6 +360,8 @@ export interface FileRouteTypes {
     | '/occasions/$occasionId'
     | '/payment/$reference'
     | '/profile/dna'
+    | '/whisper/$type'
+    | '/whisper/'
     | '/admin/audit'
     | '/admin/content'
     | '/admin/gifts'
@@ -375,6 +395,8 @@ export interface FileRouteTypes {
     | '/occasions/$occasionId'
     | '/payment/$reference'
     | '/profile/dna'
+    | '/whisper/$type'
+    | '/whisper'
     | '/admin/audit'
     | '/admin/content'
     | '/admin/gifts'
@@ -410,6 +432,8 @@ export interface FileRouteTypes {
     | '/occasions_/$occasionId'
     | '/payment/$reference'
     | '/profile_/dna'
+    | '/whisper/$type'
+    | '/whisper/'
     | '/_authenticated/admin/audit'
     | '/_authenticated/admin/content'
     | '/_authenticated/admin/gifts'
@@ -445,6 +469,8 @@ export interface RootRouteChildren {
   OccasionsOccasionIdRoute: typeof OccasionsOccasionIdRoute
   PaymentReferenceRoute: typeof PaymentReferenceRoute
   ProfileDnaRoute: typeof ProfileDnaRoute
+  WhisperTypeRoute: typeof WhisperTypeRoute
+  WhisperIndexRoute: typeof WhisperIndexRoute
   ApiPublicPaymentsWebhookProviderRoute: typeof ApiPublicPaymentsWebhookProviderRoute
 }
 
@@ -595,6 +621,20 @@ declare module '@tanstack/react-router' {
       path: '/profile/dna'
       fullPath: '/profile/dna'
       preLoaderRoute: typeof ProfileDnaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/whisper/': {
+      id: '/whisper/'
+      path: '/whisper'
+      fullPath: '/whisper/'
+      preLoaderRoute: typeof WhisperIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/whisper/$type': {
+      id: '/whisper/$type'
+      path: '/whisper/$type'
+      fullPath: '/whisper/$type'
+      preLoaderRoute: typeof WhisperTypeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin/': {
@@ -750,6 +790,8 @@ const rootRouteChildren: RootRouteChildren = {
   OccasionsOccasionIdRoute: OccasionsOccasionIdRoute,
   PaymentReferenceRoute: PaymentReferenceRoute,
   ProfileDnaRoute: ProfileDnaRoute,
+  WhisperTypeRoute: WhisperTypeRoute,
+  WhisperIndexRoute: WhisperIndexRoute,
   ApiPublicPaymentsWebhookProviderRoute: ApiPublicPaymentsWebhookProviderRoute,
 }
 export const routeTree = rootRouteImport

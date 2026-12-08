@@ -20,7 +20,7 @@ class GiftController extends Controller
         $gifts = Gift::where('sender_id', $user->id)
             ->latest()
             ->paginate(15)
-            ->through(fn (Gift $g) => $g->setAttribute('sorry_status', \App\Services\SorryWhisper::status($g)));
+            ->through(fn (Gift $g) => $g->setAttribute('sorry_status', \App\Services\Whispers::status($g)));
 
         return Inertia::render('Gift/Index', [
             'gifts' => $gifts,
@@ -101,7 +101,7 @@ class GiftController extends Controller
 
         $isSorry = $validated['occasion'] === 'Sorry';
         if ($isSorry && $request->user()) {
-            $blocked = \App\Services\SorryWhisper::blockedReason(
+            $blocked = \App\Services\Whispers::blockedReason(
                 $request->user(), DeliveryService::normalizeContact($validated['delivery'], $validated['recipient_contact'] ?? null)
             );
             if ($blocked) {
@@ -195,6 +195,7 @@ class GiftController extends Controller
             'wall_note' => $creator ? (trim(strip_tags((string)($validated['wall_note'] ?? ''))) ?: null) : null,
             'on_wall' => $creator ? (bool)($validated['on_wall'] ?? false) : false,
             'sorry_level' => $isSorry ? ($validated['sorry_level'] ?? null) : null,
+            'whisper_type' => $isSorry ? 'sorry' : null,
             'reveal_on_forgive' => $isSorry && $mode === 'anonymous' && (bool)($validated['reveal_on_forgive'] ?? false),
         ]);
 

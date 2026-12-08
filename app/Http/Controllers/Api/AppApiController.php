@@ -205,7 +205,7 @@ class AppApiController extends Controller
             'share_link' => route('reveal.show', ['token' => $g->token]),
             'created_at' => $g->created_at?->toISOString(),
             'forgiveness' => $g->forgiveness,
-            'sorry_status' => \App\Services\SorryWhisper::status($g),
+            'sorry_status' => \App\Services\Whispers::status($g),
         ]));
     }
 

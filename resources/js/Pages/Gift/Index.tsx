@@ -55,11 +55,11 @@ export default function Index({ gifts }: any) {
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
                     <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-petal">
-                      <Icon3D name="gift" size="sm" />
+                      {g.whisper_type ? <span className="text-xl" aria-hidden>🤫</span> : <Icon3D name="gift" size="sm" />}
                     </span>
                     <div className="min-w-0">
                       <h3 className="truncate font-sans text-base font-extrabold text-ink">{g.recipient_name}</h3>
-                      <p className="text-xs text-ink-soft">{g.occasion} · {g.delivery}</p>
+                      <p className="text-xs text-ink-soft">{g.whisper_type ? `${g.occasion} Whisper` : g.occasion} · {g.delivery}</p>
                     </div>
                   </div>
                   <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${STATUS_TONE[g.status] ?? 'bg-muted text-ink-soft'}`}>
@@ -68,8 +68,8 @@ export default function Index({ gifts }: any) {
                 </div>
 
                 <div className="mt-4 flex items-baseline justify-between border-t border-line pt-3">
-                  <span className="text-xs text-ink-soft">{g.item ? 'Gift' : 'Amount'}</span>
-                  <span className="font-display text-lg font-extrabold text-ink">{g.item || money(Number(g.amount), g.currency)}</span>
+                  <span className="text-xs text-ink-soft">{g.item ? 'Gift' : Number(g.amount) > 0 ? 'Amount' : 'Gift'}</span>
+                  <span className="font-display text-lg font-extrabold text-ink">{g.item || (Number(g.amount) > 0 ? money(Number(g.amount), g.currency) : 'Just the whisper')}</span>
                 </div>
 
                 <div className="mt-3 flex flex-wrap gap-1.5 text-[11px] font-bold">
@@ -81,7 +81,7 @@ export default function Index({ gifts }: any) {
                   {g.reveal_mode === 'anonymous' && <span className="rounded-full bg-muted px-2.5 py-1 text-ink-soft">Anonymous</span>}
                   {g.sorry_status && (
                     <span className={`rounded-full px-2.5 py-1 ${g.forgiveness === 'forgiven' ? 'bg-[#FFE3F0] text-[#B4005E]' : g.forgiveness === 'stop' ? 'bg-muted text-ink-soft' : 'bg-[#EEF2FF] text-[#3B3F99]'}`}>
-                      🤍 {g.sorry_status}
+                      {g.whisper_type && g.whisper_type !== 'sorry' ? '🤫' : '🤍'} {g.sorry_status}
                     </span>
                   )}
                   {g.unlock_at && new Date(g.unlock_at).getTime() > Date.now() && (

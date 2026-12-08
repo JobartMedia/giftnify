@@ -54,9 +54,26 @@ class RevealController extends Controller
         'guess_hints' => [],
     ];
 
+    /** /gift/demo-whisper: an anonymous Crush Whisper, free, with hints to guess from. */
+    private const WHISPER_DEMO = [
+        'sender_name' => 'Tobi Adeyemi',
+        'recipient_name' => 'Ada',
+        'occasion' => 'Crush',
+        'whisper_type' => 'crush',
+        'message_type' => 'text',
+        'message_text' => "Ada, I've wanted to tell you this for a while.\nYour laugh makes my whole week.\nI think you're amazing. 💘",
+        'hint' => 'This person is a guy.',
+        'currency' => 'NGN',
+        'amount' => 0.0,
+        'item' => null,
+        'guess_hints' => ['This person is a guy.', 'He lives close to your street.', 'You talked to him this week.'],
+    ];
+
     private function demo(string $token): array
     {
-        return str_starts_with($token, 'demo-sorry') ? self::SORRY_DEMO : self::DEMO;
+        if (str_starts_with($token, 'demo-sorry')) return self::SORRY_DEMO + ['whisper_type' => 'sorry', 'guess_hints' => ['This person is a guy.', 'You know him from school.', 'You argued on Saturday.']];
+        if (str_starts_with($token, 'demo-whisper')) return self::WHISPER_DEMO;
+        return self::DEMO;
     }
 
     /** App (API): the sealed gift, same fields as the website reveal page. */
@@ -81,6 +98,7 @@ class RevealController extends Controller
         if ($this->isDemo($token)) {
             $d = $this->demo($token);
             $sorry = $d['occasion'] === 'Sorry';
+            $whisper = $d['whisper_type'] ?? null;
             return [
                 'gift' => [
                     'token' => $token,
@@ -94,10 +112,12 @@ class RevealController extends Controller
                     'status' => 'Sent',
                     'revealed' => false,
                     'has_reply' => false,
-                    'reveal_mode' => $sorry ? 'classic' : 'guess',
-                    'guess' => $sorry ? null : ['hints' => array_slice($d['guess_hints'], 0, 1), 'tries_left' => Gift::GUESS_TRIES, 'result' => null],
-                    'teaser' => $sorry ? null : "It's a 2-figure \$ gift.",
+                    'reveal_mode' => 'guess',
+                    'guess' => ['hints' => array_slice($d['guess_hints'], 0, 1), 'tries_left' => Gift::GUESS_TRIES, 'result' => null],
+                    'teaser' => $whisper ? null : "It's a 2-figure \$ gift.",
                     'sorry' => $sorry,
+                    'whisper' => $whisper ? \App\Support\WhisperTypes::public($whisper) : null,
+                    'free' => (float)$d['amount'] <= 0,
                     'locked' => false,
                     'unlock_at' => null,
                 ],
@@ -157,6 +177,8 @@ class RevealController extends Controller
                 'reveal_mode' => $gift->reveal_mode === 'guess' ? 'guess' : 'classic', // anonymous is a surprise
                 'guess' => $guess,
                 'sorry' => $gift->isSorry(),
+                'whisper' => $gift->whisper_type ? \App\Support\WhisperTypes::public($gift->whisper_type) : null,
+                'free' => $gift->isFree(),
                 'teaser' => $gift->valueTeaser(),
                 'locked' => false,
                 'unlock_at' => null,
@@ -193,7 +215,7 @@ class RevealController extends Controller
 
         if ($this->isDemo($token)) {
             $d = $this->demo($token);
-            $extra = $d['occasion'] === 'Sorry' ? ['anonymous' => true, 'sender_name' => 'Anonymous', 'sender_first' => 'Anonymous', 'reveal_on_forgive' => true] : [];
+            $extra = !empty($d['whisper_type']) ? ['anonymous' => true, 'sender_name' => 'Anonymous', 'sender_first' => 'Anonymous', 'reveal_on_forgive' => true, 'whisper_type' => $d['whisper_type'], 'free' => (float)$d['amount'] <= 0] : [];
             return response()->json($extra + $this->revealPayload((object)array_merge($d, ['status' => 'Unlocked'])) + [
                 'signed_in' => (bool)$request->user(),
                 'wallet' => null,
@@ -262,10 +284,11 @@ class RevealController extends Controller
         if ($this->isDemo($token)) {
             $key = "demo-guess:{$request->ip()}:{$token}";
             $used = (int)\Illuminate\Support\Facades\Cache::get($key, 0);
-            $demo = new Gift(['sender_name' => self::DEMO['sender_name'], 'guess_hints' => self::DEMO['guess_hints'], 'guess_attempts' => $used]);
+            $d = $this->demo($token);
+            $demo = new Gift(['sender_name' => $d['sender_name'], 'guess_hints' => $d['guess_hints'], 'guess_attempts' => $used]);
             if (GuessGame::isCorrect($demo, $validated['guess'])) {
                 \Illuminate\Support\Facades\Cache::forget($key);
-                return response()->json(['result' => 'correct', 'sender_name' => self::DEMO['sender_name'], 'sender_first' => 'Seun']);
+                return response()->json(['result' => 'correct', 'sender_name' => $d['sender_name'], 'sender_first' => explode(' ', $d['sender_name'])[0]]);
             }
             $demo->guess_attempts = $used + 1;
             \Illuminate\Support\Facades\Cache::put($key, $used + 1, 600);
@@ -377,7 +400,9 @@ class RevealController extends Controller
             'item' => $gift->item,
             'status' => $gift->status,
             'redeemed' => $gift->status === 'Redeemed',
-            'sorry' => ($gift->occasion ?? null) === 'Sorry',
+            'sorry' => $gift instanceof Gift ? $gift->isSorry() : ($gift->occasion ?? null) === 'Sorry',
+            'whisper_type' => $gift->whisper_type ?? null,
+            'free' => (float)$gift->amount <= 0 && empty($gift->item),
             'forgiveness' => $gift instanceof Gift ? $gift->forgiveness : null,
             'reveal_on_forgive' => $gift instanceof Gift && $gift->isAnonymous() && $gift->reveal_on_forgive,
         ];
@@ -392,19 +417,20 @@ class RevealController extends Controller
         if ($this->limit($request, 'reveal-forgive', 10)) {
             return response()->json(['error' => 'rate_limited'], 429);
         }
-        $v = $request->validate(['answer' => 'required|in:' . implode(',', \App\Services\SorryWhisper::ANSWERS)]);
-
         if ($this->isDemo($token)) {
             $d = $this->demo($token);
+            $answers = \App\Support\WhisperTypes::answers($d['whisper_type'] ?? 'sorry');
+            $v = $request->validate(['answer' => 'required|in:' . implode(',', $answers)]);
             return response()->json(['forgiveness' => $v['answer'], 'demo' => true]
-                + ($v['answer'] === 'forgiven' ? ['sender_name' => $d['sender_name'], 'sender_first' => explode(' ', $d['sender_name'])[0]] : []));
+                + ($v['answer'] === $answers[0] ? ['sender_name' => $d['sender_name'], 'sender_first' => explode(' ', $d['sender_name'])[0]] : []));
         }
 
         [$gift] = $this->findAvailable($token);
-        if (!$gift || !$gift->isSorry()) return response()->json(['error' => 'not_found'], 404);
+        if (!$gift || (!$gift->isWhisper() && !$gift->isSorry())) return response()->json(['error' => 'not_found'], 404);
+        $v = $request->validate(['answer' => 'required|in:' . implode(',', \App\Services\Whispers::allowedAnswers($gift))]);
         if (!$gift->revealed_at) return response()->json(['error' => 'not_revealed'], 409);
 
-        return response()->json(\App\Services\SorryWhisper::answer($gift, $v['answer']));
+        return response()->json(\App\Services\Whispers::answer($gift, $v['answer']));
     }
 
     /** @return array{0: ?Gift, 1: array} */

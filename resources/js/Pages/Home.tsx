@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { AppLayout } from '../Layouts/AppLayout';
+import { Photo } from '../Components/whisper/WhisperComposer';
+import { WHISPERS, HERO_PHOTO } from '../Components/whisper/whispers';
 import { Icon3D } from '../Components/Icon3D';
 import { RevealStage } from '../Components/stage/RevealStage';
 import { MomentsGallery } from '../Components/stage/MomentsGallery';
@@ -151,20 +153,27 @@ export default function Home({ sample_token }: { stats?: any; sample_token: stri
         </div>
       </section>
 
-      {/* ---------------- Sorry Whisper ---------------- */}
-      <section aria-labelledby="sorry-title" className="pt-2">
-        <Link href="/sorry" className="group relative flex flex-col gap-4 overflow-hidden rounded-[1.75rem] bg-gradient-plum p-6 text-white sm:flex-row sm:items-center md:p-8">
-          <span aria-hidden className="pointer-events-none absolute -right-10 -top-10 size-48 rounded-full bg-[#E5007D]/30 blur-3xl" />
-          <span className="relative grid size-16 shrink-0 place-items-center rounded-2xl bg-white/10 text-4xl" aria-hidden>🤍</span>
-          <span className="relative min-w-0 flex-1">
-            <span className="block text-xs font-extrabold uppercase tracking-wide text-[#FFC2DE]">New · Sorry Whisper</span>
-            <span id="sorry-title" className="mt-1 block font-display text-2xl font-extrabold leading-tight md:text-3xl">Fought with someone? Too shy to say sorry?</span>
-            <span className="mt-1 block text-sm text-white/75">Let Giftnify say it for you, with a gift. They can tap Forgive.</span>
-          </span>
-          <span className="relative inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-white px-6 font-extrabold text-plum transition group-hover:bg-petal">
-            Send a Sorry Whisper <ArrowRight className="size-4" aria-hidden />
-          </span>
-        </Link>
+      {/* ---------------- Whisper ---------------- */}
+      <section aria-labelledby="whisper-title" className="pt-4">
+        <div className="relative overflow-hidden rounded-[2rem] bg-plum text-white">
+          <Photo id={HERO_PHOTO} alt="A young woman in Lagos smiling at a message on her phone" className="absolute inset-0 size-full" sizes="(min-width: 1152px) 1152px, 100vw" />
+          <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#2A0B1F] via-[#2A0B1F]/75 to-[#2A0B1F]/10 md:bg-gradient-to-r md:from-[#2A0B1F] md:via-[#2A0B1F]/80 md:to-transparent" />
+          <div className="relative px-5 pb-6 pt-48 sm:px-8 md:max-w-xl md:py-14">
+            <p className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-extrabold uppercase tracking-wide backdrop-blur">🤫 New · Whisper</p>
+            <h2 id="whisper-title" className="mt-3 font-display text-3xl font-extrabold leading-tight md:text-4xl">Say it anonymously. Let them guess.</h2>
+            <p className="mt-2 text-sm text-white/80 md:text-base">A crush, a sorry, a birthday wish. They get your hints and 3 guesses. Free to send; a gift is optional.</p>
+            <div className="no-scrollbar -mx-5 mt-5 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+              {WHISPERS.map((w) => (
+                <Link key={w.id} href={`/whisper/${w.id}`} className="shrink-0 rounded-full bg-white/15 px-3.5 py-2 text-sm font-bold backdrop-blur transition hover:bg-white/25">
+                  <span aria-hidden>{w.emoji}</span> {w.label}
+                </Link>
+              ))}
+            </div>
+            <Link href="/whisper" className="mt-5 inline-flex min-h-[52px] items-center gap-2 rounded-full bg-white px-6 font-extrabold text-plum transition hover:bg-petal">
+              Send a whisper <ArrowRight className="size-4" aria-hidden />
+            </Link>
+          </div>
+        </div>
       </section>
 
       {/* ---------------- Occasions ---------------- */}
@@ -186,7 +195,7 @@ export default function Home({ sample_token }: { stats?: any; sample_token: stri
             {occasions.map((occ: any) => (
               <Link
                 key={occ.id}
-                href={occ.id === 'Sorry' ? '/sorry' : `/create?occasion=${encodeURIComponent(occ.id)}`}
+                href={occ.id === 'Sorry' ? '/whisper/sorry' : `/create?occasion=${encodeURIComponent(occ.id)}`}
                 className="group flex w-[88px] shrink-0 snap-start flex-col items-center gap-2 sm:w-auto"
               >
                 <span className="grid aspect-square w-full place-items-center rounded-[1.4rem] bg-petal transition duration-300 group-hover:-translate-y-1 group-hover:bg-petal-deep">

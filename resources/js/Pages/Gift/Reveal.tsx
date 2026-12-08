@@ -45,6 +45,8 @@ export default function Reveal({ gift, error, message, banks }: any) {
           guessResult: d.guess_result ?? null,
           forgiveness: d.forgiveness ?? null,
           revealOnForgive: !!d.reveal_on_forgive,
+          whisperType: d.whisper_type ?? null,
+          free: !!d.free,
         };
       },
       forgive: async (answer) => {
@@ -133,11 +135,13 @@ export default function Reveal({ gift, error, message, banks }: any) {
     locked: !!gift.locked,
     unlockAt: gift.unlock_at ?? null,
     sorry: !!gift.sorry,
+    whisper: gift.whisper ?? null,
+    free: !!gift.free,
   };
 
   return (
     <>
-      <Head title={gift.sorry ? 'Someone is sorry' : 'You got a gift'} />
+      <Head title={gift.whisper ? `A ${gift.whisper.label} Whisper for you 🤫` : gift.sorry ? 'Someone is sorry' : 'You got a gift'} />
       <RevealTheatre
         gift={revealGift}
         api={api}

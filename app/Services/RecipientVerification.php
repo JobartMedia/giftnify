@@ -21,6 +21,7 @@ class RecipientVerification
     {
         if (str_starts_with($gift->token, 'demo-')) return false;
         if ($gift->delivery === 'Link' || !$gift->recipient_contact) return false;
+        if ($gift->isFree()) return false; // a whisper with no money: nothing to protect
         if ($request->hasSession() && $request->session()->get(self::sessionKey($gift))) return false;
         // The app has no website session: it sends back the ticket it got for the right code.
         $ticket = (string)$request->header('X-Gift-Verification', '');

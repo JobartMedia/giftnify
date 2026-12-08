@@ -35,7 +35,7 @@ class WalletService
         return DB::transaction(function () use ($user, $token) {
             $gift = Gift::where('token', $token)->lockForUpdate()->first();
 
-            if (!$gift || in_array($gift->status, ['Awaiting Payment', 'Cancelled', 'Refunded'], true)) {
+            if (!$gift || in_array($gift->status, ['Awaiting Payment', 'Cancelled', 'Refunded'], true) || $gift->isFree()) {
                 return ['result' => 'unavailable'];
             }
             if ($gift->recipient_user_id === $user->id && $gift->claimed_at) {

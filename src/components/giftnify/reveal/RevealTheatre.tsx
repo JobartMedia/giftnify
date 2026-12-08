@@ -4,6 +4,7 @@ import {
   Smartphone, Wifi, Zap, Wallet, CreditCard, Landmark, RotateCcw, ShieldCheck,
   Lightbulb, HelpCircle, Timer, Share2, Target, Heart, Clock3,
 } from 'lucide-react';
+import { ANSWERS, ANSWER_DONE, whisperDef, type WhisperType } from '../whisper/whispers';
 import { unlockRevealSound, playRevealSound, playCountdownTick, setRevealMuted, isRevealMuted, playGiftLanded, stopGiftLanded } from './revealSound';
 
 /**
@@ -59,6 +60,10 @@ export interface RevealGift {
   unlockAt?: string | null;
   /** Sorry Whisper: an apology with a gift; the recipient can Forgive. */
   sorry?: boolean;
+  /** Whisper: an anonymous message. Read first, then guess who, then answer. */
+  whisper?: { type: string; label: string; emoji: string } | null;
+  /** No money or item attached. */
+  free?: boolean;
 }
 
 export interface GuessResult {
@@ -87,9 +92,11 @@ export interface RevealData {
   /** Sorry Whisper: the recipient's answer so far, and whether forgiving shows the sender's name. */
   forgiveness?: Forgiveness | null;
   revealOnForgive?: boolean;
+  whisperType?: string | null;
+  free?: boolean;
 }
 
-export type Forgiveness = 'forgiven' | 'time' | 'stop';
+export type Forgiveness = 'forgiven' | 'time' | 'stop' | 'mutual' | 'friends' | 'love';
 export interface ForgiveResult { forgiveness: Forgiveness | 'error'; senderName?: string; senderFirst?: string }
 
 export type ClaimResult = { result: string; balance?: number | null; currency?: string | null };
@@ -160,7 +167,10 @@ export function formatValue(amount: number, currency: string) {
 export function RevealTheatre({ gift, api, icon, logo, createHref = '/create', walletHref = '/wallet', signInHref, banks }: Props) {
   const [stage, setStage] = useState<Stage>(gift.locked ? 'locked' : 'sealed');
   const [outcome, setOutcome] = useState<GuessOutcome | null>(null);
-  const playsGame = gift.revealMode === 'guess' && !!api.guess && !gift.revealed && !gift.guess?.result;
+  const isWhisper = !!gift.whisper;
+  // Gifts: guess before the message (a video would give the sender away). Whispers: read first, then guess.
+  const canGuess = gift.revealMode === 'guess' && !!api.guess && !gift.revealed && !gift.guess?.result;
+  const playsGame = canGuess && !isWhisper;
   const [data, setData] = useState<RevealData | null>(null);
   const [frame, setFrame] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -199,14 +209,20 @@ export function RevealTheatre({ gift, api, icon, logo, createHref = '/create', w
     setStage('message');
   };
 
+  const toCountdown = useCallback(() => {
+    void prefetch().catch(() => {});
+    setStage('countdown');
+  }, [prefetch]);
+
   const onMessageEnd = useCallback(async (lastFrame?: string | null) => {
     setFrame(lastFrame ?? null);
     setStage('hold');
     await new Promise((r) => setTimeout(r, REVEAL_PAUSE_MS));
+    if (isWhisper && canGuess && !outcome) { setStage('guess'); return; }
     // Start loading during the countdown so the name is ready the instant it hits zero.
     void prefetch().catch(() => {});
     setStage('countdown');
-  }, [prefetch]);
+  }, [prefetch, isWhisper, canGuess, outcome]);
 
   const onCountdownEnd = useCallback(async () => {
     try {
@@ -265,11 +281,16 @@ export function RevealTheatre({ gift, api, icon, logo, createHref = '/create', w
             <GuessGame
               gift={gift}
               api={api}
-              onDone={(o) => { setOutcome(o); setStage(o.kind === 'skipped' ? 'message' : 'guessed'); if (o.kind === 'correct') playCountdownTick(1, 1); }}
+              onDone={(o) => {
+                setOutcome(o);
+                if (o.kind === 'correct') playCountdownTick(1, 1);
+                if (isWhisper) { if (o.kind === 'skipped') toCountdown(); else setStage('guessed'); return; }
+                setStage(o.kind === 'skipped' ? 'message' : 'guessed');
+              }}
             />
           )}
           {stage === 'guessed' && outcome && outcome.kind !== 'skipped' && (
-            <Guessed gift={gift} outcome={outcome} onContinue={() => setStage('message')} />
+            <Guessed gift={gift} outcome={outcome} onContinue={() => (isWhisper ? toCountdown() : setStage('message'))} />
           )}
           {stage === 'guessed' && outcome?.kind === 'correct' && <ConfettiBurst />}
           {(stage === 'message' || stage === 'hold') && (
@@ -282,10 +303,11 @@ export function RevealTheatre({ gift, api, icon, logo, createHref = '/create', w
               failure={failure}
             />
           )}
-          {stage === 'countdown' && <Countdown onDone={onCountdownEnd} label={outcome?.kind === 'correct' ? `Unwrapping ${outcome.name.split(' ')[0]}'s gift` : 'Who sent it?'} />}
+          {stage === 'countdown' && <Countdown onDone={onCountdownEnd} label={outcome?.kind === 'correct' ? (isWhisper ? `It was ${outcome.name.split(' ')[0]}!` : `Unwrapping ${outcome.name.split(' ')[0]}'s gift`) : isWhisper ? 'Opening your whisper' : 'Who sent it?'} />}
           {stage === 'reveal' && <ConfettiBurst />}
           {stage === 'reveal' && data && (
-            <RevealStage gift={gift} data={data} api={api} hasFrame={!!frame} walletHref={walletHref} guessed={outcome?.kind === 'correct' || data.guessResult === 'correct'} onUse={() => setStage('redeem')} />
+            <RevealStage gift={gift} data={data} api={api} hasFrame={!!frame} walletHref={walletHref} guessed={outcome?.kind === 'correct' || data.guessResult === 'correct'}
+              guessedName={outcome?.kind === 'correct' ? outcome.name : null} onUse={() => setStage('redeem')} />
           )}
           {stage === 'redeem' && data && (
             <Redeem gift={gift} data={data} api={api} signInHref={signInHref} banks={banks} onBack={() => setStage('reveal')}
@@ -336,21 +358,25 @@ function Sealed({ gift, icon, game, onStart, onSkipGame, onSkip, failure }: {
         </span>
       </div>
 
-      {gift.sorry && (
+      {(gift.sorry || gift.whisper) && (
         <p className="mt-7 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-[#FFC2DE]">
-          <Heart className="size-3.5" aria-hidden /> Sorry Whisper
+          {gift.whisper ? <span aria-hidden>{gift.whisper.emoji}</span> : <Heart className="size-3.5" aria-hidden />} {gift.whisper ? `${gift.whisper.label} Whisper` : 'Sorry Whisper'}
         </p>
       )}
-      <h1 className={`${gift.sorry ? 'mt-3' : 'mt-8'} font-display text-[2.4rem] font-extrabold leading-[1.02] tracking-tight`}>
-        {gift.sorry
+      <h1 className={`${gift.sorry || gift.whisper ? 'mt-3' : 'mt-8'} font-display text-[2.4rem] font-extrabold leading-[1.02] tracking-tight`}>
+        {gift.whisper
+          ? whisperDef(gift.whisper.type).heading.split('{n}, ').join(gift.recipientName && gift.recipientName !== 'You' ? `${gift.recipientName}, ` : '').replace(/^s/, 'S')
+          : gift.sorry
           ? (gift.recipientName && gift.recipientName !== 'You' ? `${gift.recipientName}, someone is sorry.` : 'Someone is sorry.')
           : gift.recipientName && gift.recipientName !== 'You' ? `${gift.recipientName}, you got a gift.` : 'You got a gift.'}
       </h1>
-      {gift.sorry && <p className="mx-auto mt-3 max-w-xs text-white/70">They sent an apology, with a gift. Read it, then decide. No pressure.</p>}
+      {gift.whisper ? (
+        <p className="mx-auto mt-3 max-w-xs text-white/70">An anonymous whisper{gift.free ? '' : ', with a gift'}. Read it, then try to guess who sent it. You get 3 tries.</p>
+      ) : gift.sorry && <p className="mx-auto mt-3 max-w-xs text-white/70">They sent an apology, with a gift. Read it, then decide. No pressure.</p>}
 
       {gift.teaser && <TeaserChip text={gift.teaser} />}
 
-      {game ? (
+      {gift.whisper ? null : game ? (
         <div className="mx-auto mt-6 max-w-sm rounded-[1.5rem] bg-white/[0.07] px-5 py-4 text-left ring-1 ring-inset ring-white/10">
           <p className="flex items-center gap-2 text-xs font-bold text-[#FFD27A]"><HelpCircle className="size-4" aria-hidden /> Guess who sent it</p>
           <p className="mt-1.5 font-display text-[1.15rem] font-semibold leading-snug text-white/95">
@@ -365,7 +391,7 @@ function Sealed({ gift, icon, game, onStart, onSkipGame, onSkip, failure }: {
       )}
 
       <p className="mx-auto mt-5 max-w-xs text-sm text-white/60">
-        {game ? `Guess first, then ${v.verb.toLowerCase()} their ${v.noun}.` : gift.sorry ? `${v.verb} their apology first. Then see the gift.` : `${v.verb} their ${v.noun} to find out who sent it and what's inside.`}
+        {gift.whisper ? 'Hint 1 appears after you read it.' : game ? `Guess first, then ${v.verb.toLowerCase()} their ${v.noun}.` : gift.sorry ? `${v.verb} their apology first. Then see the gift.` : `${v.verb} their ${v.noun} to find out who sent it and what's inside.`}
       </p>
 
       {failure && <p role="alert" className="mt-4 rounded-xl bg-white/10 p-3 text-sm">{failure}</p>}
@@ -375,7 +401,7 @@ function Sealed({ gift, icon, game, onStart, onSkipGame, onSkip, failure }: {
         onClick={onStart}
         className="mt-7 inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-gradient-primary text-base font-extrabold text-white shadow-glow transition active:scale-[0.98]"
       >
-        {game ? <><HelpCircle className="size-5" aria-hidden /> Start guessing</> : <>{gift.messageType !== 'text' && <Play className="size-5 fill-current" aria-hidden />}{gift.sorry ? `${v.verb} their apology` : v.cta}</>}
+        {game ? <><HelpCircle className="size-5" aria-hidden /> Start guessing</> : <>{gift.messageType !== 'text' && <Play className="size-5 fill-current" aria-hidden />}{gift.whisper ? 'Read the whisper' : gift.sorry ? `${v.verb} their apology` : v.cta}</>}
       </button>
       {onSkipGame && (
         <button type="button" onClick={onSkipGame} className="mt-3 h-12 w-full rounded-full text-sm font-bold text-white/75 transition hover:text-white">
@@ -551,7 +577,7 @@ function GuessGame({ gift, api, onDone }: { gift: RevealGift; api: RevealApi; on
         </button>
       </form>
       <button type="button" onClick={() => onDone({ kind: 'skipped' })} className="mt-3 h-12 w-full rounded-full text-sm font-bold text-white/70 transition hover:text-white">
-        Skip. Just show me the message
+        {gift.whisper ? "Skip. I'll never know 🙈" : 'Skip. Just show me the message'}
       </button>
     </div>
   );
@@ -569,17 +595,17 @@ function Guessed({ gift, outcome, onContinue }: { gift: RevealGift; outcome: Gue
         <span className="mx-auto mt-7 grid size-24 place-items-center rounded-full bg-[#FFD27A] font-display text-3xl font-extrabold text-plum ring-4 ring-[#FFD27A]/30">{initials}</span>
         <p className="mt-3 font-bold">{outcome.name}</p>
         <button type="button" onClick={onContinue} className="mt-8 inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-gradient-primary text-base font-extrabold text-white shadow-glow">
-          {gift.messageType !== 'text' && <Play className="size-5 fill-current" aria-hidden />} {v.cta}, then see your gift
+          {gift.whisper ? 'Continue' : <>{gift.messageType !== 'text' && <Play className="size-5 fill-current" aria-hidden />} {v.cta}, then see your gift</>}
         </button>
       </div>
     );
   }
   return (
     <div className="text-center">
-      <h1 className="font-display text-[2.6rem] font-extrabold leading-tight">So close!</h1>
-      <p className="mx-auto mt-3 max-w-xs text-white/75">No more tries. Their {v.noun} might give it away. The name appears when it ends.</p>
+      <h1 className="font-display text-[2.6rem] font-extrabold leading-tight">{gift.whisper ? 'Still a mystery 🤫' : 'So close!'}</h1>
+      <p className="mx-auto mt-3 max-w-xs text-white/75">{gift.whisper ? "No more tries. They stay anonymous, unless they choose to show themselves when you answer." : `No more tries. Their ${v.noun} might give it away. The name appears when it ends.`}</p>
       <button type="button" onClick={onContinue} className="mt-8 inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-gradient-primary text-base font-extrabold text-white shadow-glow">
-        {gift.messageType !== 'text' && <Play className="size-5 fill-current" aria-hidden />} {v.cta}
+        {gift.whisper ? 'Continue' : <>{gift.messageType !== 'text' && <Play className="size-5 fill-current" aria-hidden />} {v.cta}</>}
       </button>
     </div>
   );
@@ -693,7 +719,7 @@ function MessageStage({ gift, icon, holding, onNearEnd, onEnd, failure }: {
             disabled={!readable}
             className="mt-6 inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-white text-base font-extrabold text-plum transition active:scale-[0.98] disabled:bg-white/15 disabled:text-white/60"
           >
-            {readable ? "I've read it. Who's it from?" : <><Lock className="size-4" aria-hidden /> Take a moment to read</>}
+            {readable ? (gift.whisper ? "I've read it. Let me guess who!" : "I've read it. Who's it from?") : <><Lock className="size-4" aria-hidden /> Take a moment to read</>}
           </button>
         ) : (
           <p className="mt-4 text-center text-sm text-white/60">The sender appears when the {VERB[gift.messageType].noun} ends.</p>
@@ -836,14 +862,16 @@ function CountUp({ to, currency }: { to: number; currency: string }) {
   return <>{formatValue(shown, currency)}</>;
 }
 
-function RevealStage({ gift, data, api, hasFrame, walletHref, guessed, onUse }: {
-  gift: RevealGift; data: RevealData; api: RevealApi; hasFrame: boolean; walletHref: string; guessed?: boolean; onUse: () => void;
+function RevealStage({ gift, data, api, hasFrame, walletHref, guessed, guessedName, onUse }: {
+  gift: RevealGift; data: RevealData; api: RevealApi; hasFrame: boolean; walletHref: string; guessed?: boolean; guessedName?: string | null; onUse: () => void;
 }) {
   const [settled, setSettled] = useState(prefersReducedMotion());
   const [mode, setMode] = useState<'choose' | 'voice' | 'text' | 'sent'>(gift.hasReply ? 'sent' : 'choose');
   const [forgiven, setForgiven] = useState<Forgiveness | null>(data.forgiveness ?? null);
   // An anonymous apology that the recipient forgave can show who it was.
-  const [unmasked, setUnmasked] = useState<string | null>(null);
+  const [unmasked, setUnmasked] = useState<string | null>(data.anonymous && guessedName ? guessedName : null);
+  const whisperType = (data.whisperType || gift.whisper?.type || (gift.sorry ? 'sorry' : null)) as WhisperType | null;
+  const free = !!(data.free ?? gift.free);
   const hidden = data.anonymous && !unmasked;
   const shownName = unmasked ?? data.senderName;
   useEffect(() => {
@@ -878,8 +906,8 @@ function RevealStage({ gift, data, api, hasFrame, walletHref, guessed, onUse }: 
         </div>
       </div>
 
-      {/* The value lands on the same frame as the name */}
-      <div className="mx-auto mt-7 max-w-sm rounded-[1.5rem] bg-white/[0.08] p-5 ring-1 ring-inset ring-white/15 backdrop-blur-sm">
+      {/* The value lands on the same frame as the name (a free whisper has none) */}
+      {!free && <div className="mx-auto mt-7 max-w-sm rounded-[1.5rem] bg-white/[0.08] p-5 ring-1 ring-inset ring-white/15 backdrop-blur-sm">
         <p className="font-display text-[2.6rem] font-extrabold leading-none tracking-tight tabular-nums">
           {data.item ? data.item : <CountUp to={data.amount} currency={data.currency} />}
         </p>
@@ -894,12 +922,13 @@ function RevealStage({ gift, data, api, hasFrame, walletHref, guessed, onUse }: 
             {data.redeemed ? 'Already received' : data.verify?.required ? "Yours now. You'll confirm it's you before receiving it." : 'Yours now. Held safely until you choose how to receive it.'}
           </p>
         )}
-      </div>
+      </div>}
 
       {/* Reply first, money second. Space is reserved so nothing jumps when it appears. */}
       <div className={`mt-7 text-left ${settled ? 'gn-rise' : 'invisible'}`} aria-hidden={!settled}>
-          {gift.sorry && api.forgive && (
-            <ForgivePanel data={data} api={api} who={replyTo} onAnswer={(f, name) => { setForgiven(f); if (name) setUnmasked(name); }} />
+          {whisperType && api.forgive && (
+            <AnswerPanel type={whisperType} data={data} api={api} who={hidden ? 'them' : (shownName.split(' ')[0] || replyTo)}
+              onAnswer={(f, name) => { setForgiven(f); if (name) setUnmasked(name); }} />
           )}
           {mode === 'choose' && (
             <>
@@ -923,15 +952,17 @@ function RevealStage({ gift, data, api, hasFrame, walletHref, guessed, onUse }: 
           )}
 
           {/* Share the moment (never the amount). An apology is only shared once it's settled. */}
-          {(!gift.sorry || forgiven === 'forgiven') && <a
-            href={`https://wa.me/?text=${encodeURIComponent(gift.sorry
-              ? 'We made up 🤝❤️ Someone sent me a Sorry Whisper on Giftnify and I forgave them. Too shy to say sorry? https://giftnify.app/sorry'
+          {(whisperType !== 'sorry' || forgiven === 'forgiven') && <a
+            href={`https://wa.me/?text=${encodeURIComponent(whisperType === 'sorry'
+              ? 'We made up 🤝❤️ Someone sent me a Sorry Whisper on Giftnify and I forgave them. Too shy to say sorry? https://giftnify.app/whisper/sorry'
+              : whisperType
+              ? `Someone sent me an anonymous ${whisperDef(whisperType).label} Whisper ${whisperDef(whisperType).emoji} on Giftnify! Send yours: https://giftnify.app/whisper`
               : `I just got Giftnified! 🎁 ${data.anonymous ? 'Someone' : data.senderFirst} sent me a ${gift.occasion.toLowerCase()} mystery gift. Send one: https://giftnify.app`)}`}
             target="_blank"
             rel="noopener noreferrer"
             className="mt-3 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#25D366]/15 text-sm font-bold text-[#7EF0A8] ring-1 ring-inset ring-[#25D366]/30 transition hover:bg-[#25D366]/25"
           >
-            <Share2 className="size-4" aria-hidden /> {gift.sorry ? 'Share "We made up" on WhatsApp Status' : 'Post it on WhatsApp Status'}
+            <Share2 className="size-4" aria-hidden /> {whisperType === 'sorry' ? 'Share "We made up" on WhatsApp Status' : 'Post it on WhatsApp Status'}
           </a>}
 
           {data.wallet?.credited && (
@@ -942,7 +973,7 @@ function RevealStage({ gift, data, api, hasFrame, walletHref, guessed, onUse }: 
               Open my wallet
             </a>
           )}
-          {!data.redeemed && (
+          {!data.redeemed && !free && (
             <button
               type="button"
               onClick={onUse}
@@ -971,12 +1002,15 @@ function HeartBurst() {
   );
 }
 
-function ForgivePanel({ data, api, who, onAnswer }: { data: RevealData; api: RevealApi; who: string; onAnswer: (f: Forgiveness, name?: string) => void }) {
+function AnswerPanel({ type, data, api, who, onAnswer }: { type: WhisperType; data: RevealData; api: RevealApi; who: string; onAnswer: (f: Forgiveness, name?: string) => void }) {
   const [answer, setAnswer] = useState<Forgiveness | null>(data.forgiveness ?? null);
   const [busy, setBusy] = useState<Forgiveness | null>(null);
   const [confirmStop, setConfirmStop] = useState(false);
   const [named, setNamed] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const options = ANSWERS[type] ?? ANSWERS.birthday;
+  const yes = options[0].id;
+  const They = who === 'them' ? 'They' : who;
 
   const send = async (a: Forgiveness) => {
     if (!api.forgive) return;
@@ -988,56 +1022,53 @@ function ForgivePanel({ data, api, who, onAnswer }: { data: RevealData; api: Rev
     if (r.senderName) setNamed(r.senderName);
   };
 
-  if (answer === 'forgiven') {
+  if (answer && answer !== 'time' && answer !== 'stop') {
+    const positive = answer === yes;
     return (
-      <div className="relative mb-4 overflow-hidden rounded-[1.5rem] bg-[#FF4FA3]/15 p-5 text-center ring-1 ring-inset ring-[#FF8AC4]/40" role="status">
-        <HeartBurst />
-        <Heart className="mx-auto size-9 fill-[#FF4FA3] text-[#FF4FA3]" aria-hidden />
-        <p className="mt-2 font-display text-2xl font-extrabold">Forgiven ❤️</p>
+      <div className={`relative mb-4 overflow-hidden rounded-[1.5rem] p-5 text-center ring-1 ring-inset ${positive ? 'bg-[#FF4FA3]/15 ring-[#FF8AC4]/40' : 'bg-white/[0.07] ring-white/15'}`} role="status">
+        {positive && <HeartBurst />}
+        {positive && <Heart className="mx-auto size-9 fill-[#FF4FA3] text-[#FF4FA3]" aria-hidden />}
+        <p className="mt-2 font-display text-2xl font-extrabold">{ANSWER_DONE[answer as keyof typeof ANSWER_DONE]}</p>
         {named
           ? <p className="mt-2 text-white/85">It was <b className="text-white">{named}</b>. They'll know right away.</p>
-          : <p className="mt-1 text-sm text-white/75">{who === 'them' ? 'They' : who} will know right away.</p>}
+          : <p className="mt-1 text-sm text-white/75">{They} will know right away.</p>}
       </div>
     );
   }
   if (answer === 'stop') {
     return (
       <p className="mb-4 rounded-2xl bg-white/[0.07] p-4 text-center text-sm text-white/85" role="status">
-        Done. They can't send you another Sorry Whisper. The gift is still yours.
+        Done. They can't send you another whisper.{data.free ? '' : ' The gift is still yours.'}
       </p>
     );
   }
 
+  const question = type === 'sorry' ? `Will you forgive ${who}?` : type === 'crush' ? 'How do you feel about this?' : `Let ${who} know it landed`;
   return (
     <div className="mb-4 rounded-[1.5rem] bg-white/[0.08] p-5 ring-1 ring-inset ring-white/15">
-      {answer === 'time' ? (
-        <p className="text-center text-sm text-white/85">Take all the time you need. {who === 'them' ? 'They' : who} know you've seen it.</p>
-      ) : (
-        <p className="text-center font-display text-xl font-extrabold">Will you forgive {who}?</p>
-      )}
-      <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
-        <button type="button" onClick={() => send('forgiven')} disabled={!!busy}
-          className="inline-flex h-14 items-center justify-center gap-2 rounded-full bg-white font-extrabold text-plum transition hover:bg-petal active:scale-[0.98] disabled:opacity-70">
-          {busy === 'forgiven' ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <Heart className="size-5 fill-[#E5007D] text-[#E5007D]" aria-hidden />} {answer === 'time' ? "I'm ready to forgive" : 'I forgive you'}
-        </button>
-        {answer !== 'time' && (
-          <button type="button" onClick={() => send('time')} disabled={!!busy}
-            className="inline-flex h-14 items-center justify-center gap-2 rounded-full bg-white/12 font-extrabold text-white ring-1 ring-inset ring-white/25 transition hover:bg-white/20 active:scale-[0.98] disabled:opacity-70">
-            {busy === 'time' ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <Clock3 className="size-5" aria-hidden />} I need some time
+      {answer === 'time'
+        ? <p className="text-center text-sm text-white/85">Take all the time you need. {They} know you've seen it.</p>
+        : <p className="text-center font-display text-xl font-extrabold">{question}</p>}
+      <div className={`mt-4 grid gap-2.5 ${options.length > 1 && answer !== 'time' ? 'sm:grid-cols-2' : ''}`}>
+        {options.filter((o) => !(answer === 'time' && o.id === 'time')).map((o, i) => (
+          <button key={o.id} type="button" onClick={() => send(o.id as Forgiveness)} disabled={!!busy}
+            className={`inline-flex min-h-[56px] items-center justify-center gap-2 rounded-full px-4 font-extrabold transition active:scale-[0.98] disabled:opacity-70 ${i === 0 ? 'bg-white text-plum hover:bg-petal' : 'bg-white/12 text-white ring-1 ring-inset ring-white/25 hover:bg-white/20'}`}>
+            {busy === o.id ? <Loader2 className="size-5 animate-spin" aria-hidden /> : o.id === 'forgiven' ? <Heart className="size-5 fill-[#E5007D] text-[#E5007D]" aria-hidden /> : o.id === 'time' ? <Clock3 className="size-5" aria-hidden /> : null}
+            {answer === 'time' && o.id === 'forgiven' ? "I'm ready to forgive" : o.label}
           </button>
-        )}
+        ))}
       </div>
       {err && <p role="alert" className="mt-3 text-center text-sm text-[#FFB4B4]">{err}</p>}
       {confirmStop ? (
         <div className="mt-4 rounded-2xl bg-black/20 p-4 text-center text-sm">
-          <p className="text-white/85">They won't be able to send you another Sorry Whisper, and they'll be told you asked for space.</p>
+          <p className="text-white/85">They won't be able to send you another whisper, and they'll be told you asked for space.</p>
           <div className="mt-3 flex justify-center gap-2">
             <button type="button" onClick={() => send('stop')} disabled={!!busy} className="rounded-full bg-white/15 px-4 py-2 font-bold text-white hover:bg-white/25">{busy === 'stop' ? 'Saving…' : 'Yes, please stop'}</button>
             <button type="button" onClick={() => setConfirmStop(false)} className="rounded-full px-4 py-2 font-bold text-white/70 hover:text-white">Cancel</button>
           </div>
         </div>
       ) : (
-        <button type="button" onClick={() => setConfirmStop(true)} className="mt-3 w-full text-center text-xs font-bold text-white/55 hover:text-white/80">
+        <button type="button" onClick={() => setConfirmStop(true)} className="mt-3 w-full py-2 text-center text-xs font-bold text-white/55 hover:text-white/80">
           I don't want these. Please stop.
         </button>
       )}

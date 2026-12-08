@@ -53,6 +53,7 @@ class Gift extends Model
         'forgiveness',
         'forgiveness_at',
         'reveal_on_forgive',
+        'whisper_type',
     ];
 
     protected $hidden = ['guess_answers'];
@@ -80,7 +81,18 @@ class Gift extends Model
     /** Still counting down to its scheduled opening time? */
     public function isSorry(): bool
     {
-        return $this->occasion === 'Sorry';
+        return $this->whisper_type === 'sorry' || $this->occasion === 'Sorry';
+    }
+
+    public function isWhisper(): bool
+    {
+        return (bool)$this->whisper_type;
+    }
+
+    /** No money or item attached: a whisper on its own. */
+    public function isFree(): bool
+    {
+        return (float)$this->amount <= 0 && !$this->item;
     }
 
     public function isLocked(): bool
@@ -88,9 +100,18 @@ class Gift extends Model
         return $this->unlock_at !== null && $this->unlock_at->isFuture();
     }
 
+    /**
+     * Hidden sender? Anonymous gifts, and whispers until the receiver guesses
+     * right. Either way, a sender who chose "show my name on a yes" is shown
+     * once the receiver gives that answer (forgives, says it's mutual…).
+     */
     public function isAnonymous(): bool
     {
-        return $this->reveal_mode === 'anonymous';
+        $unmasked = $this->reveal_on_forgive
+            && $this->forgiveness === \App\Support\WhisperTypes::positive($this->whisper_type ?: 'sorry');
+        if ($this->reveal_mode === 'anonymous') return !$unmasked;
+        if ($this->whisper_type && $this->reveal_mode === 'guess') return $this->guess_result !== 'correct' && !$unmasked;
+        return false;
     }
 
     /** The name the recipient sees at the reveal. */

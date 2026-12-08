@@ -40,6 +40,7 @@ Route::prefix('v1')->name('api.v1.')->middleware(OptionalApiUser::class)->group(
     Route::post('/gifts/{token}/status', [RevealController::class, 'updateStatus']);
     Route::post('/gifts/{token}/reveal', [RevealController::class, 'reveal']);
     Route::post('/gifts/{token}/forgive', [RevealController::class, 'forgive']);
+    Route::post('/gifts/{token}/answer', [RevealController::class, 'forgive']);
     Route::post('/gifts/{token}/guess', [RevealController::class, 'guess']);
     Route::post('/gifts/{token}/reply', [RevealController::class, 'reply']);
     Route::post('/gifts/{token}/code', [RevealController::class, 'sendCode']);
@@ -55,6 +56,7 @@ Route::prefix('v1')->name('api.v1.')->middleware(OptionalApiUser::class)->group(
 
         Route::get('/gifts', [AppApiController::class, 'myGifts']);
         Route::post('/gifts', [GiftController::class, 'store'])->middleware('throttle:20,1');
+        Route::post('/whispers', [\App\Http\Controllers\WhisperController::class, 'store'])->middleware('throttle:20,1');
         Route::post('/promo/check', [AppApiController::class, 'checkPromo']);
         Route::post('/checkout/{token}/quote', [PaymentController::class, 'quote']);
         Route::post('/checkout/{token}/start', [PaymentController::class, 'apiStart']);

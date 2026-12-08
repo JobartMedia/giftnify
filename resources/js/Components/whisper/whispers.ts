@@ -1,0 +1,161 @@
+/**
+ * Whisper types: wording, templates, hint ideas, answers and photos.
+ * Shared by the website and the app; keep both copies identical:
+ *   resources/js/Components/whisper/whispers.ts
+ *   src/components/giftnify/whisper/whispers.ts
+ * The server's list of types and answers is app/Support/WhisperTypes.php.
+ *
+ * Photos: free Pexels photos (pexels.com/license: free for commercial use,
+ * no credit needed), loaded from Pexels' image CDN.
+ */
+
+export type WhisperType = 'crush' | 'sorry' | 'birthday' | 'missyou' | 'thanks' | 'prayer' | 'kudos' | 'encourage';
+export type WhisperAnswer = 'mutual' | 'friends' | 'forgiven' | 'time' | 'love' | 'stop';
+
+export const pexels = (id: number, w = 800) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${w}`;
+export const pexelsSet = (id: number) => `${pexels(id, 480)} 480w, ${pexels(id, 800)} 800w, ${pexels(id, 1200)} 1200w`;
+
+/** Woman smiling at her phone, Lagos (Ninthgrid on Pexels). */
+export const HERO_PHOTO = 30675544;
+
+export interface WhisperDef {
+  id: WhisperType;
+  label: string;
+  emoji: string;
+  tagline: string;
+  /** What the receiver reads first. {n} = their first name. */
+  heading: string;
+  photo: number;
+  photoAlt: string;
+  templates: string[];
+  /** The "yes" answer that can show the sender's name. */
+  yes: string;
+  /** Wording for "Show my name if they …" */
+  yesIf: string;
+  gift: 'normal' | 'sorry';
+}
+
+export const WHISPERS: WhisperDef[] = [
+  {
+    id: 'crush', label: 'Crush', emoji: '💘', tagline: "Tell them how you feel, without the fear.",
+    heading: '{n}, someone has a crush on you.', photo: 38686548, photoAlt: 'A happy couple in traditional outfits in a garden',
+    templates: [
+      "{n}, I've wanted to tell you this for a while. You're amazing, and I can't stop thinking about you. 💘",
+      'Your smile makes my whole day, {n}. I just had to say it.',
+      "I like you, {n}. Like, really like you. Can you guess who I am?",
+    ],
+    yes: "The feeling's mutual 💘", yesIf: "they say the feeling's mutual", gift: 'normal',
+  },
+  {
+    id: 'sorry', label: 'Sorry', emoji: '🤍', tagline: 'Too shy to say sorry face-to-face? Whisper it.',
+    heading: '{n}, someone is sorry.', photo: 5699848, photoAlt: 'A man apologising to his partner at home',
+    templates: [
+      "{n}, I'm sorry. I hate that I hurt you. Please forgive me.",
+      "I was wrong and you were right. No excuses. I miss us, {n}.",
+      "I've been thinking about what I said. I'm truly sorry. Can we talk?",
+    ],
+    yes: 'I forgive you ❤️', yesIf: 'they forgive you', gift: 'sorry',
+  },
+  {
+    id: 'birthday', label: 'Birthday', emoji: '🎂', tagline: 'A secret birthday wish they have to guess.',
+    heading: '{n}, someone remembered your birthday.', photo: 7867927, photoAlt: 'A woman celebrating with a birthday cake',
+    templates: [
+      'Happy birthday, {n}! 🎂 May this year bring you everything you have been praying for.',
+      "Happy birthday to one of my favourite people. You don't know how much you mean to me, {n}.",
+      'Cheers to you, {n}! Enjoy your day. Guess who remembered? 😉',
+    ],
+    yes: 'This made my day ❤️', yesIf: 'they send a heart back', gift: 'normal',
+  },
+  {
+    id: 'missyou', label: 'Miss You', emoji: '🥺', tagline: 'Break the silence. Tell them you miss them.',
+    heading: '{n}, someone misses you.', photo: 2170458, photoAlt: 'Two friends laughing together outdoors',
+    templates: [
+      "{n}, I miss you. I miss our gist and our laughter. Let's talk soon.",
+      "It's been too long. I think about you often, {n}. I miss us.",
+      'Life has been busy, but you have been on my mind, {n}. Miss you!',
+    ],
+    yes: 'Miss you too ❤️', yesIf: 'they say they miss you too', gift: 'normal',
+  },
+  {
+    id: 'thanks', label: 'Thank You', emoji: '🙌🏾', tagline: 'Thank someone who never knew they helped.',
+    heading: '{n}, someone is grateful for you.', photo: 30677594, photoAlt: 'A smiling woman waving, holding her phone',
+    templates: [
+      "{n}, thank you. What you did meant more to me than you'll ever know.",
+      "I never said it properly, so here it is: thank you, {n}. You're a blessing.",
+      'You helped me when I needed it most, {n}. I will never forget it.',
+    ],
+    yes: "You're welcome ❤️", yesIf: 'they send a heart back', gift: 'normal',
+  },
+  {
+    id: 'prayer', label: 'Prayer', emoji: '🙏🏾', tagline: "Let them know someone is praying for them.",
+    heading: '{n}, someone is praying for you.', photo: 6860405, photoAlt: 'A woman praying with her hands together',
+    templates: [
+      '{n}, I am praying for you. God has not forgotten you. Your season is coming.',
+      'May God strengthen you and give you peace, {n}. You are not alone.',
+      'I lifted your name in prayer today, {n}. Everything will be alright.',
+    ],
+    yes: 'Amen 🙏🏾', yesIf: 'they say Amen', gift: 'normal',
+  },
+  {
+    id: 'kudos', label: 'Kudos', emoji: '🏆', tagline: 'Praise a colleague. Let the work speak.',
+    heading: '{n}, someone at work noticed you.', photo: 30688588, photoAlt: 'Colleagues in a Lagos office giving a high five',
+    templates: [
+      '{n}, your work on this project was outstanding. The team noticed. Well done!',
+      "You make this place better, {n}. Thank you for always going the extra mile.",
+      'Kudos, {n}! The way you handled that was impressive.',
+    ],
+    yes: 'Thank you ❤️', yesIf: 'they send a heart back', gift: 'normal',
+  },
+  {
+    id: 'encourage', label: 'You Got This', emoji: '💪🏾', tagline: 'Lift someone who is going through it.',
+    heading: '{n}, someone believes in you.', photo: 35603053, photoAlt: 'A woman smiling as she reads a message on her phone',
+    templates: [
+      "{n}, I know things are hard right now, but you are stronger than you think. You've got this! 💪🏾",
+      "Don't give up, {n}. Better days are coming, and I'm rooting for you.",
+      'I believe in you, {n}. Keep going. You are closer than you think.',
+    ],
+    yes: 'Thank you ❤️', yesIf: 'they send a heart back', gift: 'normal',
+  },
+];
+
+export const whisperDef = (t?: string | null) => WHISPERS.find((w) => w.id === t) ?? WHISPERS[0];
+
+/** Hint ideas: the receiver sees hint 1 first, then one more after each wrong guess. */
+export const HINT_IDEAS: { group: string; items: string[] }[] = [
+  { group: 'Who', items: ['This person is a guy.', 'This person is a lady.', 'They are older than you.', 'They are younger than you.'] },
+  { group: 'Where you know them from', items: ['They live close to your street.', 'They are your classmate.', 'You work together.', 'You attend the same church.', 'You attend the same mosque.', "They're in your WhatsApp contacts."] },
+  { group: 'When', items: ['You talked to them this week.', "You've known them for years.", 'You met them recently.', 'They saw you today.'] },
+];
+
+/** Receiver's answers, per type (first one is the "yes"). */
+export const ANSWERS: Record<WhisperType, { id: WhisperAnswer; label: string }[]> = {
+  crush: [{ id: 'mutual', label: "The feeling's mutual 💘" }, { id: 'friends', label: "Let's be friends 🤝" }],
+  sorry: [{ id: 'forgiven', label: 'I forgive you' }, { id: 'time', label: 'I need some time' }],
+  birthday: [{ id: 'love', label: 'This made my day ❤️' }],
+  missyou: [{ id: 'love', label: 'Miss you too ❤️' }],
+  thanks: [{ id: 'love', label: "You're welcome ❤️" }],
+  prayer: [{ id: 'love', label: 'Amen 🙏🏾' }],
+  kudos: [{ id: 'love', label: 'Thank you ❤️' }],
+  encourage: [{ id: 'love', label: 'Thank you, I needed this ❤️' }],
+};
+
+export const ANSWER_DONE: Record<WhisperAnswer, string> = {
+  forgiven: 'Forgiven ❤️',
+  mutual: "It's mutual 💘",
+  friends: 'Friends it is 🤝',
+  love: 'Heart sent ❤️',
+  time: 'Take your time',
+  stop: 'Stopped',
+};
+
+/** Suggested gift amounts per currency (a gift is optional). */
+const SUGGEST: Record<string, [number, number, number]> = {
+  NGN: [1000, 5000, 10000], USD: [3, 10, 25], GBP: [3, 8, 20], EUR: [3, 10, 25],
+  CAD: [5, 12, 30], GHS: [20, 60, 150], KES: [300, 1000, 3000], ZAR: [50, 150, 400],
+};
+export const suggestedGifts = (currency: string, kind: 'normal' | 'sorry') => {
+  const base = SUGGEST[currency] ?? SUGGEST.USD;
+  return kind === 'sorry' ? base.map((a) => a * 2) as [number, number, number] : base;
+};
+
+export const fillName = (t: string, name: string) => t.split('{n}').join(name.trim().split(/\s+/)[0] || 'friend');

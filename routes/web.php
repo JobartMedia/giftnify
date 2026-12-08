@@ -32,6 +32,7 @@ Route::get('/gift/{token}', [RevealController::class, 'show'])->name('reveal.sho
 Route::post('/gift/{token}/status', [RevealController::class, 'updateStatus'])->name('reveal.status');
 Route::post('/gift/{token}/reveal', [RevealController::class, 'reveal'])->name('reveal.open');
 Route::post('/gift/{token}/forgive', [RevealController::class, 'forgive'])->name('reveal.forgive');
+Route::post('/gift/{token}/answer', [RevealController::class, 'forgive'])->name('reveal.answer');
 Route::post('/gift/{token}/guess', [RevealController::class, 'guess'])->name('reveal.guess');
 Route::post('/gift/{token}/reply', [RevealController::class, 'reply'])->name('reveal.reply');
 Route::post('/gift/{token}/code', [RevealController::class, 'sendCode'])->name('reveal.code');
@@ -48,8 +49,10 @@ Route::get('/@{username}', [\App\Http\Controllers\CreatorController::class, 'sho
 Route::get('/integrations/google/callback', [\App\Http\Controllers\GoogleController::class, 'callback'])->name('google.callback');
 Route::get('/integrations/google/app/{user}', [\App\Http\Controllers\GoogleController::class, 'appStart'])->middleware('signed')->name('google.app-start');
 
-// Sorry Whisper: say sorry with a gift
-Route::get('/sorry', fn (\Illuminate\Http\Request $r) => \Inertia\Inertia::render('Sorry/Index', ['to' => is_string($r->query('to')) ? mb_substr($r->query('to'), 0, 80) : null]))->name('sorry');
+// Whisper: anonymous messages (crush, sorry, birthday…) with an optional gift
+Route::get('/whisper', [\App\Http\Controllers\WhisperController::class, 'index'])->name('whisper');
+Route::get('/whisper/{type}', [\App\Http\Controllers\WhisperController::class, 'compose'])->where('type', '[a-z]+')->name('whisper.compose');
+Route::get('/sorry', fn (\Illuminate\Http\Request $r) => redirect('/whisper/sorry' . ($r->query('to') ? '?to=' . urlencode((string)$r->query('to')) : '')))->name('sorry');
 
 // Birthday leaderboard (public board; your rank needs sign-in)
 Route::get('/leaderboard', [\App\Http\Controllers\LeaderboardController::class, 'index'])->name('leaderboard');
@@ -89,6 +92,7 @@ Route::middleware('auth')->group(function () {
     // My gift link (creator)
     Route::get('/creator', [\App\Http\Controllers\CreatorController::class, 'edit'])->name('creator.edit');
     Route::post('/creator', [\App\Http\Controllers\CreatorController::class, 'update'])->name('creator.update');
+    Route::post('/whispers', [\App\Http\Controllers\WhisperController::class, 'store'])->middleware('throttle:20,1')->name('whispers.store');
     Route::post('/leaderboard/birthday', [\App\Http\Controllers\LeaderboardController::class, 'birthday'])->middleware('throttle:20,1')->name('leaderboard.birthday');
     Route::post('/creator/gifts/{token}/wall', [\App\Http\Controllers\CreatorController::class, 'wall'])->name('creator.wall');
 
