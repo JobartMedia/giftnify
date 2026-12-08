@@ -49,6 +49,10 @@ class Gift extends Model
         'wall_note',
         'on_wall',
         'wall_hidden',
+        'sorry_level',
+        'forgiveness',
+        'forgiveness_at',
+        'reveal_on_forgive',
     ];
 
     protected $hidden = ['guess_answers'];
@@ -67,11 +71,18 @@ class Gift extends Model
         'teaser_sent_at' => 'datetime',
         'on_wall' => 'boolean',
         'wall_hidden' => 'boolean',
+        'forgiveness_at' => 'datetime',
+        'reveal_on_forgive' => 'boolean',
     ];
 
     public const GUESS_TRIES = 3;
 
     /** Still counting down to its scheduled opening time? */
+    public function isSorry(): bool
+    {
+        return $this->occasion === 'Sorry';
+    }
+
     public function isLocked(): bool
     {
         return $this->unlock_at !== null && $this->unlock_at->isFuture();

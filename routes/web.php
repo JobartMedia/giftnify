@@ -31,6 +31,7 @@ Route::get('/payment/callback/{reference}', [PaymentController::class, 'callback
 Route::get('/gift/{token}', [RevealController::class, 'show'])->name('reveal.show');
 Route::post('/gift/{token}/status', [RevealController::class, 'updateStatus'])->name('reveal.status');
 Route::post('/gift/{token}/reveal', [RevealController::class, 'reveal'])->name('reveal.open');
+Route::post('/gift/{token}/forgive', [RevealController::class, 'forgive'])->name('reveal.forgive');
 Route::post('/gift/{token}/guess', [RevealController::class, 'guess'])->name('reveal.guess');
 Route::post('/gift/{token}/reply', [RevealController::class, 'reply'])->name('reveal.reply');
 Route::post('/gift/{token}/code', [RevealController::class, 'sendCode'])->name('reveal.code');
@@ -46,6 +47,9 @@ Route::get('/@{username}', [\App\Http\Controllers\CreatorController::class, 'sho
 // Google Contacts + Calendar
 Route::get('/integrations/google/callback', [\App\Http\Controllers\GoogleController::class, 'callback'])->name('google.callback');
 Route::get('/integrations/google/app/{user}', [\App\Http\Controllers\GoogleController::class, 'appStart'])->middleware('signed')->name('google.app-start');
+
+// Sorry Whisper: say sorry with a gift
+Route::get('/sorry', fn (\Illuminate\Http\Request $r) => \Inertia\Inertia::render('Sorry/Index', ['to' => is_string($r->query('to')) ? mb_substr($r->query('to'), 0, 80) : null]))->name('sorry');
 
 // Birthday leaderboard (public board; your rank needs sign-in)
 Route::get('/leaderboard', [\App\Http\Controllers\LeaderboardController::class, 'index'])->name('leaderboard');

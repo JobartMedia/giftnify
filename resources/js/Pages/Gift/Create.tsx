@@ -41,7 +41,12 @@ export default function Create({ contacts, preselected, creator }: any) {
   const [occasion, setOccasion] = useState(preselected?.occasion || (creator ? 'Just Because' : 'Birthday'));
 
   // How the mystery plays out
-  const [revealMode, setRevealMode] = useState<'classic' | 'guess' | 'anonymous'>(preselected?.mode || (creator ? 'classic' : 'guess'));
+  // Sorry Whisper: an apology is owned or whispered, never a guessing game.
+  const isSorry = occasion === 'Sorry';
+  const [revealMode, setRevealMode] = useState<'classic' | 'guess' | 'anonymous'>(
+    preselected?.mode || (creator || preselected?.occasion === 'Sorry' ? 'classic' : 'guess'));
+  const [revealOnForgive, setRevealOnForgive] = useState<boolean>(preselected?.reveal_on_forgive ?? true);
+  const sorryLevel: string | null = preselected?.sorry_level ?? null;
   const [guessHints, setGuessHints] = useState<string[]>(['', '', '']);
   const [guessNames, setGuessNames] = useState('');
   const [valueTeaser, setValueTeaser] = useState<'mystery' | 'figures'>('mystery');
@@ -54,7 +59,7 @@ export default function Create({ contacts, preselected, creator }: any) {
   
   // Message state
   const [messageType, setMessageType] = useState<'text' | 'audio' | 'video'>('text');
-  const [messageText, setMessageText] = useState('');
+  const [messageText, setMessageText] = useState<string>(preselected?.message || '');
   const [aiTone, setAiTone] = useState('warm');
   const [aiGenerating, setAiGenerating] = useState(false);
 
@@ -62,7 +67,8 @@ export default function Create({ contacts, preselected, creator }: any) {
   const [giftMode, setGiftMode] = useState<'money' | 'item'>(preselected?.item ? 'item' : 'money');
   const preferred = auth?.user?.preferred_currency;
   const [currency, setCurrency] = useState(
-    creator && currencies.some((c: any) => c.code === creator.currency) ? creator.currency
+    preselected?.currency && currencies.some((c: any) => c.code === preselected.currency) ? preselected.currency
+      : creator && currencies.some((c: any) => c.code === creator.currency) ? creator.currency
       : currencies.some((c: any) => c.code === preferred) ? preferred : (currencies[0]?.code ?? 'NGN')
   );
   const [amount, setAmount] = useState<number>(() => {
@@ -281,7 +287,11 @@ export default function Create({ contacts, preselected, creator }: any) {
       if (relationship) formData.append('relationship', relationship);
       if (hint.trim()) formData.append('sender_hint', hint.trim());
       if (giftMode === 'item' && selectedItem) formData.append('item', selectedItem);
-      formData.append('reveal_mode', revealMode);
+      formData.append('reveal_mode', isSorry && revealMode === 'guess' ? 'classic' : revealMode);
+      if (isSorry) {
+        if (sorryLevel) formData.append('sorry_level', sorryLevel);
+        formData.append('reveal_on_forgive', revealMode === 'anonymous' && revealOnForgive ? '1' : '0');
+      }
       if (revealMode === 'guess') {
         const hints = guessHints.map((h, i) => (i === 0 ? (h.trim() || hint.trim()) : h.trim()));
         hints.forEach((h) => formData.append('guess_hints[]', h));
@@ -371,6 +381,17 @@ export default function Create({ contacts, preselected, creator }: any) {
             {STEPS[step]}
           </span>
         </div>
+
+        {isSorry && (
+          <div className="flex items-center gap-3 rounded-2xl bg-gradient-plum px-5 py-4 text-white">
+            <span className="text-2xl" aria-hidden>🤍</span>
+            <div className="min-w-0 flex-1">
+              <p className="font-extrabold">Sorry Whisper{recipientName ? ` to ${recipientName}` : ''}</p>
+              <p className="text-sm text-white/75">Your apology and gift are ready. Add how to reach them, then pay.</p>
+            </div>
+            <a href={`/sorry${recipientName ? `?to=${encodeURIComponent(recipientName)}` : ''}`} className="shrink-0 text-sm font-bold text-[#FFD27A] hover:underline">Change words</a>
+          </div>
+        )}
 
         {/* STEP 0 (creator link): who it's for is already decided */}
         {step === 0 && creator && (
@@ -773,15 +794,18 @@ export default function Create({ contacts, preselected, creator }: any) {
             {/* How the mystery plays out */}
             <div className="space-y-3 rounded-2xl border border-[#EADDE5] p-5">
               <div>
-                <h3 className="text-base font-extrabold text-[#251522]">How should the reveal play out?</h3>
-                <p className="text-xs text-[#7B6674]">Your name and the gift stay hidden until the end either way.</p>
+                <h3 className="text-base font-extrabold text-[#251522]">{isSorry ? 'Own it, or whisper it?' : 'How should the reveal play out?'}</h3>
+                <p className="text-xs text-[#7B6674]">{isSorry ? 'They read your apology first, then see who it is from.' : 'Your name and the gift stay hidden until the end either way.'}</p>
               </div>
-              <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Reveal style">
-                {([
+              <div className={`grid gap-2 ${isSorry ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`} role="radiogroup" aria-label="Reveal style">
+                {(isSorry ? ([
+                  ['classic', Eye, 'Named', "They see it's you after reading your apology."],
+                  ['anonymous', EyeOff, 'Anonymous', 'They feel the sincerity without seeing your name.'],
+                ] as const) : ([
                   ['guess', HelpCircle, 'Guess who', 'They get 3 tries, with a new hint each time. They can skip.'],
                   ['classic', Eye, 'Reveal after the message', 'A hint, your message, then your name.'],
                   ['anonymous', EyeOff, 'Stay anonymous', 'They never find out it was you.'],
-                ] as const).map(([m, Ico, title, desc]) => (
+                ] as const)).map(([m, Ico, title, desc]) => (
                   <button key={m} type="button" role="radio" aria-checked={revealMode === m} onClick={() => setRevealMode(m)}
                     className={`rounded-2xl border p-3.5 text-left transition ${revealMode === m ? 'border-[#E5007D] bg-[#FFF0F7] ring-4 ring-[#E5007D]/10' : 'border-[#EADDE5] bg-white hover:border-[#E5007D]/40'}`}>
                     <Ico className={`size-5 ${revealMode === m ? 'text-[#E5007D]' : 'text-[#7B6674]'}`} aria-hidden />
@@ -791,7 +815,14 @@ export default function Create({ contacts, preselected, creator }: any) {
                 ))}
               </div>
 
-              {revealMode === 'guess' && (
+              {isSorry && revealMode === 'anonymous' && (
+                <label className="flex items-start gap-3 rounded-2xl bg-[#FFF8E6] p-3.5 text-sm">
+                  <input type="checkbox" checked={revealOnForgive} onChange={(e) => setRevealOnForgive(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-[#E5007D]" />
+                  <span><b className="text-[#251522]">Show my name if they forgive me</b><br /><span className="text-xs text-[#7A4B00]">If they tap Forgive, they see it was you. Otherwise you stay anonymous.</span></span>
+                </label>
+              )}
+
+              {revealMode === 'guess' && !isSorry && (
                 <div className="space-y-2.5 pt-1">
                   {guessHints.map((h, i) => (
                     <div key={i}>

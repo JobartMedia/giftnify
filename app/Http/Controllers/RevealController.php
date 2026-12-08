@@ -40,6 +40,25 @@ class RevealController extends Controller
         'guess_hints' => ['We met in school.', 'I always have my hair in dreads.', 'I called you last week.'],
     ];
 
+    /** /gift/demo-sorry: an anonymous apology that shows its name once forgiven. */
+    private const SORRY_DEMO = [
+        'sender_name' => 'Tobi Adeyemi',
+        'recipient_name' => 'Ada',
+        'occasion' => 'Sorry',
+        'message_type' => 'text',
+        'message_text' => "Ada, I'm sorry for what I said on Saturday.\nI was wrong, and you didn't deserve that.\nI miss us. Please forgive me.",
+        'hint' => "Someone who hasn't stopped thinking about how they hurt you.",
+        'currency' => 'NGN',
+        'amount' => 10000.00,
+        'item' => null,
+        'guess_hints' => [],
+    ];
+
+    private function demo(string $token): array
+    {
+        return str_starts_with($token, 'demo-sorry') ? self::SORRY_DEMO : self::DEMO;
+    }
+
     /** App (API): the sealed gift, same fields as the website reveal page. */
     public function showJson(Request $request, string $token): JsonResponse
     {
@@ -60,22 +79,25 @@ class RevealController extends Controller
         }
 
         if ($this->isDemo($token)) {
+            $d = $this->demo($token);
+            $sorry = $d['occasion'] === 'Sorry';
             return [
                 'gift' => [
                     'token' => $token,
                     'is_demo' => true,
-                    'recipient_name' => self::DEMO['recipient_name'],
-                    'occasion' => self::DEMO['occasion'],
-                    'message_type' => self::DEMO['message_type'],
-                    'message_text' => self::DEMO['message_text'],
+                    'recipient_name' => $d['recipient_name'],
+                    'occasion' => $d['occasion'],
+                    'message_type' => $d['message_type'],
+                    'message_text' => $d['message_text'],
                     'media_url' => null,
-                    'hint' => self::DEMO['hint'],
+                    'hint' => $d['hint'],
                     'status' => 'Sent',
                     'revealed' => false,
                     'has_reply' => false,
-                    'reveal_mode' => 'guess',
-                    'guess' => ['hints' => array_slice(self::DEMO['guess_hints'], 0, 1), 'tries_left' => Gift::GUESS_TRIES, 'result' => null],
-                    'teaser' => "It's a 2-figure \$ gift.",
+                    'reveal_mode' => $sorry ? 'classic' : 'guess',
+                    'guess' => $sorry ? null : ['hints' => array_slice($d['guess_hints'], 0, 1), 'tries_left' => Gift::GUESS_TRIES, 'result' => null],
+                    'teaser' => $sorry ? null : "It's a 2-figure \$ gift.",
+                    'sorry' => $sorry,
                     'locked' => false,
                     'unlock_at' => null,
                 ],
@@ -134,6 +156,7 @@ class RevealController extends Controller
                 'has_reply' => (bool)$gift->replied_at,
                 'reveal_mode' => $gift->reveal_mode === 'guess' ? 'guess' : 'classic', // anonymous is a surprise
                 'guess' => $guess,
+                'sorry' => $gift->isSorry(),
                 'teaser' => $gift->valueTeaser(),
                 'locked' => false,
                 'unlock_at' => null,
@@ -169,7 +192,9 @@ class RevealController extends Controller
         }
 
         if ($this->isDemo($token)) {
-            return response()->json($this->revealPayload((object)array_merge(self::DEMO, ['status' => 'Unlocked'])) + [
+            $d = $this->demo($token);
+            $extra = $d['occasion'] === 'Sorry' ? ['anonymous' => true, 'sender_name' => 'Anonymous', 'sender_first' => 'Anonymous', 'reveal_on_forgive' => true] : [];
+            return response()->json($extra + $this->revealPayload((object)array_merge($d, ['status' => 'Unlocked'])) + [
                 'signed_in' => (bool)$request->user(),
                 'wallet' => null,
                 'verify' => ['required' => false, 'channel' => null, 'destination' => null],
@@ -352,7 +377,34 @@ class RevealController extends Controller
             'item' => $gift->item,
             'status' => $gift->status,
             'redeemed' => $gift->status === 'Redeemed',
+            'sorry' => ($gift->occasion ?? null) === 'Sorry',
+            'forgiveness' => $gift instanceof Gift ? $gift->forgiveness : null,
+            'reveal_on_forgive' => $gift instanceof Gift && $gift->isAnonymous() && $gift->reveal_on_forgive,
         ];
+    }
+
+    /**
+     * Sorry Whisper: the recipient answers. forgiven | time | stop.
+     * Only after the reveal, so they've read the apology first.
+     */
+    public function forgive(Request $request, string $token): JsonResponse
+    {
+        if ($this->limit($request, 'reveal-forgive', 10)) {
+            return response()->json(['error' => 'rate_limited'], 429);
+        }
+        $v = $request->validate(['answer' => 'required|in:' . implode(',', \App\Services\SorryWhisper::ANSWERS)]);
+
+        if ($this->isDemo($token)) {
+            $d = $this->demo($token);
+            return response()->json(['forgiveness' => $v['answer'], 'demo' => true]
+                + ($v['answer'] === 'forgiven' ? ['sender_name' => $d['sender_name'], 'sender_first' => explode(' ', $d['sender_name'])[0]] : []));
+        }
+
+        [$gift] = $this->findAvailable($token);
+        if (!$gift || !$gift->isSorry()) return response()->json(['error' => 'not_found'], 404);
+        if (!$gift->revealed_at) return response()->json(['error' => 'not_revealed'], 409);
+
+        return response()->json(\App\Services\SorryWhisper::answer($gift, $v['answer']));
     }
 
     /** @return array{0: ?Gift, 1: array} */

@@ -47,6 +47,7 @@ class DatabaseSeeder extends Seeder
             ['id' => 'Just Because', 'label' => 'Just Because', 'icon' => 'sparkle', 'sort_order' => 6],
             ['id' => 'Wedding', 'label' => 'Wedding', 'icon' => 'wedding', 'sort_order' => 7],
             ['id' => 'Graduation', 'label' => 'Graduation', 'icon' => 'graduation', 'sort_order' => 8],
+            ['id' => 'Sorry', 'label' => 'Sorry', 'icon' => 'heart', 'sort_order' => 9],
         ];
 
         foreach ($occasions as $o) {

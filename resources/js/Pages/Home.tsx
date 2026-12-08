@@ -151,6 +151,22 @@ export default function Home({ sample_token }: { stats?: any; sample_token: stri
         </div>
       </section>
 
+      {/* ---------------- Sorry Whisper ---------------- */}
+      <section aria-labelledby="sorry-title" className="pt-2">
+        <Link href="/sorry" className="group relative flex flex-col gap-4 overflow-hidden rounded-[1.75rem] bg-gradient-plum p-6 text-white sm:flex-row sm:items-center md:p-8">
+          <span aria-hidden className="pointer-events-none absolute -right-10 -top-10 size-48 rounded-full bg-[#E5007D]/30 blur-3xl" />
+          <span className="relative grid size-16 shrink-0 place-items-center rounded-2xl bg-white/10 text-4xl" aria-hidden>🤍</span>
+          <span className="relative min-w-0 flex-1">
+            <span className="block text-xs font-extrabold uppercase tracking-wide text-[#FFC2DE]">New · Sorry Whisper</span>
+            <span id="sorry-title" className="mt-1 block font-display text-2xl font-extrabold leading-tight md:text-3xl">Fought with someone? Too shy to say sorry?</span>
+            <span className="mt-1 block text-sm text-white/75">Let Giftnify say it for you, with a gift. They can tap Forgive.</span>
+          </span>
+          <span className="relative inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-white px-6 font-extrabold text-plum transition group-hover:bg-petal">
+            Send a Sorry Whisper <ArrowRight className="size-4" aria-hidden />
+          </span>
+        </Link>
+      </section>
+
       {/* ---------------- Occasions ---------------- */}
       {occasions.length > 0 && (
         <section aria-labelledby="occ-title" className="py-8 md:py-12">
@@ -170,7 +186,7 @@ export default function Home({ sample_token }: { stats?: any; sample_token: stri
             {occasions.map((occ: any) => (
               <Link
                 key={occ.id}
-                href={`/create?occasion=${encodeURIComponent(occ.id)}`}
+                href={occ.id === 'Sorry' ? '/sorry' : `/create?occasion=${encodeURIComponent(occ.id)}`}
                 className="group flex w-[88px] shrink-0 snap-start flex-col items-center gap-2 sm:w-auto"
               >
                 <span className="grid aspect-square w-full place-items-center rounded-[1.4rem] bg-petal transition duration-300 group-hover:-translate-y-1 group-hover:bg-petal-deep">

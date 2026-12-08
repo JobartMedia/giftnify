@@ -43,7 +43,15 @@ export default function Reveal({ gift, error, message, banks }: any) {
           verify: d.verify ?? null,
           anonymous: !!d.anonymous,
           guessResult: d.guess_result ?? null,
+          forgiveness: d.forgiveness ?? null,
+          revealOnForgive: !!d.reveal_on_forgive,
         };
+      },
+      forgive: async (answer) => {
+        const res = await post(`/gift/${t}/forgive`, { answer });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok || !d.forgiveness) return { forgiveness: 'error' as const };
+        return { forgiveness: d.forgiveness, senderName: d.sender_name, senderFirst: d.sender_first };
       },
       guess: async (text: string) => {
         const res = await post(`/gift/${t}/guess`, { guess: text });
@@ -124,11 +132,12 @@ export default function Reveal({ gift, error, message, banks }: any) {
     teaser: gift.teaser ?? null,
     locked: !!gift.locked,
     unlockAt: gift.unlock_at ?? null,
+    sorry: !!gift.sorry,
   };
 
   return (
     <>
-      <Head title="You got a gift" />
+      <Head title={gift.sorry ? 'Someone is sorry' : 'You got a gift'} />
       <RevealTheatre
         gift={revealGift}
         api={api}

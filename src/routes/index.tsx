@@ -49,6 +49,7 @@ function Home() {
   const sideTiles = [
     { to: "/create" as const, search: { type: "item" as const }, icon: "gift", title: "Send a gift", body: "Perfume, flowers, spa days and more." },
     ...(features.giftsense ? [{ to: "/giftsense" as const, search: {}, icon: "sparkle", title: "AI gift ideas", body: "Tell us about them, get ideas that fit." }] : []),
+    { to: "/sorry" as const, search: {}, icon: "heart", title: "Say sorry 🤍", body: "An apology with a gift. They can tap Forgive." },
   ];
 
   return (

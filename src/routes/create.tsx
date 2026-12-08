@@ -24,6 +24,13 @@ const search = z.object({
   item: z.string().optional(),
   price: z.number().optional(),
   type: z.enum(["money", "item"]).optional(),
+  // From the Sorry Whisper composer
+  message: z.string().max(1000).optional(),
+  mode: z.enum(["classic", "anonymous"]).optional(),
+  amount: z.number().optional(),
+  currency: z.string().optional(),
+  sorry_level: z.enum(["small", "serious", "big"]).optional(),
+  reveal_on_forgive: z.boolean().optional(),
 });
 
 const DRAFT_KEY = "giftnify.draft";
@@ -61,8 +68,8 @@ function Create() {
   const [name, setName] = useState(s.to ?? "");
   const [contact, setContact] = useState("");
   const [occasion, setOccasion] = useState(s.occasion ?? "Birthday");
-  const [msg, setMsg] = useState<MessageState>({ type: s.item ? "text" : "video", text: "" });
-  const [gift, setGift] = useState<GiftChoice>(s.item ? { mode: "item", currency: "USD", amount: s.price ?? 50, item: s.item } : s.type === "item" ? { mode: "item", currency: "USD", amount: 0 } : { mode: "money", currency: "NGN", amount: 5000 });
+  const [msg, setMsg] = useState<MessageState>({ type: s.item || s.message ? "text" : "video", text: s.message ?? "" });
+  const [gift, setGift] = useState<GiftChoice>(s.amount && s.currency ? { mode: "money", currency: s.currency as GiftChoice["currency"], amount: s.amount } : s.item ? { mode: "item", currency: "USD", amount: s.price ?? 50, item: s.item } : s.type === "item" ? { mode: "item", currency: "USD", amount: 0 } : { mode: "money", currency: "NGN", amount: 5000 });
   const [channel, setChannel] = useState("WhatsApp");
   const [paying, setPaying] = useState(false);
   const [sentToken, setSentToken] = useState<string | null>(null);
@@ -74,7 +81,7 @@ function Create() {
   // Restore a saved draft (e.g. after signing in) unless the link asked for something specific.
   useEffect(() => {
     const d = readDraft();
-    if (d && !s.to && !s.item && !s.type) {
+    if (d && !s.to && !s.item && !s.type && !s.message) {
       setStep(Math.min(3, Math.max(0, d.step))); setName(d.name); setContact(d.contact); setOccasion(d.occasion);
       setMsg(d.msg.type === "text" ? d.msg : { ...d.msg, mediaUrl: undefined }); setGift(d.gift); setChannel(d.channel);
       if (d.msg.type !== "text") toast.info("Your draft is back. Please re-record your message — recordings can't be kept before sending.");
@@ -152,6 +159,11 @@ function Create() {
       form.append("currency", gift.currency);
       form.append("amount", String(gift.amount));
       if (gift.mode === "item" && gift.item) form.append("item", gift.item);
+      if (occasion === "Sorry") {
+        form.append("reveal_mode", s.mode ?? "classic");
+        if (s.sorry_level) form.append("sorry_level", s.sorry_level);
+        form.append("reveal_on_forgive", s.mode === "anonymous" && s.reveal_on_forgive ? "1" : "0");
+      }
       const blob = await mediaBlob();
       if (blob) {
         const type = blob.type || (msg.type === "video" ? "video/webm" : "audio/webm");

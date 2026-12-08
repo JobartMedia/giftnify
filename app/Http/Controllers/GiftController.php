@@ -19,7 +19,8 @@ class GiftController extends Controller
         $user = $request->user();
         $gifts = Gift::where('sender_id', $user->id)
             ->latest()
-            ->paginate(15);
+            ->paginate(15)
+            ->through(fn (Gift $g) => $g->setAttribute('sorry_status', \App\Services\SorryWhisper::status($g)));
 
         return Inertia::render('Gift/Index', [
             'gifts' => $gifts,
@@ -54,6 +55,11 @@ class GiftController extends Controller
                 // From a birthday reminder: who to send to, and the day it should open.
                 'contact' => is_string($request->query('contact')) ? mb_substr($request->query('contact'), 0, 120) : null,
                 'opens' => is_string($request->query('opens')) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $request->query('opens')) ? $request->query('opens') : null,
+                // From the Sorry Whisper composer
+                'currency' => is_string($request->query('currency')) && preg_match('/^[A-Z]{3}$/', $request->query('currency')) ? $request->query('currency') : null,
+                'message' => is_string($request->query('message')) ? mb_substr($request->query('message'), 0, 1000) : null,
+                'sorry_level' => in_array($request->query('sorry_level'), ['small', 'serious', 'big'], true) ? $request->query('sorry_level') : null,
+                'reveal_on_forgive' => $request->boolean('reveal_on_forgive'),
             ],
         ]);
     }
@@ -88,7 +94,20 @@ class GiftController extends Controller
             'creator' => 'nullable|string|max:30',
             'wall_note' => 'nullable|string|max:140',
             'on_wall' => 'nullable|boolean',
+            // Sorry Whisper
+            'sorry_level' => 'nullable|in:small,serious,big',
+            'reveal_on_forgive' => 'nullable|boolean',
         ]);
+
+        $isSorry = $validated['occasion'] === 'Sorry';
+        if ($isSorry && $request->user()) {
+            $blocked = \App\Services\SorryWhisper::blockedReason(
+                $request->user(), DeliveryService::normalizeContact($validated['delivery'], $validated['recipient_contact'] ?? null)
+            );
+            if ($blocked) {
+                return response()->json(['message' => $blocked, 'errors' => ['occasion' => [$blocked]]], 422);
+            }
+        }
 
         // A gift to a creator's link goes to their account: they open it signed in, the cash lands in their wallet.
         $creator = null;
@@ -135,6 +154,8 @@ class GiftController extends Controller
 
         // Guess-who game: the sender's hints (one shown per try) and other names they go by.
         $mode = $validated['reveal_mode'] ?? 'classic';
+        // An apology isn't a guessing game: own it, or send it anonymously.
+        if ($isSorry && $mode === 'guess') $mode = 'classic';
         $guessHints = null;
         $nicknames = [];
         if ($mode === 'guess') {
@@ -173,6 +194,8 @@ class GiftController extends Controller
             'recipient_user_id' => $creator?->id,
             'wall_note' => $creator ? (trim(strip_tags((string)($validated['wall_note'] ?? ''))) ?: null) : null,
             'on_wall' => $creator ? (bool)($validated['on_wall'] ?? false) : false,
+            'sorry_level' => $isSorry ? ($validated['sorry_level'] ?? null) : null,
+            'reveal_on_forgive' => $isSorry && $mode === 'anonymous' && (bool)($validated['reveal_on_forgive'] ?? false),
         ]);
 
         return response()->json([

@@ -198,6 +198,7 @@ export const AppLayout: React.FC<Props> = ({ children }) => {
                 ['/create', 'Send a mystery gift'],
                 ['/creator', 'Get your gift link'],
                 ['/leaderboard', 'Birthday leaderboard'],
+                ['/sorry', 'Say sorry with a gift'],
                 ['/giftsense', 'Giftgenie A.i ideas'],
                 ['/occasions', 'Occasions & reminders'],
                 ['/demo', 'Sample unboxing'],

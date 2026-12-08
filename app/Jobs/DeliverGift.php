@@ -68,8 +68,11 @@ class DeliverGift implements ShouldQueue
         }
 
         $creatorGift = (bool)$gift->recipient_user_id;
+        $sorry = $gift->isSorry();
         if ($gift->delivery === 'Email') {
-            DeliveryService::sendEmail($gift->recipient_contact, $creatorGift ? 'Someone just Giftnified you' : 'You got a mystery gift', 'emails.gift', [
+            $subject = $sorry ? 'Someone sent you a Sorry Whisper 🤍' : ($creatorGift ? 'Someone just Giftnified you' : 'You got a mystery gift');
+            DeliveryService::sendEmail($gift->recipient_contact, $subject, 'emails.gift', [
+                'sorry' => $sorry,
                 'name' => $name,
                 'occasion' => $gift->occasion,
                 'hint' => $gift->reveal_mode === 'guess' ? null : $gift->sender_hint,
@@ -81,8 +84,9 @@ class DeliverGift implements ShouldQueue
             $hint = $gift->reveal_mode === 'guess'
                 ? ' Can you guess who sent it? You get 3 tries.'
                 : ($gift->sender_hint ? " Hint: {$gift->sender_hint}" : '');
-            DeliveryService::sendText($gift->delivery, $gift->recipient_contact,
-                "Hi {$name}, someone sent you a mystery gift on Giftnify." . ($teaser ? " {$teaser}" : '') . "{$hint} Open it here: {$link}");
+            DeliveryService::sendText($gift->delivery, $gift->recipient_contact, $sorry
+                ? "Hi {$name}, someone sent you a Sorry Whisper on Giftnify: an apology, with a gift. Read it here: {$link}"
+                : "Hi {$name}, someone sent you a mystery gift on Giftnify." . ($teaser ? " {$teaser}" : '') . "{$hint} Open it here: {$link}");
         }
 
         $gift->update(['delivery_status' => 'sent', 'delivered_at' => now(), 'delivery_error' => null]);

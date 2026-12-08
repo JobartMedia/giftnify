@@ -22,6 +22,7 @@ import { Route as OccasionsRouteImport } from './routes/occasions'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as SorryRouteImport } from './routes/sorry'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as WalletRouteImport } from './routes/wallet'
 import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authenticated/admin/route'
@@ -104,6 +105,11 @@ const ProfileRoute = ProfileRouteImport.update({
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SorryRoute = SorryRouteImport.update({
+  id: '/sorry',
+  path: '/sorry',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermsRoute = TermsRouteImport.update({
@@ -223,6 +229,7 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/sorry': typeof SorryRoute
   '/terms': typeof TermsRoute
   '/wallet': typeof WalletRoute
   '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
@@ -256,6 +263,7 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/sorry': typeof SorryRoute
   '/terms': typeof TermsRoute
   '/wallet': typeof WalletRoute
   '/gift/$token': typeof GiftTokenRoute
@@ -290,6 +298,7 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/sorry': typeof SorryRoute
   '/terms': typeof TermsRoute
   '/wallet': typeof WalletRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteRouteWithChildren
@@ -325,6 +334,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/profile'
     | '/reset-password'
+    | '/sorry'
     | '/terms'
     | '/wallet'
     | '/admin'
@@ -358,6 +368,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/profile'
     | '/reset-password'
+    | '/sorry'
     | '/terms'
     | '/wallet'
     | '/gift/$token'
@@ -391,6 +402,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/profile'
     | '/reset-password'
+    | '/sorry'
     | '/terms'
     | '/wallet'
     | '/_authenticated/admin'
@@ -426,6 +438,7 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   ProfileRoute: typeof ProfileRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  SorryRoute: typeof SorryRoute
   TermsRoute: typeof TermsRoute
   WalletRoute: typeof WalletRoute
   GiftTokenRoute: typeof GiftTokenRoute
@@ -526,6 +539,13 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sorry': {
+      id: '/sorry'
+      path: '/sorry'
+      fullPath: '/sorry'
+      preLoaderRoute: typeof SorryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/terms': {
@@ -723,6 +743,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   ProfileRoute: ProfileRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  SorryRoute: SorryRoute,
   TermsRoute: TermsRoute,
   WalletRoute: WalletRoute,
   GiftTokenRoute: GiftTokenRoute,

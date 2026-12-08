@@ -79,6 +79,11 @@ export default function Index({ gifts }: any) {
                     </span>
                   )}
                   {g.reveal_mode === 'anonymous' && <span className="rounded-full bg-muted px-2.5 py-1 text-ink-soft">Anonymous</span>}
+                  {g.sorry_status && (
+                    <span className={`rounded-full px-2.5 py-1 ${g.forgiveness === 'forgiven' ? 'bg-[#FFE3F0] text-[#B4005E]' : g.forgiveness === 'stop' ? 'bg-muted text-ink-soft' : 'bg-[#EEF2FF] text-[#3B3F99]'}`}>
+                      🤍 {g.sorry_status}
+                    </span>
+                  )}
                   {g.unlock_at && new Date(g.unlock_at).getTime() > Date.now() && (
                     <span className="rounded-full bg-petal px-2.5 py-1 text-magenta-deep">Opens {new Date(g.unlock_at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
                   )}

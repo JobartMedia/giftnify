@@ -214,6 +214,13 @@
   100% { transform: scale(1); }
 }
 .gn-pop { animation: gn-pop 700ms cubic-bezier(.16, 1, .3, 1) both; }
+/* Sorry Whisper: hearts float up when they forgive. */
+@keyframes gn-heart {
+  0% { opacity: 0; transform: translateY(10px) scale(.6); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-140px) scale(1.1) rotate(-12deg); }
+}
+.gn-heart { animation: gn-heart 1600ms ease-out both; }
 @media (prefers-reduced-motion: reduce) {
-  .gn-shake, .gn-pop { animation: none; }
+  .gn-shake, .gn-pop, .gn-heart { animation: none; }
 }
