@@ -138,6 +138,8 @@ interface Props {
   banks?: string[];
   /** Where a guest signs in to add the gift to a wallet (should return to this gift). */
   signInHref?: string;
+  /** Set when the receiver must create an account before opening (links return to this gift). */
+  accountGate?: { signUpHref: string; signInHref: string } | null;
 }
 
 type Stage = 'locked' | 'sealed' | 'guess' | 'guessed' | 'message' | 'hold' | 'countdown' | 'reveal' | 'redeem' | 'done';
@@ -167,7 +169,7 @@ export function formatValue(amount: number, currency: string) {
   }
 }
 
-export function RevealTheatre({ gift, api, icon, logo, createHref = '/create', walletHref = '/wallet', signInHref, banks }: Props) {
+export function RevealTheatre({ gift, api, icon, logo, createHref = '/create', walletHref = '/wallet', signInHref, banks, accountGate }: Props) {
   const [stage, setStage] = useState<Stage>(gift.locked ? 'locked' : 'sealed');
   const [outcome, setOutcome] = useState<GuessOutcome | null>(null);
   const isWhisper = !!gift.whisper;
@@ -278,7 +280,7 @@ export function RevealTheatre({ gift, api, icon, logo, createHref = '/create', w
           {stage === 'locked' && <Locked gift={gift} icon={icon} />}
           {stage === 'sealed' && (
             <Sealed gift={gift} icon={icon} game={playsGame} onStart={start} onSkipGame={playsGame ? skipGame : undefined}
-              onSkip={gift.revealed ? skipToGift : undefined} failure={failure} />
+              onSkip={gift.revealed ? skipToGift : undefined} failure={failure} gate={accountGate ?? null} />
           )}
           {stage === 'guess' && api.guess && (
             <GuessGame
@@ -346,8 +348,9 @@ export function RevealTheatre({ gift, api, icon, logo, createHref = '/create', w
 
 /* ================================================================== */
 
-function Sealed({ gift, icon, game, onStart, onSkipGame, onSkip, failure }: {
+function Sealed({ gift, icon, game, onStart, onSkipGame, onSkip, failure, gate }: {
   gift: RevealGift; icon: Props['icon']; game: boolean; onStart: () => void; onSkipGame?: () => void; onSkip?: () => void; failure: string | null;
+  gate: { signUpHref: string; signInHref: string } | null;
 }) {
   const v = VERB[gift.messageType] ?? VERB.text;
   const hint = gift.hint?.trim() || FALLBACK_HINT;
@@ -399,6 +402,18 @@ function Sealed({ gift, icon, game, onStart, onSkipGame, onSkip, failure }: {
 
       {failure && <p role="alert" className="mt-4 rounded-xl bg-white/10 p-3 text-sm">{failure}</p>}
 
+      {gate ? (
+        <div className="mt-7">
+          <a href={gate.signUpHref}
+            className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-gradient-primary text-base font-extrabold text-white shadow-glow transition active:scale-[0.98]">
+            <Lock className="size-5" aria-hidden /> Create a free account to open it
+          </a>
+          <a href={gate.signInHref} className="mt-3 inline-flex h-12 w-full items-center justify-center rounded-full text-sm font-bold text-white/80 ring-1 ring-inset ring-white/20 transition hover:bg-white/10">
+            I already have an account
+          </a>
+          <p className="mx-auto mt-3 max-w-xs text-xs text-white/55">Your gift waits for you. It opens right after you sign up, and it's only for you.</p>
+        </div>
+      ) : (<>
       <button
         type="button"
         onClick={onStart}
@@ -416,6 +431,7 @@ function Sealed({ gift, icon, game, onStart, onSkipGame, onSkip, failure }: {
           You've opened this before. Go to your gift
         </button>
       )}
+      </>)}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { isInstalledApp, PasteGiftLink } from '../Components/InstallGate';
 import { Reveal } from '../Components/motion/Motion';
 import { Glyph } from '../Components/icons/Glyph';
 import { Head, Link, usePage } from '@inertiajs/react';
@@ -39,6 +40,8 @@ export default function Home({ sample_token }: { stats?: any; sample_token: stri
   const sampleHref = sample_token ? `/gift/${sample_token}` : '/demo';
 
   const [greeting, setGreeting] = useState('Hello');
+  const [inApp, setInApp] = useState(false);
+  useEffect(() => { setInApp(isInstalledApp()); }, []);
   useEffect(() => {
     const h = new Date().getHours();
     setGreeting(h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening');
@@ -109,6 +112,7 @@ export default function Home({ sample_token }: { stats?: any; sample_token: stri
       </section>
 
       {/* ---------------- Start with ---------------- */}
+      {inApp && <div className="mx-auto max-w-xl pb-2"><PasteGiftLink /></div>}
       <section aria-labelledby="start-title" className="py-8 md:py-12">
         <Reveal>
         <h2 id="start-title" className="font-display text-2xl font-extrabold text-ink md:text-3xl">

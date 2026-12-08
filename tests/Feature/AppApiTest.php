@@ -19,6 +19,8 @@ class AppApiTest extends TestCase
     {
         parent::setUp();
         $this->seed(\Database\Seeders\DatabaseSeeder::class);
+        $f = (array)\App\Models\CmsSetting::get('features', []);
+        \App\Models\CmsSetting::updateOrCreate(['key' => 'features'], ['value' => ['require_account' => false] + $f]);
     }
 
     private function signUp(string $email, string $name = 'Test Person'): array

@@ -29,6 +29,8 @@ class GenieTest extends TestCase
     public function test_genie_is_offline_without_a_key(): void
     {
         config(['services.ai.key' => null]);
+        $this->postJson('/genie/chat', ['messages' => [['role' => 'user', 'content' => 'Hi']]])->assertStatus(401)->assertJsonPath('needs_account', true);
+        $this->actingAs(User::create(['name' => 'Bola', 'email' => 'bola@example.com', 'password' => Hash::make('a-long-password'), 'role' => 'user']));
         $this->postJson('/genie/chat', ['messages' => [['role' => 'user', 'content' => 'Hi']]])->assertStatus(503)->assertJsonPath('offline', true);
         $this->get('/giftsense')->assertOk();
     }

@@ -6,6 +6,8 @@ import { RevealTheatre, type RevealApi, type RevealGift, type RedeemResult } fro
 import { getGiftByToken, markGiftOpened, revealGift, guessSender, forgiveGift, replyToGift, redeemGift, sendGiftCode, verifyGiftCode, verifyBankAccount } from "@/lib/gifts.functions";
 import { findGift } from "@/lib/gifts";
 import { claimGiftToWallet } from "@/lib/wallet.functions";
+import { getToken } from "@/lib/api";
+import { useContent } from "@/lib/content";
 
 export const Route = createFileRoute("/gift/$token")({
   head: () => ({
@@ -26,6 +28,7 @@ const DEMO_HINT = "Someone who has known you since before you were this version 
 
 function Recipient() {
   const { token } = Route.useParams();
+  const { features } = useContent();
   const [gift, setGift] = useState<RevealGift | null | undefined>(undefined);
   const [problem, setProblem] = useState<string | null>(null);
   const [banks, setBanks] = useState<string[]>([]);
@@ -95,6 +98,9 @@ function Recipient() {
       walletHref="/wallet"
       banks={banks}
       signInHref={`/auth?redirect=${encodeURIComponent(`/gift/${token}`)}`}
+      accountGate={!getToken() && (features.require_account ?? true) && !token.startsWith("demo")
+        ? { signUpHref: `/auth?mode=up&redirect=${encodeURIComponent(`/gift/${token}`)}`, signInHref: `/auth?redirect=${encodeURIComponent(`/gift/${token}`)}` }
+        : null}
       logo={<Link to="/" aria-label="Giftnify home"><Logo light /></Link>}
       icon={(name, size) => <Icon3D name={name} size={size} eager />}
     />

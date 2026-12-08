@@ -22,6 +22,8 @@ class SiteContent
     ];
 
     public const FEATURES = [
+        'require_install' => 'Website visitors must install the app first (mini landing page with "Install app")',
+        'require_account' => 'Sending, opening gifts and the AI need an account (browsing stays open)',
         'giftsense_ai' => 'GiftGenie AI (gift chat and Whisper helper)',
         'whisper' => 'Whisper (anonymous messages)',
         'video_messages' => 'Video messages',

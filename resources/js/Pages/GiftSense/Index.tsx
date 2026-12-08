@@ -18,6 +18,7 @@ export default function GiftGenie({ ready }: { ready: boolean }) {
       <Head title="GiftGenie AI: find the perfect gift · Giftnify" />
       <GenieChat
         ready={ready}
+        locked={!auth?.user && (cms?.site?.features?.require_account ?? true) ? { signUpHref: '/register?redirect=%2Fgiftsense', signInHref: '/login?redirect=%2Fgiftsense' } : null}
         currency={{ code: cur.code, symbol: cur.symbol }}
         ideaHref={(idea) => ideaLink(idea, cur.code, { guessMode: true })}
         go={(href) => router.visit(href)}

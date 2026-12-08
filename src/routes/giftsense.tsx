@@ -5,6 +5,7 @@ import { GenieChat, ideaLink } from "@/components/giftnify/genie/GenieChat";
 import { genieChat, genieStatus } from "@/lib/ai.functions";
 import { useContent } from "@/lib/content";
 import { useMe } from "@/lib/auth";
+import { getToken } from "@/lib/api";
 
 export const Route = createFileRoute("/giftsense")({
   head: () => ({
@@ -18,7 +19,7 @@ export const Route = createFileRoute("/giftsense")({
 
 function GiftGenie() {
   const navigate = useNavigate();
-  const { currencies } = useContent();
+  const { currencies, features } = useContent();
   const { me } = useMe();
   const [ready, setReady] = useState(true);
   useEffect(() => { genieStatus().then((s) => setReady(s.ready)).catch(() => setReady(false)); }, []);
@@ -28,6 +29,7 @@ function GiftGenie() {
     <AppShell wide>
       <GenieChat
         ready={ready}
+        locked={!getToken() && (features.require_account ?? true) ? { signUpHref: "/auth?mode=up&redirect=%2Fgiftsense", signInHref: "/auth?redirect=%2Fgiftsense" } : null}
         currency={{ code: cur.code, symbol: cur.symbol }}
         ideaHref={(idea) => ideaLink(idea, cur.code)}
         go={(href) => navigate({ href })}

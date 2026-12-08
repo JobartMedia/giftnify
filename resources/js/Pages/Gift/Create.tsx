@@ -272,6 +272,9 @@ export default function Create({ contacts, preselected, creator }: any) {
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.token) {
         router.visit(`/checkout/${data.token}`);
+      } else if (res.status === 401 && data.needs_account) {
+        toast.error(data.message);
+        router.visit('/register?redirect=%2Fcreate');
       } else if (res.status === 419) {
         toast.error('Your session expired. Refresh the page and try again.');
       } else {
@@ -290,6 +293,12 @@ export default function Create({ contacts, preselected, creator }: any) {
       <Head title="Create a Mystery Gift — Giftnify" />
 
       <div className="max-w-2xl mx-auto space-y-6 pb-20">
+        {!auth?.user && (cms?.site?.features?.require_account ?? true) && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#E5007D]/20 bg-[#FFF0F7] px-5 py-4">
+            <p className="text-sm font-semibold text-[#251522]">You're looking around. <span className="text-[#7B6674]">Create a free account to send a gift.</span></p>
+            <a href="/register?redirect=%2Fcreate" className="rounded-full bg-gradient-primary px-4 py-2 text-sm font-extrabold text-white shadow-glow">Create account</a>
+          </div>
+        )}
         
         {/* Step Header */}
         <div className="flex items-center justify-between">

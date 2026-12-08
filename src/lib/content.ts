@@ -23,7 +23,7 @@ export interface AppContent {
   detectedCurrency: string | null;
   popularCurrencies: string[];
 }
-export interface Features { giftsense: boolean; promo_codes: boolean; video_messages: boolean; voice_messages: boolean; google_login?: boolean; genie?: boolean; whisper?: boolean; background_music?: boolean }
+export interface Features { giftsense: boolean; promo_codes: boolean; video_messages: boolean; voice_messages: boolean; google_login?: boolean; genie?: boolean; whisper?: boolean; background_music?: boolean; require_account?: boolean }
 export interface Limits { max_gift_usd: number; daily_gifts: number }
 export const DEFAULT_FEATURES: Features = { giftsense: true, promo_codes: true, video_messages: true, voice_messages: true };
 export const DEFAULT_LIMITS: Limits = { max_gift_usd: 1000, daily_gifts: 20 };

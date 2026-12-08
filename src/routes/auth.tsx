@@ -26,7 +26,7 @@ function safePath(p?: string): string {
 }
 
 export const Route = createFileRoute("/auth")({
-  validateSearch: z.object({ redirect: z.string().max(200).optional() }),
+  validateSearch: z.object({ redirect: z.string().max(200).optional(), mode: z.enum(["in", "up"]).optional() }),
   head: () => ({
     meta: [
       { title: "Sign in — Giftnify" },
@@ -44,9 +44,9 @@ const inputCls = "w-full rounded-2xl border border-border bg-card px-4 py-3.5 ou
 
 function AuthPage() {
   const navigate = useNavigate();
-  const { redirect } = Route.useSearch();
+  const { redirect, mode: startMode } = Route.useSearch();
   const dest = safePath(redirect);
-  const [mode, setMode] = useState<"in" | "up" | "forgot">("in");
+  const [mode, setMode] = useState<"in" | "up" | "forgot">(startMode ?? "in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");

@@ -23,7 +23,11 @@ async function post(url: string, body: unknown) {
 }
 
 export default function Reveal({ gift, error, message, banks }: any) {
-  applyWhisperContent((usePage().props as any).cms?.site?.whisper);
+  const shared = usePage().props as any;
+  applyWhisperContent(shared.cms?.site?.whisper);
+  // Opening a gift needs an account (demo gifts and the admin switch aside).
+  const needsAccount = !!gift && !shared.auth?.user && (shared.cms?.site?.features?.require_account ?? true) && !String(gift.token).startsWith('demo');
+  const back = gift ? encodeURIComponent(`/gift/${gift.token}`) : '';
   const api = useMemo<RevealApi | null>(() => {
     if (!gift) return null;
     const t = encodeURIComponent(gift.token);
@@ -150,6 +154,7 @@ export default function Reveal({ gift, error, message, banks }: any) {
         walletHref="/wallet"
         banks={banks}
         signInHref={`/login?redirect=${encodeURIComponent(`/gift/${gift.token}`)}`}
+        accountGate={needsAccount ? { signUpHref: `/register?redirect=${back}`, signInHref: `/login?redirect=${back}` } : null}
         logo={<a href="/" aria-label="Giftnify home"><Wordmark light /></a>}
         icon={(name, size) => (
           <img

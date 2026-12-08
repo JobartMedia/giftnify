@@ -7,6 +7,7 @@ import { useContent } from "@/lib/content";
 import { useMe } from "@/lib/auth";
 import { sendWhisper } from "@/lib/whispers.functions";
 import { genieWhisper } from "@/lib/ai.functions";
+import { getToken } from "@/lib/api";
 
 export const Route = createFileRoute("/whisper/$type")({
   validateSearch: z.object({ to: z.string().optional(), contact: z.string().optional() }),
@@ -41,7 +42,7 @@ function WhisperPage() {
         submit={sendWhisper}
         onCheckout={(url) => { window.location.href = url; }}
         myWhispersHref="/activity"
-        genie={features.genie ? (a) => genieWhisper(a as unknown as Record<string, string>) : null}
+        genie={features.genie && getToken() ? (a) => genieWhisper(a as unknown as Record<string, string>) : null}
       />
     </AppShell>
   );

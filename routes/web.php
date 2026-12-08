@@ -22,24 +22,24 @@ Route::get('/terms', [HomeController::class, 'terms'])->name('terms');
 
 // Gift Creation Wizard (Public draftable, auth validated on submit)
 Route::get('/create', [GiftController::class, 'create'])->name('gifts.create');
-Route::post('/create', [GiftController::class, 'store'])->name('gifts.store');
+Route::post('/create', [GiftController::class, 'store'])->middleware('account:send')->name('gifts.store');
 
 // Gift Checkout & Payments
 Route::get('/payment/callback/{reference}', [PaymentController::class, 'callback'])->name('payments.callback');
 
 // Public Mystery Reveal & Redemption (Tokens can be opened by anyone with the link)
 Route::get('/gift/{token}', [RevealController::class, 'show'])->name('reveal.show');
-Route::post('/gift/{token}/status', [RevealController::class, 'updateStatus'])->name('reveal.status');
-Route::post('/gift/{token}/reveal', [RevealController::class, 'reveal'])->name('reveal.open');
-Route::post('/gift/{token}/forgive', [RevealController::class, 'forgive'])->name('reveal.forgive');
-Route::post('/gift/{token}/answer', [RevealController::class, 'forgive'])->name('reveal.answer');
-Route::post('/gift/{token}/guess', [RevealController::class, 'guess'])->name('reveal.guess');
-Route::post('/gift/{token}/reply', [RevealController::class, 'reply'])->name('reveal.reply');
-Route::post('/gift/{token}/code', [RevealController::class, 'sendCode'])->name('reveal.code');
-Route::post('/gift/{token}/code/verify', [RevealController::class, 'verifyCode'])->name('reveal.code.verify');
-Route::post('/gift-hint', [GiftController::class, 'hint'])->name('gifts.hint');
-Route::post('/gift/redeem', [RedemptionController::class, 'redeem'])->name('reveal.redeem');
-Route::post('/gift/verify-bank', [RedemptionController::class, 'verifyBank'])->name('reveal.verify_bank');
+Route::post('/gift/{token}/status', [RevealController::class, 'updateStatus'])->name('reveal.status')->middleware('account:receive');
+Route::post('/gift/{token}/reveal', [RevealController::class, 'reveal'])->name('reveal.open')->middleware('account:receive');
+Route::post('/gift/{token}/forgive', [RevealController::class, 'forgive'])->name('reveal.forgive')->middleware('account:receive');
+Route::post('/gift/{token}/answer', [RevealController::class, 'forgive'])->name('reveal.answer')->middleware('account:receive');
+Route::post('/gift/{token}/guess', [RevealController::class, 'guess'])->name('reveal.guess')->middleware('account:receive');
+Route::post('/gift/{token}/reply', [RevealController::class, 'reply'])->name('reveal.reply')->middleware('account:receive');
+Route::post('/gift/{token}/code', [RevealController::class, 'sendCode'])->name('reveal.code')->middleware('account:receive');
+Route::post('/gift/{token}/code/verify', [RevealController::class, 'verifyCode'])->name('reveal.code.verify')->middleware('account:receive');
+Route::post('/gift-hint', [GiftController::class, 'hint'])->name('gifts.hint')->middleware('account:ai');
+Route::post('/gift/redeem', [RedemptionController::class, 'redeem'])->name('reveal.redeem')->middleware('account:receive');
+Route::post('/gift/verify-bank', [RedemptionController::class, 'verifyBank'])->name('reveal.verify_bank')->middleware('account:receive');
 
 // Creator gift links: giftnify.app/@name
 Route::get('/@{username}', [\App\Http\Controllers\CreatorController::class, 'show'])
@@ -61,11 +61,11 @@ Route::get('/leaderboard', [\App\Http\Controllers\LeaderboardController::class, 
 
 // GiftSense AI
 Route::get('/giftsense', [GiftSenseController::class, 'index'])->name('giftsense.index');
-Route::post('/giftsense/generate', [GiftSenseController::class, 'generate'])->name('giftsense.generate');
-Route::post('/giftsense/write-message', [GiftSenseController::class, 'writeMessage'])->name('giftsense.write_message');
+Route::post('/giftsense/generate', [GiftSenseController::class, 'generate'])->name('giftsense.generate')->middleware('account:ai');
+Route::post('/giftsense/write-message', [GiftSenseController::class, 'writeMessage'])->name('giftsense.write_message')->middleware('account:ai');
 Route::get('/genie/status', [\App\Http\Controllers\GenieController::class, 'status']);
-Route::post('/genie/chat', [\App\Http\Controllers\GenieController::class, 'chat'])->middleware('throttle:12,1');
-Route::post('/genie/whisper', [\App\Http\Controllers\GenieController::class, 'whisper'])->middleware('throttle:12,1');
+Route::post('/genie/chat', [\App\Http\Controllers\GenieController::class, 'chat'])->middleware('throttle:12,1')->middleware('account:ai');
+Route::post('/genie/whisper', [\App\Http\Controllers\GenieController::class, 'whisper'])->middleware('throttle:12,1')->middleware('account:ai');
 
 // Occasions & Calendar
 Route::get('/occasions', [OccasionsController::class, 'index'])->name('occasions.index');

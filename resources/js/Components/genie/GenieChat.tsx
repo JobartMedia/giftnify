@@ -25,6 +25,8 @@ interface Props {
   ideaHref: (idea: GenieIdea) => string;
   go: (href: string) => void;
   storageKey?: string;
+  /** Visitor without an account: they can look, but chatting needs an account. */
+  locked?: { signUpHref: string; signInHref: string } | null;
 }
 
 const STARTERS = [
@@ -40,7 +42,7 @@ const MODE: Record<GenieIdea['mode'], { label: string; icon: GlyphName }> = {
 };
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-export function GenieChat({ ready, currency, send, ideaHref, go, storageKey = 'giftnify.genie' }: Props) {
+export function GenieChat({ ready, currency, send, ideaHref, go, storageKey = 'giftnify.genie', locked }: Props) {
   const reduce = useReducedMotion();
   const [turns, setTurns] = useState<ChatTurn[]>(() => {
     if (typeof window === 'undefined') return [];
@@ -115,7 +117,7 @@ export function GenieChat({ ready, currency, send, ideaHref, go, storageKey = 'g
               Hi! Who are we surprising? Tell me who they are to you, the occasion and your budget, or paste their public profile link.
               <div className="mt-3 flex flex-wrap gap-2">
                 {STARTERS.map((s) => (
-                  <button key={s} type="button" disabled={!ready} onClick={() => (s.endsWith('@') ? (setText(s), input.current?.focus()) : submit(s))}
+                  <button key={s} type="button" disabled={!ready || !!locked} onClick={() => (s.endsWith('@') ? (setText(s), input.current?.focus()) : submit(s))}
                     className="rounded-full bg-petal px-3.5 py-2 text-left text-sm font-bold text-[#B4005E] transition hover:-translate-y-0.5 hover:bg-[#FFE3F1] disabled:opacity-50">{s}</button>
                 ))}
               </div>
@@ -188,6 +190,16 @@ export function GenieChat({ ready, currency, send, ideaHref, go, storageKey = 'g
             ))}
           </div>
         )}
+        {locked ? (
+          <div className="rounded-[1.75rem] border border-line bg-white/95 p-4 text-center shadow-glow backdrop-blur">
+            <p className="font-display text-lg font-extrabold text-ink">Create a free account to chat with GiftGenie</p>
+            <p className="mt-1 text-sm text-ink-soft">It takes a minute. Then ask for ideas, share their profile and send in one tap.</p>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              <a href={locked.signUpHref} className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-gradient-primary px-5 text-sm font-extrabold text-white shadow-glow">Create free account</a>
+              <a href={locked.signInHref} className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-line bg-white px-5 text-sm font-extrabold text-ink">I have an account</a>
+            </div>
+          </div>
+        ) : (
         <form onSubmit={(e) => { e.preventDefault(); void submit(); }} className="flex items-end gap-2 rounded-[1.75rem] border border-line bg-white/95 p-2 shadow-glow backdrop-blur">
           <button type="button" onClick={() => { setText((v) => (v ? v + ' ' : '') + 'Their profile: https://instagram.com/'); input.current?.focus(); }}
             aria-label="Add their profile link" title="Add their public profile link"
@@ -201,6 +213,7 @@ export function GenieChat({ ready, currency, send, ideaHref, go, storageKey = 'g
           <button type="submit" disabled={busy || !text.trim() || !ready} aria-label="Send"
             className="grid size-11 shrink-0 place-items-center rounded-full bg-gradient-primary text-white shadow-glow transition active:scale-95 disabled:opacity-40"><ArrowUp className="size-5" aria-hidden /></button>
         </form>
+        )}
         <p className="mt-2 flex items-center justify-center gap-1.5 text-center text-[11px] text-ink-soft"><ShieldCheck className="size-3.5 text-[#0B7A55]" aria-hidden /> GiftGenie only reads public profiles you share, just for gift ideas. Nothing is saved.</p>
       </div>
     </div>

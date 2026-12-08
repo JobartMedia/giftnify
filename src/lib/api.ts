@@ -88,6 +88,11 @@ export async function api<T>(path: string, opts: { method?: string; body?: Body;
 
   const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   if (res.status === 401 && token) setToken(null); // token revoked or expired
+  // Sending, opening gifts and the AI need an account: take guests to sign-up, then back here.
+  if (res.status === 401 && data["needs_account"] && typeof window !== "undefined" && !location.pathname.startsWith("/auth")) {
+    const back = location.pathname + location.search;
+    setTimeout(() => { location.href = `/auth?mode=up&redirect=${encodeURIComponent(back)}`; }, 1200);
+  }
   if (!res.ok) {
     const errors = data["errors"] as Record<string, string[]> | undefined;
     const first = errors ? Object.values(errors)[0]?.[0] : undefined;

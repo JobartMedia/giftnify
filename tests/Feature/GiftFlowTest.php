@@ -18,6 +18,13 @@ class GiftFlowTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** These tests cover gift mechanics; the account rule has its own tests (AccountGateTest). */
+    protected function setUp(): void
+    {
+        parent::setUp();
+        \App\Models\CmsSetting::updateOrCreate(['key' => 'features'], ['value' => ['require_account' => false]]);
+    }
+
     private function user(string $email = 'tolu@example.com', string $role = 'user'): User
     {
         return User::create(['name' => ucfirst(explode('@', $email)[0]) . ' Test', 'email' => $email, 'password' => Hash::make('secret-password'), 'role' => $role]);

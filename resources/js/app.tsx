@@ -4,6 +4,7 @@ import '../css/app.css';
 import { createRoot } from 'react-dom/client';
 import { createInertiaApp } from '@inertiajs/react';
 import { Toaster } from 'sonner';
+import { InstallGate } from './Components/InstallGate';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Giftnify';
 
@@ -16,7 +17,12 @@ createInertiaApp({
     if (!page) {
       throw new Error(`Page ${name} not found in Pages directory`);
     }
-    return page() as Promise<any>;
+    // Every page sits behind the install gate (it lets the installed app, staff and open pages through).
+    return (page() as Promise<any>).then((mod) => {
+      const Inner = mod.default.layout;
+      mod.default.layout = (p: any) => <InstallGate>{Inner ? (typeof Inner === 'function' ? Inner(p) : p) : p}</InstallGate>;
+      return mod;
+    });
   },
   setup({ el, App, props }) {
     const root = createRoot(el);

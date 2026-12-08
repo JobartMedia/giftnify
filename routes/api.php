@@ -33,25 +33,25 @@ Route::prefix('v1')->name('api.v1.')->middleware(OptionalApiUser::class)->group(
     Route::post('/support', [AppApiController::class, 'support']);
 
     // AI helpers
-    Route::post('/ai/write-message', [GiftSenseController::class, 'writeMessage']);
-    Route::post('/ai/ideas', [GiftSenseController::class, 'generate']);
+    Route::post('/ai/write-message', [GiftSenseController::class, 'writeMessage'])->middleware('account:ai');
+    Route::post('/ai/ideas', [GiftSenseController::class, 'generate'])->middleware('account:ai');
     Route::get('/ai/genie', [\App\Http\Controllers\GenieController::class, 'status']);
-    Route::post('/ai/genie', [\App\Http\Controllers\GenieController::class, 'chat'])->middleware('throttle:12,1');
-    Route::post('/ai/whisper', [\App\Http\Controllers\GenieController::class, 'whisper'])->middleware('throttle:12,1');
-    Route::post('/ai/hint', [GiftController::class, 'hint']);
+    Route::post('/ai/genie', [\App\Http\Controllers\GenieController::class, 'chat'])->middleware('throttle:12,1')->middleware('account:ai');
+    Route::post('/ai/whisper', [\App\Http\Controllers\GenieController::class, 'whisper'])->middleware('throttle:12,1')->middleware('account:ai');
+    Route::post('/ai/hint', [GiftController::class, 'hint'])->middleware('account:ai');
 
-    // Opening a gift (anyone with the link)
+    // Opening a gift: anyone with the link sees it sealed; opening it needs an account (demo gifts excepted)
     Route::get('/gifts/{token}/sealed', [RevealController::class, 'showJson']);
-    Route::post('/gifts/{token}/status', [RevealController::class, 'updateStatus']);
-    Route::post('/gifts/{token}/reveal', [RevealController::class, 'reveal']);
-    Route::post('/gifts/{token}/forgive', [RevealController::class, 'forgive']);
-    Route::post('/gifts/{token}/answer', [RevealController::class, 'forgive']);
-    Route::post('/gifts/{token}/guess', [RevealController::class, 'guess']);
-    Route::post('/gifts/{token}/reply', [RevealController::class, 'reply']);
-    Route::post('/gifts/{token}/code', [RevealController::class, 'sendCode']);
-    Route::post('/gifts/{token}/code/verify', [RevealController::class, 'verifyCode']);
-    Route::post('/redeem', [RedemptionController::class, 'redeem']);
-    Route::post('/verify-bank', [RedemptionController::class, 'verifyBank']);
+    Route::post('/gifts/{token}/status', [RevealController::class, 'updateStatus'])->middleware('account:receive');
+    Route::post('/gifts/{token}/reveal', [RevealController::class, 'reveal'])->middleware('account:receive');
+    Route::post('/gifts/{token}/forgive', [RevealController::class, 'forgive'])->middleware('account:receive');
+    Route::post('/gifts/{token}/answer', [RevealController::class, 'forgive'])->middleware('account:receive');
+    Route::post('/gifts/{token}/guess', [RevealController::class, 'guess'])->middleware('account:receive');
+    Route::post('/gifts/{token}/reply', [RevealController::class, 'reply'])->middleware('account:receive');
+    Route::post('/gifts/{token}/code', [RevealController::class, 'sendCode'])->middleware('account:receive');
+    Route::post('/gifts/{token}/code/verify', [RevealController::class, 'verifyCode'])->middleware('account:receive');
+    Route::post('/redeem', [RedemptionController::class, 'redeem'])->middleware('account:receive');
+    Route::post('/verify-bank', [RedemptionController::class, 'verifyBank'])->middleware('account:receive');
 
     // Signed in
     Route::middleware('auth:sanctum')->group(function () {

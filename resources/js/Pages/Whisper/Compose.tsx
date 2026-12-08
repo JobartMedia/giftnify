@@ -53,7 +53,7 @@ export default function WhisperCompose({ type, to, contact }: { type: WhisperTyp
         submit={submit}
         onCheckout={(url) => { window.location.href = url; }}
         myWhispersHref="/gifts"
-        genie={cms?.genie ? async (a) => {
+        genie={cms?.genie && auth?.user ? async (a) => {
           const res = await fetch('/genie/whisper', { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...csrfHeaders() }, body: JSON.stringify(a) });
           const d = await res.json().catch(() => ({}));
           if (!res.ok) throw new Error(d.message || 'GiftGenie didn\'t answer. Try again.');

@@ -15,6 +15,13 @@ class MysteryFeaturesTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** These tests cover gift mechanics; the account rule has its own tests (AccountGateTest). */
+    protected function setUp(): void
+    {
+        parent::setUp();
+        \App\Models\CmsSetting::updateOrCreate(['key' => 'features'], ['value' => ['require_account' => false]]);
+    }
+
     private function user(string $email, string $name = 'Adebayo Okon'): User
     {
         return User::create(['name' => $name, 'email' => $email, 'password' => Hash::make('a-long-password'), 'role' => 'user']);

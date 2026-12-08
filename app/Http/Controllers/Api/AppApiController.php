@@ -170,6 +170,7 @@ class AppApiController extends Controller
                 'genie' => \App\Services\AiSettings::ready() && (\App\Services\SiteContent::features()['giftsense_ai'] ?? true),
                 'whisper' => \App\Services\SiteContent::features()['whisper'],
                 'background_music' => \App\Services\SiteContent::features()['background_music'],
+                'require_account' => \App\Services\SiteContent::features()['require_account'],
             ],
             'detected_currency' => \App\Services\GeoCurrency::detect($request),
             'popular_currencies' => \App\Support\Currencies::POPULAR,
