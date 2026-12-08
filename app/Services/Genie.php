@@ -57,7 +57,10 @@ class Genie
             'Use an empty "ideas" array while you are still asking questions.',
             $senderName ? "The sender's first name is {$senderName}." : '',
         ]);
-        $search = (bool)preg_match('~(https?://|www\.|@[A-Za-z0-9_.]{2,}|instagram|tiktok|linkedin|twitter|x\.com)~i', collect($messages)->where('role', 'user')->pluck('content')->implode(' '));
+        $c = AiSettings::current();
+        $canSearch = $c['web_search'] && $c['search_supported'];
+        if (!$canSearch) $system .= "\n\nYou cannot browse the web right now. If the sender shares a profile link, say you can't open links yet and ask them to describe what the person posts about and loves.";
+        $search = $canSearch && (bool)preg_match('~(https?://|www\.|@[A-Za-z0-9_.]{2,}|instagram|tiktok|linkedin|twitter|x\.com)~i', collect($messages)->where('role', 'user')->pluck('content')->implode(' '));
         $r = Llm::complete($system, array_slice($messages, -14), ['search' => $search, 'max_tokens' => 1800, 'temperature' => 0.85]);
         $d = Llm::json($r['text']) ?? ['reply' => $r['text']];
 

@@ -83,7 +83,7 @@ class GenieTest extends TestCase
         $this->actingAs($admin)->post('/admin/settings/ai', ['provider' => 'anthropic', 'api_key' => 'sk-ant-api03-abcdefghijklmnopqrstuvwxyz', 'enabled' => true]);
         Http::fake(['api.anthropic.com/*' => Http::response(['error' => ['message' => 'invalid x-api-key']], 401)]);
         $this->actingAs($admin)->postJson('/admin/settings/ai/test')->assertJsonPath('ok', false)->assertJsonPath('message', 'The AI key was refused. Check it in Admin → AI Genie.');
-        $this->actingAs($admin)->post('/admin/settings/ai', ['provider' => 'openai', 'api_key' => 'not-a-key'])->assertSessionHasErrors('api_key');
+        $this->actingAs($admin)->post('/admin/settings/ai', ['provider' => 'openai', 'api_key' => 'sk has spaces in it'])->assertSessionHasErrors('api_key');
     }
 
     public function test_admin_content_text_features_images_and_music(): void
@@ -112,5 +112,39 @@ class GenieTest extends TestCase
 
         $user = User::create(['name' => 'Bola', 'email' => 'bola@example.com', 'password' => Hash::make('a-long-password'), 'role' => 'user']);
         $this->actingAs($user)->get('/admin/content')->assertRedirect();
+    }
+
+    public function test_new_gemini_aq_keys_are_accepted(): void
+    {
+        $this->actingAs($this->admin())->post('/admin/settings/ai', ['provider' => 'gemini', 'api_key' => ' "AQ.Ab8RN6Lq-x_2Yz9pQwErTyUiOp1234567890abcd" ', 'enabled' => true])->assertSessionHasNoErrors();
+        $this->assertTrue(AiSettings::ready());
+        $this->assertSame('AQ.Ab8RN6Lq-x_2Yz9pQwErTyUiOp1234567890abcd', AiSettings::current()['key']);
+        $this->assertSame('gemini-flash-latest', AiSettings::current()['model']);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response(['candidates' => [['content' => ['parts' => [['text' => 'GiftGenie is ready.']]]]]])]);
+        $this->postJson('/admin/settings/ai/test')->assertJsonPath('ok', true);
+        Http::assertSent(fn (HttpRequest $r) => $r->hasHeader('x-goog-api-key', 'AQ.Ab8RN6Lq-x_2Yz9pQwErTyUiOp1234567890abcd') && str_contains($r->url(), 'models/gemini-flash-latest:generateContent'));
+    }
+
+    public function test_deepseek_uses_openai_style_chat_and_strips_thinking(): void
+    {
+        $this->actingAs($this->admin())->post('/admin/settings/ai', ['provider' => 'deepseek', 'api_key' => 'sk-1234567890abcdef', 'enabled' => true]);
+        Http::fake(['api.deepseek.com/*' => Http::response(['choices' => [['message' => ['content' => "<think>hmm</think>\n" . json_encode(['reply' => 'Tell me about her.', 'quick_replies' => [], 'ideas' => [], 'learned' => []])]]]])]);
+        $this->postJson('/genie/chat', ['messages' => [['role' => 'user', 'content' => 'Here is her IG @ada']]])->assertOk()->assertJsonPath('reply', 'Tell me about her.')->assertJsonPath('sources', []);
+        Http::assertSent(fn (HttpRequest $r) => $r->url() === 'https://api.deepseek.com/chat/completions' && $r->data()['model'] === 'deepseek-flash'
+            && $r->data()['messages'][0]['role'] === 'system' && str_contains($r->data()['messages'][0]['content'], 'cannot browse the web') && !isset($r->data()['tools']));
+    }
+
+    public function test_ollama_works_without_a_key_and_custom_needs_an_address(): void
+    {
+        $admin = $this->admin();
+        $this->actingAs($admin)->post('/admin/settings/ai', ['provider' => 'ollama', 'model' => 'qwen3:8b', 'base_url' => 'http://localhost:11434/v1', 'enabled' => true])->assertSessionHasNoErrors();
+        $this->assertTrue(AiSettings::ready());
+        Http::fake(['localhost:11434/*' => Http::response(['choices' => [['message' => ['content' => 'GiftGenie is ready.']]]])]);
+        $this->actingAs($admin)->postJson('/admin/settings/ai/test')->assertJsonPath('ok', true);
+        Http::assertSent(fn (HttpRequest $r) => $r->url() === 'http://localhost:11434/v1/chat/completions' && !$r->hasHeader('Authorization'));
+
+        $this->actingAs($admin)->post('/admin/settings/ai', ['provider' => 'custom', 'model' => 'my-model', 'base_url' => ''])->assertSessionHasErrors('base_url');
+        $this->actingAs($admin)->post('/admin/settings/ai', ['provider' => 'custom', 'model' => 'my-model', 'base_url' => 'https://llm.example.com/v1/', 'api_key' => 'abc12345xyz'])->assertSessionHasNoErrors();
+        $this->assertSame('https://llm.example.com/v1', AiSettings::current()['base_url']);
     }
 }

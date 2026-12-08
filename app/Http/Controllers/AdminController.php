@@ -108,7 +108,7 @@ class AdminController extends Controller
         abort_unless($request->user()->isAdmin(), 403);
         $v = $request->validate([
             'provider' => 'required|string|max:20', 'model' => 'nullable|string|max:80', 'api_key' => 'nullable|string|max:300',
-            'web_search' => 'boolean', 'enabled' => 'boolean', 'daily_limit' => 'nullable|integer|min:1|max:500', 'clear_key' => 'boolean',
+            'web_search' => 'boolean', 'enabled' => 'boolean', 'daily_limit' => 'nullable|integer|min:1|max:500', 'clear_key' => 'boolean', 'base_url' => 'nullable|string|max:300',
         ]);
         if ($errors = \App\Services\AiSettings::save($v)) return back()->withErrors($errors);
         AuditLog::record('settings.ai_updated', 'ai_settings', ['provider' => $v['provider'], 'model' => $v['model'] ?? null, 'key_changed' => !empty($v['api_key'])]);
