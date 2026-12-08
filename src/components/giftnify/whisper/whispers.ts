@@ -10,7 +10,7 @@
  * Admin → Site content; pages pass those in with applyWhisperContent().
  */
 
-export type WhisperType = 'crush' | 'sorry' | 'birthday' | 'missyou' | 'thanks' | 'prayer' | 'kudos' | 'encourage';
+export type WhisperType = 'crush' | 'sorry' | 'birthday' | 'missyou' | 'thanks' | 'prayer' | 'kudos' | 'encourage' | 'confess';
 export type WhisperAnswer = 'mutual' | 'friends' | 'forgiven' | 'time' | 'love' | 'stop';
 
 /** Picture for a type ('hero' for the landing page), with any admin upload. */
@@ -129,7 +129,34 @@ export const WHISPERS: WhisperDef[] = [
   },
 ];
 
-export const whisperDef = (t?: string | null) => WHISPERS.find((w) => w.id === t) ?? WHISPERS[0];
+/** Sent through someone's personal whisper link (/w/name). Not in the WHISPERS menu. */
+export const CONFESS: WhisperDef = {
+  id: 'confess', label: 'Anonymous', tagline: 'Messages from your whisper link.',
+  heading: '{n}, someone sent you an anonymous message.', photo: 'hero', photoAlt: 'Giftnify anonymous message',
+  templates: [], yes: 'Loved it', yesIf: 'they send a heart back', gift: 'normal',
+};
+
+export const whisperDef = (t?: string | null) => (t === 'confess' ? CONFESS : WHISPERS.find((w) => w.id === t) ?? WHISPERS[0]);
+
+/** Personal whisper link (like NGL): ideas behind the dice button. */
+export const LINK_IDEAS: string[] = [
+  "I've had a crush on you for a while now.",
+  'Honestly, you are one of the nicest people I know.',
+  'Your smile always makes my day better.',
+  "I wish we talked more. You seem really cool.",
+  "I owe you an apology and I never said it. I'm sorry.",
+  'You inspire me more than you know.',
+  'I think about that conversation we had all the time.',
+  '10/10. No further questions.',
+  'Your vibe is unmatched.',
+  'If you knew who this was, you would be surprised.',
+  "You're stronger than you think. Keep going.",
+  'I see how hard you work. It will pay off.',
+];
+export const LINK_HINT_IDEAS: string[] = [
+  'We met in school.', 'We are in the same WhatsApp group.', 'You saw me this week.', "I'm in your contacts.",
+  "We've never really talked.", 'We go to the same church.', 'We go to the same mosque.', 'We work together.',
+];
 
 /** Hint ideas: the receiver sees hint 1 first, then one more after each wrong guess. */
 export const HINT_IDEAS: { group: string; items: string[] }[] = [
@@ -148,6 +175,7 @@ export const ANSWERS: Record<WhisperType, { id: WhisperAnswer; label: string; ic
   prayer: [{ id: 'love', label: 'Amen', icon: 'prayer' }],
   kudos: [{ id: 'love', label: 'Thank you', icon: 'heart' }],
   encourage: [{ id: 'love', label: 'Thank you, I needed this', icon: 'heart' }],
+  confess: [{ id: 'love', label: 'Loved it', icon: 'heart' }],
 };
 
 export const ANSWER_DONE: Record<WhisperAnswer, string> = {

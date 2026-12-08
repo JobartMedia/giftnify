@@ -47,10 +47,9 @@ class WhisperTest extends TestCase
         $this->assertStringNotContainsString('Tobi', json_encode($sealed));
 
         $this->postJson("/gift/{$g->token}/status", ['status' => 'Opened'])->assertOk();
-        $this->postJson("/gift/{$g->token}/guess", ['guess' => 'Emeka'])->assertJson(['result' => 'wrong', 'tries_left' => 2])
+        $this->postJson("/gift/{$g->token}/guess", ['guess' => 'Emeka'])->assertJson(['result' => 'wrong', 'tries_left' => 1])
             ->assertJsonPath('hints.1', 'He lives close to your street.');
-        $this->postJson("/gift/{$g->token}/guess", ['guess' => 'Kola'])->assertJson(['result' => 'wrong']);
-        $this->postJson("/gift/{$g->token}/guess", ['guess' => 'Femi'])->assertJson(['result' => 'out']);
+        $this->postJson("/gift/{$g->token}/guess", ['guess' => 'Kola'])->assertJson(['result' => 'out']);
 
         // Didn't guess: still anonymous at the reveal, and no wallet or code steps for a free whisper.
         $r = $this->postJson("/gift/{$g->token}/reveal")->assertOk()->json();

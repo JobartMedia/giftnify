@@ -34,7 +34,7 @@ export default function WhisperCompose({ type, to, contact }: { type: WhisperTyp
   return (
     <AppLayout>
       <Head title={`${def.label} Whisper — Giftnify`}>
-        <meta name="description" content={`${def.tagline} Send an anonymous ${def.label} Whisper on Giftnify. They get hints and 3 guesses.`} />
+        <meta name="description" content={`${def.tagline} Send an anonymous ${def.label} Whisper on Giftnify. They get hints and 2 guesses.`} />
         <meta property="og:title" content={`${def.label} Whisper · Giftnify`} />
         <meta property="og:image" content={whisperImage(def.photo)} />
       </Head>

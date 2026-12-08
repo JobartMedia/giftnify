@@ -17,6 +17,7 @@ import { Route as CreateRouteImport } from './routes/create'
 import { Route as DemoRouteImport } from './routes/demo'
 import { Route as GiftsenseRouteImport } from './routes/giftsense'
 import { Route as HelpRouteImport } from './routes/help'
+import { Route as InboxRouteImport } from './routes/inbox'
 import { Route as LeaderboardRouteImport } from './routes/leaderboard'
 import { Route as OccasionsRouteImport } from './routes/occasions'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -31,6 +32,7 @@ import { Route as GiftTokenRouteImport } from './routes/gift.$token'
 import { Route as OccasionsOccasionIdRouteImport } from './routes/occasions_.$occasionId'
 import { Route as PaymentReferenceRouteImport } from './routes/payment.$reference'
 import { Route as ProfileDnaRouteImport } from './routes/profile_.dna'
+import { Route as WUsernameRouteImport } from './routes/w.$username'
 import { Route as WhisperIndexRouteImport } from './routes/whisper.index'
 import { Route as WhisperTypeRouteImport } from './routes/whisper.$type'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
@@ -83,6 +85,11 @@ const GiftsenseRoute = GiftsenseRouteImport.update({
 const HelpRoute = HelpRouteImport.update({
   id: '/help',
   path: '/help',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InboxRoute = InboxRouteImport.update({
+  id: '/inbox',
+  path: '/inbox',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LeaderboardRoute = LeaderboardRouteImport.update({
@@ -153,6 +160,11 @@ const PaymentReferenceRoute = PaymentReferenceRouteImport.update({
 const ProfileDnaRoute = ProfileDnaRouteImport.update({
   id: '/profile_/dna',
   path: '/profile/dna',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WUsernameRoute = WUsernameRouteImport.update({
+  id: '/w/$username',
+  path: '/w/$username',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WhisperIndexRoute = WhisperIndexRouteImport.update({
@@ -242,6 +254,7 @@ export interface FileRoutesByFullPath {
   '/demo': typeof DemoRoute
   '/giftsense': typeof GiftsenseRoute
   '/help': typeof HelpRoute
+  '/inbox': typeof InboxRoute
   '/leaderboard': typeof LeaderboardRoute
   '/occasions': typeof OccasionsRoute
   '/privacy': typeof PrivacyRoute
@@ -256,6 +269,7 @@ export interface FileRoutesByFullPath {
   '/occasions/$occasionId': typeof OccasionsOccasionIdRoute
   '/payment/$reference': typeof PaymentReferenceRoute
   '/profile/dna': typeof ProfileDnaRoute
+  '/w/$username': typeof WUsernameRoute
   '/whisper/$type': typeof WhisperTypeRoute
   '/whisper/': typeof WhisperIndexRoute
   '/admin/audit': typeof AuthenticatedAdminAuditRoute
@@ -279,6 +293,7 @@ export interface FileRoutesByTo {
   '/demo': typeof DemoRoute
   '/giftsense': typeof GiftsenseRoute
   '/help': typeof HelpRoute
+  '/inbox': typeof InboxRoute
   '/leaderboard': typeof LeaderboardRoute
   '/occasions': typeof OccasionsRoute
   '/privacy': typeof PrivacyRoute
@@ -292,6 +307,7 @@ export interface FileRoutesByTo {
   '/occasions/$occasionId': typeof OccasionsOccasionIdRoute
   '/payment/$reference': typeof PaymentReferenceRoute
   '/profile/dna': typeof ProfileDnaRoute
+  '/w/$username': typeof WUsernameRoute
   '/whisper/$type': typeof WhisperTypeRoute
   '/whisper': typeof WhisperIndexRoute
   '/admin/audit': typeof AuthenticatedAdminAuditRoute
@@ -317,6 +333,7 @@ export interface FileRoutesById {
   '/demo': typeof DemoRoute
   '/giftsense': typeof GiftsenseRoute
   '/help': typeof HelpRoute
+  '/inbox': typeof InboxRoute
   '/leaderboard': typeof LeaderboardRoute
   '/occasions': typeof OccasionsRoute
   '/privacy': typeof PrivacyRoute
@@ -331,6 +348,7 @@ export interface FileRoutesById {
   '/occasions_/$occasionId': typeof OccasionsOccasionIdRoute
   '/payment/$reference': typeof PaymentReferenceRoute
   '/profile_/dna': typeof ProfileDnaRoute
+  '/w/$username': typeof WUsernameRoute
   '/whisper/$type': typeof WhisperTypeRoute
   '/whisper/': typeof WhisperIndexRoute
   '/_authenticated/admin/audit': typeof AuthenticatedAdminAuditRoute
@@ -356,6 +374,7 @@ export interface FileRouteTypes {
     | '/demo'
     | '/giftsense'
     | '/help'
+    | '/inbox'
     | '/leaderboard'
     | '/occasions'
     | '/privacy'
@@ -370,6 +389,7 @@ export interface FileRouteTypes {
     | '/occasions/$occasionId'
     | '/payment/$reference'
     | '/profile/dna'
+    | '/w/$username'
     | '/whisper/$type'
     | '/whisper/'
     | '/admin/audit'
@@ -393,6 +413,7 @@ export interface FileRouteTypes {
     | '/demo'
     | '/giftsense'
     | '/help'
+    | '/inbox'
     | '/leaderboard'
     | '/occasions'
     | '/privacy'
@@ -406,6 +427,7 @@ export interface FileRouteTypes {
     | '/occasions/$occasionId'
     | '/payment/$reference'
     | '/profile/dna'
+    | '/w/$username'
     | '/whisper/$type'
     | '/whisper'
     | '/admin/audit'
@@ -430,6 +452,7 @@ export interface FileRouteTypes {
     | '/demo'
     | '/giftsense'
     | '/help'
+    | '/inbox'
     | '/leaderboard'
     | '/occasions'
     | '/privacy'
@@ -444,6 +467,7 @@ export interface FileRouteTypes {
     | '/occasions_/$occasionId'
     | '/payment/$reference'
     | '/profile_/dna'
+    | '/w/$username'
     | '/whisper/$type'
     | '/whisper/'
     | '/_authenticated/admin/audit'
@@ -469,6 +493,7 @@ export interface RootRouteChildren {
   DemoRoute: typeof DemoRoute
   GiftsenseRoute: typeof GiftsenseRoute
   HelpRoute: typeof HelpRoute
+  InboxRoute: typeof InboxRoute
   LeaderboardRoute: typeof LeaderboardRoute
   OccasionsRoute: typeof OccasionsRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -482,6 +507,7 @@ export interface RootRouteChildren {
   OccasionsOccasionIdRoute: typeof OccasionsOccasionIdRoute
   PaymentReferenceRoute: typeof PaymentReferenceRoute
   ProfileDnaRoute: typeof ProfileDnaRoute
+  WUsernameRoute: typeof WUsernameRoute
   WhisperTypeRoute: typeof WhisperTypeRoute
   WhisperIndexRoute: typeof WhisperIndexRoute
   ApiPublicPaymentsWebhookProviderRoute: typeof ApiPublicPaymentsWebhookProviderRoute
@@ -543,6 +569,13 @@ declare module '@tanstack/react-router' {
       path: '/help'
       fullPath: '/help'
       preLoaderRoute: typeof HelpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/inbox': {
+      id: '/inbox'
+      path: '/inbox'
+      fullPath: '/inbox'
+      preLoaderRoute: typeof InboxRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/leaderboard': {
@@ -641,6 +674,13 @@ declare module '@tanstack/react-router' {
       path: '/profile/dna'
       fullPath: '/profile/dna'
       preLoaderRoute: typeof ProfileDnaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/w/$username': {
+      id: '/w/$username'
+      path: '/w/$username'
+      fullPath: '/w/$username'
+      preLoaderRoute: typeof WUsernameRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/whisper/': {
@@ -798,6 +838,7 @@ const rootRouteChildren: RootRouteChildren = {
   DemoRoute: DemoRoute,
   GiftsenseRoute: GiftsenseRoute,
   HelpRoute: HelpRoute,
+  InboxRoute: InboxRoute,
   LeaderboardRoute: LeaderboardRoute,
   OccasionsRoute: OccasionsRoute,
   PrivacyRoute: PrivacyRoute,
@@ -811,6 +852,7 @@ const rootRouteChildren: RootRouteChildren = {
   OccasionsOccasionIdRoute: OccasionsOccasionIdRoute,
   PaymentReferenceRoute: PaymentReferenceRoute,
   ProfileDnaRoute: ProfileDnaRoute,
+  WUsernameRoute: WUsernameRoute,
   WhisperTypeRoute: WhisperTypeRoute,
   WhisperIndexRoute: WhisperIndexRoute,
   ApiPublicPaymentsWebhookProviderRoute: ApiPublicPaymentsWebhookProviderRoute,

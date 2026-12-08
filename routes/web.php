@@ -41,6 +41,12 @@ Route::post('/gift-hint', [GiftController::class, 'hint'])->name('gifts.hint')->
 Route::post('/gift/redeem', [RedemptionController::class, 'redeem'])->name('reveal.redeem')->middleware('account:receive');
 Route::post('/gift/verify-bank', [RedemptionController::class, 'verifyBank'])->name('reveal.verify_bank')->middleware('account:receive');
 
+Route::post('/gift/{token}/reveal-sender', [\App\Http\Controllers\WhisperLinkController::class, 'buyReveal'])->middleware(['account:receive', 'throttle:10,1']);
+
+// Personal whisper links, like NGL: giftnify.app/w/name
+Route::get('/w/{username}', [\App\Http\Controllers\WhisperLinkController::class, 'show'])->where('username', '[A-Za-z0-9_]{3,30}')->name('whisper.link');
+Route::post('/w/{username}', [\App\Http\Controllers\WhisperLinkController::class, 'send'])->where('username', '[A-Za-z0-9_]{3,30}')->middleware(['account:send', 'throttle:20,1']);
+
 // Creator gift links: giftnify.app/@name
 Route::get('/@{username}', [\App\Http\Controllers\CreatorController::class, 'show'])
     ->where('username', '[A-Za-z0-9_]{3,30}')->name('creator.show');
@@ -106,6 +112,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/welcome/profile', [\App\Http\Controllers\WelcomeController::class, 'saveProfile'])->middleware('throttle:20,1');
     Route::post('/welcome/done', [\App\Http\Controllers\WelcomeController::class, 'done']);
     Route::post('/whispers', [\App\Http\Controllers\WhisperController::class, 'store'])->middleware('throttle:20,1')->name('whispers.store');
+    Route::get('/inbox', [\App\Http\Controllers\WhisperLinkController::class, 'inbox'])->name('whisper.inbox');
+    Route::post('/inbox/link', [\App\Http\Controllers\WhisperLinkController::class, 'settings'])->middleware('throttle:30,1');
     Route::post('/leaderboard/birthday', [\App\Http\Controllers\LeaderboardController::class, 'birthday'])->middleware('throttle:20,1')->name('leaderboard.birthday');
     Route::post('/creator/gifts/{token}/wall', [\App\Http\Controllers\CreatorController::class, 'wall'])->name('creator.wall');
 

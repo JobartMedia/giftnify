@@ -92,6 +92,7 @@ class PaymentController extends Controller
 
         return response()->json([
             'status' => $result['status'],
+            'purpose' => $payment->purpose ?: 'gift',
             'token' => $payment->gift_token,
             'share_link' => route('reveal.show', ['token' => $payment->gift_token]),
         ]);
@@ -214,6 +215,14 @@ class PaymentController extends Controller
         $result = PaymentService::finalizePayment($reference);
         $this->afterPaid($result);
 
+        // Paid to reveal a whisper's sender: back to the whisper.
+        if ($payment->purpose === 'reveal') {
+            $q = $result['status'] === 'paid' ? '?revealed=1' : '';
+            if ($app = Cache::get("payment-return:{$reference}")) return redirect()->away("{$app}/gift/{$payment->gift_token}{$q}");
+            return redirect("/gift/{$payment->gift_token}{$q}")->with($result['status'] === 'paid' ? 'success' : 'error',
+                $result['status'] === 'paid' ? 'Payment confirmed. Their name is unlocked.' : ($result['status'] === 'pending' ? "Your payment hasn't been confirmed yet. Refresh in a minute." : 'The payment did not go through. Nothing was charged.'));
+        }
+
         // Started in the app? Hand the sender back to the app's payment page.
         if ($app = Cache::get("payment-return:{$reference}")) {
             return redirect()->away("{$app}/payment/{$reference}");
@@ -269,6 +278,7 @@ class PaymentController extends Controller
     /** Sends the gift once, the first time a payment is confirmed. */
     private function afterPaid(array $result): void
     {
+        if (($result['purpose'] ?? 'gift') === 'reveal') { \App\Services\PaidReveal::afterPaid($result); return; }
         if (($result['status'] ?? null) === 'paid' && !empty($result['newly_paid']) && !empty($result['gift_token'])) {
             DeliverGift::dispatch($result['gift_token']);
         }

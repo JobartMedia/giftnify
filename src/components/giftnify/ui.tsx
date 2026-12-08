@@ -1,7 +1,7 @@
 import logoDark from "@/assets/brand/logo.webp";
 import logoLight from "@/assets/brand/logo-light.webp";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Home, Plus, Gift, Activity, User, ChevronLeft, Trophy, Bell, Wallet } from "lucide-react";
+import { Home, Plus, Gift, Activity, User, ChevronLeft, Trophy, Bell, Wallet, Inbox } from "lucide-react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
@@ -72,7 +72,7 @@ export function PageHeader({ title, back, right }: { title: string; back?: strin
 
 const NAV = [
   { to: "/", label: "Home", icon: Home },
-  { to: "/leaderboard", label: "Leaderboard", icon: Trophy },
+  { to: "/inbox", label: "Whisper", icon: Inbox },
   { to: "/create", label: "Create", icon: Plus },
   { to: "/wallet", label: "Wallet", icon: Wallet },
   { to: "/profile", label: "Profile", icon: User },
@@ -81,6 +81,8 @@ const NAV = [
 const TOP_NAV = [
   { to: "/", label: "Home" },
   { to: "/giftsense", label: "Gift Ideas" },
+  { to: "/whisper", label: "Whisper" },
+  { to: "/inbox", label: "Inbox" },
   { to: "/leaderboard", label: "Leaderboard" },
   { to: "/occasions", label: "Occasions" },
   { to: "/activity", label: "Activity" },
@@ -101,7 +103,15 @@ export function AppShell({ children, nav = true, wide = false }: { children: Rea
       {nav && (
         <header className="sticky top-0 z-40 border-b border-border/70 bg-background/80 backdrop-blur-xl">
           <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5 md:h-[72px] md:px-8">
-            <Link to="/" aria-label="Giftnify home" className="shrink-0 rounded-xl"><Logo /></Link>
+            <div className="flex min-w-0 items-center gap-1">
+              {path !== "/" && (
+                <button type="button" aria-label="Go back" onClick={() => { if (window.history.length > 1) window.history.back(); else window.location.assign("/"); }}
+                  className="-ml-2 grid size-10 shrink-0 place-items-center rounded-full transition hover:bg-muted active:scale-95 md:hidden">
+                  <ChevronLeft className="size-6" aria-hidden />
+                </button>
+              )}
+              <Link to="/" aria-label="Giftnify home" className="shrink-0 rounded-xl"><Logo /></Link>
+            </div>
             <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
               {TOP_NAV.map(({ to, label }) => {
                 const active = isActive(path, to);
@@ -114,6 +124,9 @@ export function AppShell({ children, nav = true, wide = false }: { children: Rea
               })}
             </nav>
             <div className="flex items-center gap-2">
+              <Link to="/leaderboard" aria-label="Birthday leaderboard" className="grid size-11 place-items-center rounded-full border border-border bg-card transition hover:border-foreground/25 md:hidden">
+                <Trophy className="size-[18px]" aria-hidden />
+              </Link>
               <Link to="/occasions" aria-label="Occasion reminders" className="grid size-11 place-items-center rounded-full border border-border bg-card transition hover:border-foreground/25 md:hidden">
                 <Bell className="size-[18px]" aria-hidden />
               </Link>

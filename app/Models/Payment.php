@@ -12,6 +12,7 @@ class Payment extends Model
 
     protected $fillable = [
         'reference',
+        'purpose',
         'gift_token',
         'user_id',
         'provider',

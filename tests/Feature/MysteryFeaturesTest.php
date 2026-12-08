@@ -49,7 +49,7 @@ class MysteryFeaturesTest extends TestCase
         $this->postJson("/gift/{$g->token}/status", ['status' => 'Opened'])->assertOk();
 
         $this->postJson("/gift/{$g->token}/guess", ['guess' => 'Tunde'])->assertOk()
-            ->assertJson(['result' => 'wrong', 'tries_left' => 2, 'hints' => ['We met in school.', 'I have dreads.']])
+            ->assertJson(['result' => 'wrong', 'tries_left' => 1, 'hints' => ['We met in school.', 'I have dreads.']])
             ->assertJsonMissing(['sender_name' => 'Adebayo Okon']);
         $this->postJson("/gift/{$g->token}/guess", ['guess' => "It's Bayo!"])->assertOk()
             ->assertJson(['result' => 'correct', 'sender_name' => 'Adebayo Okon']);
@@ -57,11 +57,11 @@ class MysteryFeaturesTest extends TestCase
         $this->postJson("/gift/{$g->token}/reveal")->assertOk()->assertJson(['guess_result' => 'correct', 'amount' => 25000]);
     }
 
-    public function test_three_wrong_guesses_end_the_game_and_revealing_early_counts_as_skipped(): void
+    public function test_two_wrong_guesses_end_the_game_and_revealing_early_counts_as_skipped(): void
     {
         $g = $this->gift(['reveal_mode' => 'guess', 'guess_hints' => ['One.', 'Two.', 'Three.']]);
         $this->postJson("/gift/{$g->token}/status", ['status' => 'Opened']);
-        foreach (['Ada', 'Chidi'] as $n) $this->postJson("/gift/{$g->token}/guess", ['guess' => $n])->assertJson(['result' => 'wrong']);
+        foreach (['Ada'] as $n) $this->postJson("/gift/{$g->token}/guess", ['guess' => $n])->assertJson(['result' => 'wrong']);
         $this->postJson("/gift/{$g->token}/guess", ['guess' => 'Emeka'])->assertJson(['result' => 'out', 'tries_left' => 0]);
         $this->postJson("/gift/{$g->token}/guess", ['guess' => 'Adebayo'])->assertJson(['result' => 'finished']);
 

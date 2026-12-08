@@ -30,6 +30,7 @@ class SiteContent
         'voice_messages' => 'Voice messages',
         'background_music' => 'Background music on video and voice messages',
         'promo_codes' => 'Promo codes at checkout',
+        'paid_reveal' => 'Whisper receivers can pay to reveal who sent it after 2 wrong guesses',
     ];
 
     /** Built-in tracks: original Giftnify music, generated for the app (no licences needed). */

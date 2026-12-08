@@ -19,6 +19,8 @@ class WhisperTypes
         'prayer' => ['label' => 'Prayer', 'emoji' => '🙏🏾', 'answers' => ['love', 'stop']],
         'kudos' => ['label' => 'Kudos', 'emoji' => '🏆', 'answers' => ['love', 'stop']],
         'encourage' => ['label' => 'You Got This', 'emoji' => '💪🏾', 'answers' => ['love', 'stop']],
+        // Sent through someone's personal whisper link (/w/{username}), like NGL.
+        'confess' => ['label' => 'Anonymous', 'emoji' => '🤫', 'answers' => ['love', 'stop']],
     ];
 
     public static function exists(?string $type): bool

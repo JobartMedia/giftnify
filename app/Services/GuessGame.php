@@ -6,7 +6,7 @@ use App\Models\Gift;
 use Illuminate\Support\Str;
 
 /**
- * "Guess who sent it": the recipient gets 3 tries, a new hint after each wrong
+ * "Guess who sent it": the recipient gets 2 tries, a new hint after each wrong
  * guess, and can skip at any time. The answer never leaves the server until the
  * reveal, so hints are handed out one at a time.
  */
@@ -86,6 +86,26 @@ class GuessGame
             $out[] = $h;
         }
         return [array_slice($out, 0, Gift::GUESS_TRIES), null];
+    }
+
+    /** Hints we write when the sender gave fewer than two: first letter, then length of the first name. */
+    public static function autoHints(string $senderName, array $have): array
+    {
+        $first = trim(explode(' ', trim($senderName))[0] ?? '');
+        $letters = preg_replace('/[^\p{L}]/u', '', $first) ?? '';
+        $auto = [];
+        if ($letters !== '') {
+            $auto[] = 'Their name starts with "' . mb_strtoupper(mb_substr($letters, 0, 1)) . '".';
+            $auto[] = 'Their first name has ' . mb_strlen($letters) . ' letters.';
+        } else {
+            $auto[] = "You've talked to them before.";
+            $auto[] = "They're closer to you than you think.";
+        }
+        foreach ($auto as $a) {
+            if (count($have) >= Gift::GUESS_TRIES) break;
+            $have[] = $a;
+        }
+        return array_values($have);
     }
 
     public static function normalize(string $s): string

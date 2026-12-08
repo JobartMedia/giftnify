@@ -1,10 +1,11 @@
-import React, { ReactNode, useEffect } from 'react';
+import React, { ReactNode, useEffect, useState } from 'react';
 import { Glyph } from '../Components/icons/Glyph';
 import { applyWhisperContent } from '../Components/whisper/whispers';
 import { toast } from 'sonner';
 import { InstallPrompt } from '../Components/InstallPrompt';
-import { Link, usePage } from '@inertiajs/react';
-import { Gift, Trophy, CalendarHeart, Plus, Activity, Home, Shield, LogOut, Wallet } from 'lucide-react';
+import { Link, router, usePage } from '@inertiajs/react';
+import { Gift, Trophy, CalendarHeart, Plus, Activity, Home, Shield, LogOut, Wallet, ChevronLeft, LayoutGrid, X, HelpCircle, PlayCircle, Link2, Inbox, LogIn } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 
 interface Props {
   children: ReactNode;
@@ -55,14 +56,31 @@ export const AppLayout: React.FC<Props> = ({ children }) => {
     if (flash.info) toast(flash.info);
   }, [flash.error, flash.success, flash.info]);
 
-  const mobileNav = [
+  const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => { setMenuOpen(false); }, [path]);
+  const goBack = () => {
+    if (typeof window !== 'undefined' && window.history.length > 1) window.history.back();
+    else router.visit('/');
+  };
+
+  // Mobile + installed app: the main places are one tap away; everything else sits under "More".
+  const mobileNav: { href: string; label: string; icon?: any; glyph?: 'whisper' | 'sparkle'; primary?: boolean; match?: string }[] = [
     { href: '/', label: 'Home', icon: Home },
-    { href: '/leaderboard', label: 'Leaderboard', icon: Trophy },
+    { href: user ? '/inbox' : '/whisper', label: 'Whisper', glyph: 'whisper', match: user ? '/inbox' : '/whisper' },
     { href: '/create', label: 'Create', icon: Plus, primary: true },
-    { href: user ? '/activity' : '/login', label: 'Activity', icon: Activity, match: '/activity' },
-    user
-      ? { href: '/wallet', label: 'Wallet', icon: Wallet }
-      : { href: '/occasions', label: 'Occasions', icon: CalendarHeart },
+    { href: '/giftsense', label: 'GiftGenie', glyph: 'sparkle' },
+  ];
+  const moreLinks = [
+    { href: user ? '/inbox' : '/login?redirect=%2Finbox', label: 'My whisper link', icon: Inbox },
+    { href: '/whisper', label: 'Send a whisper', glyph: 'whisper' as const },
+    { href: '/leaderboard', label: 'Leaderboard', icon: Trophy },
+    { href: '/occasions', label: 'Occasions', icon: CalendarHeart },
+    { href: '/creator', label: 'Gift link', icon: Link2 },
+    { href: user ? '/activity' : '/login', label: 'Activity', icon: Activity },
+    { href: '/wallet', label: 'Wallet', icon: Wallet },
+    { href: '/demo', label: 'Sample unboxing', icon: PlayCircle },
+    { href: '/help', label: 'Help', icon: HelpCircle },
+    ...(user?.is_staff ? [{ href: '/admin', label: 'Staff console', icon: Shield }] : []),
   ];
 
   // Signed-in: the wallet chip sits in the header, Help and the sample move to the footer.
@@ -86,9 +104,17 @@ export const AppLayout: React.FC<Props> = ({ children }) => {
       {/* Header */}
       <header className="sticky top-0 z-50 border-b border-line/70 bg-white/85 backdrop-blur-xl supports-[backdrop-filter]:bg-white/75">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 md:h-[72px] lg:px-8">
-          <Link href="/" aria-label="Giftnify home" className="shrink-0 rounded-xl">
-            <Wordmark />
-          </Link>
+          <div className="flex min-w-0 items-center gap-1">
+            {path !== '/' && (
+              <button type="button" onClick={goBack} aria-label="Go back"
+                className="-ml-2 grid size-10 shrink-0 place-items-center rounded-full text-ink transition hover:bg-petal active:scale-95 md:hidden">
+                <ChevronLeft className="size-6" aria-hidden />
+              </button>
+            )}
+            <Link href="/" aria-label="Giftnify home" className="shrink-0 rounded-xl">
+              <Wordmark />
+            </Link>
+          </div>
 
           <nav aria-label="Main" className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 lg:flex xl:gap-1">
             {navItems.map((item, idx) => {
@@ -251,8 +277,8 @@ export const AppLayout: React.FC<Props> = ({ children }) => {
         className="fixed inset-x-0 bottom-0 z-40 border-t border-line/80 bg-white/90 backdrop-blur-xl md:hidden"
       >
         <div className="mx-auto grid max-w-md grid-cols-5 items-end px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-1.5">
-          {mobileNav.map(({ href, label, icon: Icon, primary, match }) => {
-            const active = isActive(path, match || href);
+          {mobileNav.map(({ href, label, icon: Icon, glyph, primary, match }) => {
+            const active = !menuOpen && isActive(path, match || href);
             if (primary) {
               return (
                 <Link key={label} href={href} className="flex flex-col items-center gap-1 text-[11px] font-bold text-magenta">
@@ -268,17 +294,78 @@ export const AppLayout: React.FC<Props> = ({ children }) => {
                 key={label}
                 href={href}
                 aria-current={active ? 'page' : undefined}
-                className={`flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-1 text-[11px] font-bold transition-colors ${
+                className={`relative flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-1 text-[11px] font-bold transition-colors ${
                   active ? 'text-magenta' : 'text-ink-soft'
                 }`}
               >
-                <Icon className="size-[22px]" strokeWidth={active ? 2.5 : 2} aria-hidden />
+                {glyph ? (
+                  <span className={`transition ${active ? '' : 'opacity-70 grayscale-[35%]'}`}><Glyph name={glyph} size={24} /></span>
+                ) : (
+                  <Icon className="size-[22px]" strokeWidth={active ? 2.5 : 2} aria-hidden />
+                )}
                 <span className="truncate">{label}</span>
+                {active && <span aria-hidden className="absolute top-0 h-[3px] w-6 rounded-full bg-magenta" />}
               </Link>
             );
           })}
+          <button
+            type="button"
+            onClick={() => setMenuOpen((v) => !v)}
+            aria-expanded={menuOpen}
+            aria-controls="gn-more"
+            className={`flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-1 text-[11px] font-bold transition-colors ${menuOpen ? 'text-magenta' : 'text-ink-soft'}`}
+          >
+            {menuOpen ? <X className="size-[22px]" strokeWidth={2.5} aria-hidden /> : <LayoutGrid className="size-[22px]" aria-hidden />}
+            <span>More</span>
+          </button>
         </div>
       </nav>
+
+      {/* "More": every other page, as big tap targets */}
+      <AnimatePresence>
+        {menuOpen && (
+          <>
+            <motion.button type="button" aria-label="Close menu" onClick={() => setMenuOpen(false)}
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              className="fixed inset-0 z-30 bg-[#2A0B1F]/40 backdrop-blur-[2px] md:hidden" />
+            <motion.div id="gn-more" role="dialog" aria-label="All pages"
+              initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+              className="fixed inset-x-3 bottom-[calc(max(env(safe-area-inset-bottom),8px)+68px)] z-[35] max-h-[70dvh] overflow-y-auto rounded-[1.75rem] border border-line bg-white p-4 shadow-[0_24px_60px_rgba(42,11,31,0.25)] md:hidden">
+              {user && (
+                <div className="mb-3 flex items-center gap-3 rounded-2xl bg-petal p-3">
+                  <span className="grid size-10 place-items-center rounded-full bg-white font-display font-extrabold text-magenta-deep">{String(user.name || '?').charAt(0).toUpperCase()}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-extrabold text-ink">{user.name}</span>
+                    <span className="block text-xs font-bold text-magenta-deep">{balanceLabel ? `Wallet ${balanceLabel}` : 'Signed in'}</span>
+                  </span>
+                </div>
+              )}
+              <div className="grid grid-cols-3 gap-2">
+                {moreLinks.map((l) => {
+                  const active = isActive(path, l.href.split('?')[0]);
+                  return (
+                    <Link key={l.label} href={l.href}
+                      className={`flex min-h-[86px] flex-col items-center justify-center gap-1.5 rounded-2xl px-2 text-center text-xs font-bold transition active:scale-95 ${active ? 'bg-ink text-white' : 'bg-[#FFF5FA] text-ink hover:bg-petal'}`}>
+                      {'glyph' in l && l.glyph ? <Glyph name={l.glyph} size={26} /> : l.icon ? <l.icon className={`size-6 ${active ? 'text-white' : 'text-magenta'}`} aria-hidden /> : null}
+                      <span className="leading-tight">{l.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+              {user ? (
+                <Link href="/logout" method="post" as="button" className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-line text-sm font-bold text-ink-soft">
+                  <LogOut className="size-4" aria-hidden /> Sign out
+                </Link>
+              ) : (
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <Link href="/login" className="flex h-12 items-center justify-center gap-2 rounded-2xl border border-line text-sm font-extrabold text-ink"><LogIn className="size-4" aria-hidden /> Sign in</Link>
+                  <Link href="/register" className="flex h-12 items-center justify-center rounded-2xl bg-gradient-primary text-sm font-extrabold text-white">Create account</Link>
+                </div>
+              )}
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

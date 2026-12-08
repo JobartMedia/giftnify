@@ -22,6 +22,8 @@ class User extends Authenticatable
         'phone',
         'status',
         'username',
+        'whisper_prompt',
+        'whisper_link_on',
         'birth_month',
         'birth_day',
         'birthday_set_at',

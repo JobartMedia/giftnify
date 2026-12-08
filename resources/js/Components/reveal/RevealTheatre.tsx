@@ -16,7 +16,7 @@ import { unlockRevealSound, playRevealSound, playCountdownTick, setRevealMuted, 
  * Sequence (the order is the product):
  *   locked  → scheduled gift: countdown to its opening time ("Birthday Bomb")
  *   sealed  → hint + "Play the message"            (tap unlocks sound)
- *   guess   → (guess mode) 3 tries to guess the sender, a new hint per try, skippable
+ *   guess   → (guess mode) 2 tries to guess the sender, a new hint per try, skippable
  *   guessed → "It was… Adebayo!" or "So close", then the message
  *   message → video / voice / letter
  *   hold    → REVEAL_PAUSE_MS of total stillness   (never zero)
@@ -67,6 +67,10 @@ export interface RevealGift {
   whisper?: { type: string; label: string; emoji?: string } | null;
   /** No money or item attached. */
   free?: boolean;
+  /** Whisper link question it answers ("send me anonymous confessions"). */
+  linkPrompt?: string | null;
+  /** Price to unlock the sender's name after the guesses run out, e.g. "₦100". */
+  revealPrice?: string | null;
 }
 
 export interface GuessResult {
@@ -97,6 +101,16 @@ export interface RevealData {
   revealOnForgive?: boolean;
   whisperType?: string | null;
   free?: boolean;
+  /** Still anonymous: the price to unlock their name, e.g. "₦100". */
+  paidReveal?: string | null;
+}
+
+export interface BuyRevealResult {
+  status: 'paid' | 'redirect' | 'already' | 'error';
+  redirectUrl?: string;
+  senderName?: string;
+  senderFirst?: string;
+  message?: string;
 }
 
 export type Forgiveness = 'forgiven' | 'time' | 'stop' | 'mutual' | 'friends' | 'love';
@@ -124,6 +138,8 @@ export interface RevealApi {
   guess?(text: string): Promise<GuessResult>;
   /** Sorry Whisper: forgiven | time | stop. */
   forgive?(answer: Forgiveness): Promise<ForgiveResult>;
+  /** Pay to see who sent an anonymous whisper. */
+  buyReveal?(): Promise<BuyRevealResult>;
 }
 
 interface Props {
@@ -140,7 +156,11 @@ interface Props {
   signInHref?: string;
   /** Set when the receiver must create an account before opening (links return to this gift). */
   accountGate?: { signUpHref: string; signInHref: string } | null;
+  /** Back from paying to reveal the sender: jump straight to the name. */
+  autoOpen?: boolean;
 }
+
+const TRIES = 2;
 
 type Stage = 'locked' | 'sealed' | 'guess' | 'guessed' | 'message' | 'hold' | 'countdown' | 'reveal' | 'redeem' | 'done';
 type GuessOutcome = { kind: 'correct'; name: string; tries: number } | { kind: 'out' } | { kind: 'skipped' };
@@ -169,7 +189,7 @@ export function formatValue(amount: number, currency: string) {
   }
 }
 
-export function RevealTheatre({ gift, api, icon, logo, createHref = '/create', walletHref = '/wallet', signInHref, banks, accountGate }: Props) {
+export function RevealTheatre({ gift, api, icon, logo, createHref = '/create', walletHref = '/wallet', signInHref, banks, accountGate, autoOpen }: Props) {
   const [stage, setStage] = useState<Stage>(gift.locked ? 'locked' : 'sealed');
   const [outcome, setOutcome] = useState<GuessOutcome | null>(null);
   const isWhisper = !!gift.whisper;
@@ -242,6 +262,12 @@ export function RevealTheatre({ gift, api, icon, logo, createHref = '/create', w
     }
   }, [prefetch]);
 
+  // Back from paying to see who sent it: open straight to the name.
+  useEffect(() => {
+    if (autoOpen && gift.revealed && !accountGate) void skipToGift();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Returning visitor who already saw the reveal: skip straight to it.
   const skipToGift = async () => {
     stopGiftLanded();
@@ -303,7 +329,8 @@ export function RevealTheatre({ gift, api, icon, logo, createHref = '/create', w
               gift={gift}
               icon={icon}
               holding={stage === 'hold'}
-              onNearEnd={() => { void prefetch().catch(() => {}); }}
+              // Whispers guess after reading: loading the reveal early would end the game as "skipped".
+              onNearEnd={() => { if (!(isWhisper && canGuess && !outcome)) void prefetch().catch(() => {}); }}
               onEnd={onMessageEnd}
               failure={failure}
             />
@@ -377,8 +404,14 @@ function Sealed({ gift, icon, game, onStart, onSkipGame, onSkip, failure, gate }
           : gift.recipientName && gift.recipientName !== 'You' ? `${gift.recipientName}, you got a gift.` : 'You got a gift.'}
       </h1>
       {gift.whisper ? (
-        <p className="mx-auto mt-3 max-w-xs text-white/70">An anonymous whisper{gift.free ? '' : ', with a gift'}. Read it, then try to guess who sent it. You get 3 tries.</p>
+        <p className="mx-auto mt-3 max-w-xs text-white/70">An anonymous whisper{gift.free ? '' : ', with a gift'}. Read it, then try to guess who sent it. You get {TRIES} tries.</p>
       ) : gift.sorry && <p className="mx-auto mt-3 max-w-xs text-white/70">They sent an apology, with a gift. Read it, then decide. No pressure.</p>}
+
+      {gift.linkPrompt && (
+        <p className="mx-auto mt-4 w-fit max-w-xs rounded-2xl bg-white/10 px-4 py-2 text-sm font-bold text-white/85 ring-1 ring-inset ring-white/15">
+          Answering: "{gift.linkPrompt}"
+        </p>
+      )}
 
       {gift.teaser && <TeaserChip text={gift.teaser} />}
 
@@ -386,7 +419,7 @@ function Sealed({ gift, icon, game, onStart, onSkipGame, onSkip, failure, gate }
         <div className="mx-auto mt-6 max-w-sm rounded-[1.5rem] bg-white/[0.07] px-5 py-4 text-left ring-1 ring-inset ring-white/10">
           <p className="flex items-center gap-2 text-xs font-bold text-[#FFD27A]"><HelpCircle className="size-4" aria-hidden /> Guess who sent it</p>
           <p className="mt-1.5 font-display text-[1.15rem] font-semibold leading-snug text-white/95">
-            You have 3 tries. Every wrong guess unlocks a new hint.
+            You have {TRIES} tries. A wrong guess unlocks a new hint.
           </p>
         </div>
       ) : (
@@ -504,17 +537,49 @@ function Locked({ gift, icon }: { gift: RevealGift; icon: Props['icon'] }) {
   );
 }
 
+/* ---------- Pay to see who sent it ---------- */
+
+function UnlockName({ price, api, onRevealed }: { price: string; api: RevealApi; onRevealed: (name: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const buy = async () => {
+    setBusy(true); setErr(null);
+    try {
+      const r = await api.buyReveal!();
+      if ((r.status === 'paid' || r.status === 'already') && r.senderName) { onRevealed(r.senderName); return; }
+      if (r.status === 'redirect' && r.redirectUrl) { window.location.href = r.redirectUrl; return; }
+      setErr(r.message || "That didn't go through. Nothing was charged. Try again.");
+    } catch {
+      setErr("That didn't go through. Nothing was charged. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }}
+      className="mx-auto mt-6 max-w-sm rounded-[1.5rem] bg-white/[0.08] p-5 text-center ring-1 ring-inset ring-[#FFD27A]/40 backdrop-blur-sm">
+      <p className="flex items-center justify-center gap-2 font-display text-lg font-extrabold"><Lock className="size-4 text-[#FFD27A]" aria-hidden /> Dying to know who it is?</p>
+      <p className="mt-1 text-sm text-white/70">Unlock their name now. They'll be told you found out.</p>
+      <button type="button" onClick={buy} disabled={busy}
+        className="mt-4 inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[#FFD27A] text-base font-extrabold text-plum transition active:scale-[0.98] disabled:opacity-60">
+        {busy ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <>Reveal who sent it · {price}</>}
+      </button>
+      {err && <p role="alert" className="mt-3 text-sm font-semibold text-[#FF9DB0]">{err}</p>}
+    </motion.div>
+  );
+}
+
 /* ---------- Guess who sent it ---------- */
 
 function GuessGame({ gift, api, onDone }: { gift: RevealGift; api: RevealApi; onDone: (o: GuessOutcome) => void }) {
   const [hints, setHints] = useState<string[]>(gift.guess?.hints?.length ? gift.guess.hints : []);
-  const [triesLeft, setTriesLeft] = useState(gift.guess?.triesLeft ?? 3);
+  const [triesLeft, setTriesLeft] = useState(gift.guess?.triesLeft ?? TRIES);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [wrong, setWrong] = useState<string | null>(null);
   const [shake, setShake] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
-  const attempt = 3 - triesLeft + 1;
+  const attempt = Math.max(1, TRIES - triesLeft + 1);
   const last = triesLeft === 1;
 
   const submit = async (e: React.FormEvent) => {
@@ -623,7 +688,7 @@ function Guessed({ gift, outcome, onContinue }: { gift: RevealGift; outcome: Gue
     <div className="text-center">
       {gift.whisper && <motion.span className="mx-auto mb-3 block w-fit" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1, y: [0, -6, 0] }} transition={{ y: { duration: 3, repeat: Infinity, ease: 'easeInOut' } }}><Glyph name="whisper" size={72} /></motion.span>}
       <h1 className="font-display text-[2.6rem] font-extrabold leading-tight">{gift.whisper ? 'Still a mystery' : 'So close!'}</h1>
-      <p className="mx-auto mt-3 max-w-xs text-white/75">{gift.whisper ? "No more tries. They stay anonymous, unless they choose to show themselves when you answer." : `No more tries. Their ${v.noun} might give it away. The name appears when it ends.`}</p>
+      <p className="mx-auto mt-3 max-w-xs text-white/75">{gift.whisper ? (gift.revealPrice ? `No more tries. Unlock their name for ${gift.revealPrice} on the next screen, or let it stay a mystery.` : "No more tries. They stay anonymous, unless they choose to show themselves when you answer.") : `No more tries. Their ${v.noun} might give it away. The name appears when it ends.`}</p>
       <button type="button" onClick={onContinue} className="mt-8 inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-gradient-primary text-base font-extrabold text-white shadow-glow">
         {gift.whisper ? 'Continue' : <>{gift.messageType !== 'text' && <Play className="size-5 fill-current" aria-hidden />} {v.cta}</>}
       </button>
@@ -918,6 +983,9 @@ function RevealStage({ gift, data, api, hasFrame, walletHref, guessed, guessedNa
             {hidden ? 'Someone special' : shownName}
           </h1>
           {hidden && <p className="mt-2 text-sm font-semibold text-white/70">{data.revealOnForgive ? 'Their name shows if you forgive them.' : 'They chose to stay anonymous.'}</p>}
+          {hidden && data.paidReveal && api.buyReveal && (
+            <UnlockName price={data.paidReveal} api={api} onRevealed={(name) => { setUnmasked(name); playRevealSound(); }} />
+          )}
           {guessed && !data.anonymous && (
             <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#FFD27A]/15 px-3 py-1 text-sm font-bold text-[#FFD27A]">
               <Target className="size-4" aria-hidden /> You guessed it

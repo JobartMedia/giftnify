@@ -21,7 +21,7 @@ const BUBBLES = [
  *   resources/js/Components/whisper/WhisperHub.tsx
  *   src/components/giftnify/whisper/WhisperHub.tsx
  */
-export function WhisperHub({ hrefFor, demoHref }: { hrefFor: (t: WhisperType) => string; demoHref: string }) {
+export function WhisperHub({ hrefFor, demoHref, linkHref }: { hrefFor: (t: WhisperType) => string; demoHref: string; linkHref?: string }) {
   const reduce = useReducedMotion();
   const rise = (d: number) => (reduce ? {} : { initial: { opacity: 0, y: 20 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.6, delay: d, ease: [0.22, 1, 0.36, 1] as const } });
   return (
@@ -34,13 +34,28 @@ export function WhisperHub({ hrefFor, demoHref }: { hrefFor: (t: WhisperType) =>
         <div className="relative px-5 pb-8 pt-60 sm:px-10 sm:pt-72 md:max-w-xl md:py-20">
           <motion.p {...rise(0)} className="inline-flex items-center gap-1.5 rounded-full bg-white/15 py-1 pl-1 pr-3 text-xs font-extrabold uppercase tracking-wide backdrop-blur"><span className="grid size-6 place-items-center rounded-full bg-white"><Glyph name="whisper" size={16} /></span> Whisper</motion.p>
           <motion.h1 {...rise(0.08)} className="mt-3 font-display text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl">Say it anonymously. <span className="bg-gradient-to-r from-[#FFC2DE] to-[#FFD27A] bg-clip-text text-transparent">Let them guess.</span></motion.h1>
-          <motion.p {...rise(0.16)} className="mt-3 text-white/80">Send a secret message: a crush, a sorry, a birthday wish. They read it, then get hints and 3 guesses to find out it's you. Adding a gift is optional.</motion.p>
+          <motion.p {...rise(0.16)} className="mt-3 text-white/80">Send a secret message: a crush, a sorry, a birthday wish. They read it, then get hints and 2 guesses to find out it's you. Adding a gift is optional.</motion.p>
           <motion.div {...rise(0.24)} className="mt-6 flex flex-col gap-2.5 sm:flex-row">
             <a href="#types" className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-gradient-primary px-6 font-extrabold text-white shadow-glow">Send a whisper <ArrowRight className="size-5" aria-hidden /></a>
             <a href={demoHref} className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-white/15 px-6 font-extrabold text-white ring-1 ring-inset ring-white/25 backdrop-blur">Try receiving one</a>
           </motion.div>
         </div>
       </section>
+
+      {/* Your own anonymous link (like NGL) */}
+      {linkHref && (
+        <Reveal as="section" className="mt-6">
+          <a href={linkHref} className="group relative flex items-center gap-4 overflow-hidden rounded-[1.75rem] bg-[linear-gradient(135deg,#FF5DAA_0%,#E5007D_55%,#7A1F5C_100%)] p-5 text-white shadow-glow transition hover:-translate-y-0.5 sm:p-6">
+            <span aria-hidden className="pointer-events-none absolute -right-10 -top-10 size-40 rounded-full bg-[radial-gradient(closest-side,rgba(255,210,122,0.45),transparent)]" />
+            <span className="relative grid size-16 shrink-0 place-items-center rounded-2xl bg-white shadow-lg"><Glyph name="whisper" size={40} /></span>
+            <span className="relative min-w-0 flex-1">
+              <span className="block font-display text-xl font-extrabold leading-tight sm:text-2xl">Get your own anonymous link</span>
+              <span className="mt-1 block text-sm text-white/85">Post it on your status. Friends send you secret messages, you guess who.</span>
+            </span>
+            <ArrowRight className="relative size-6 shrink-0 transition group-hover:translate-x-1" aria-hidden />
+          </a>
+        </Reveal>
+      )}
 
       {/* Types */}
       <section id="types" className="scroll-mt-24 pt-10" aria-labelledby="types-title">
@@ -69,8 +84,8 @@ export function WhisperHub({ hrefFor, demoHref }: { hrefFor: (t: WhisperType) =>
         <Reveal><h2 id="how-title" className="font-display text-2xl font-extrabold text-ink md:text-3xl">How it works</h2></Reveal>
         <Stagger as="ol" className="mt-5 grid gap-3 md:grid-cols-3">
           {[
-            { icon: PenLine, t: 'Write it', d: 'Pick a type, start from our words or write your own, and add up to 3 hints, like "lives close to your street".' },
-            { icon: HelpCircle, t: 'They guess', d: 'They read your whisper, then get 3 guesses. Every wrong guess unlocks your next hint.' },
+            { icon: PenLine, t: 'Write it', d: 'Pick a type, start from our words or write your own, and add up to 2 hints, like "lives close to your street".' },
+            { icon: HelpCircle, t: 'They guess', d: 'They read your whisper, then get 2 guesses. A wrong guess unlocks your second hint.' },
             { icon: Eye, t: 'You find out', d: 'See if they guessed you and how they answered. Choose to show your name only if they say yes.' },
           ].map((s, i) => (
             <StaggerItem key={s.t} className="flex gap-4 rounded-[1.5rem] border border-line bg-white p-5 shadow-soft">

@@ -54,11 +54,14 @@ class Gift extends Model
         'forgiveness_at',
         'reveal_on_forgive',
         'whisper_type',
+        'link_prompt',
+        'reveal_paid_at',
     ];
 
     protected $hidden = ['guess_answers'];
 
     protected $casts = [
+        'reveal_paid_at' => 'datetime',
         'amount' => 'decimal:2',
         'expires_at' => 'datetime',
         'redeemed_at' => 'datetime',
@@ -76,7 +79,7 @@ class Gift extends Model
         'reveal_on_forgive' => 'boolean',
     ];
 
-    public const GUESS_TRIES = 3;
+    public const GUESS_TRIES = 2;
 
     /** Still counting down to its scheduled opening time? */
     public function isSorry(): bool
@@ -107,6 +110,7 @@ class Gift extends Model
      */
     public function isAnonymous(): bool
     {
+        if ($this->reveal_paid_at) return false; // the receiver paid to see who it was
         $unmasked = $this->reveal_on_forgive
             && $this->forgiveness === \App\Support\WhisperTypes::positive($this->whisper_type ?: 'sorry');
         if ($this->reveal_mode === 'anonymous') return !$unmasked;

@@ -117,6 +117,7 @@ class RevealController extends Controller
                     'teaser' => $whisper ? null : "It's a 2-figure \$ gift.",
                     'sorry' => $sorry,
                     'whisper' => $whisper ? \App\Support\WhisperTypes::public($whisper) : null,
+                    'reveal_price' => $whisper ? $this->revealPrice($request) : null,
                     'free' => (float)$d['amount'] <= 0,
                     'locked' => false,
                     'unlock_at' => null,
@@ -178,6 +179,8 @@ class RevealController extends Controller
                 'guess' => $guess,
                 'sorry' => $gift->isSorry(),
                 'whisper' => $gift->whisper_type ? \App\Support\WhisperTypes::public($gift->whisper_type) : null,
+                'link_prompt' => $gift->link_prompt,
+                'reveal_price' => \App\Services\PaidReveal::eligible($gift) ? $this->revealPrice($request) : null,
                 'free' => $gift->isFree(),
                 'teaser' => $gift->valueTeaser(),
                 'locked' => false,
@@ -405,7 +408,17 @@ class RevealController extends Controller
             'free' => (float)$gift->amount <= 0 && empty($gift->item),
             'forgiveness' => $gift instanceof Gift ? $gift->forgiveness : null,
             'reveal_on_forgive' => $gift instanceof Gift && $gift->isAnonymous() && $gift->reveal_on_forgive,
+            'paid_reveal' => $gift instanceof Gift
+                ? (\App\Services\PaidReveal::eligible($gift) ? $this->revealPrice(request()) : null)
+                : (!empty($gift->whisper_type) ? $this->revealPrice(request()) : null),
         ];
+    }
+
+    private function revealPrice(Request $request): ?string
+    {
+        if (!\App\Services\PaidReveal::enabled()) return null;
+        $user = $request->user() ?? \Illuminate\Support\Facades\Auth::guard('sanctum')->user();
+        return \App\Services\PaidReveal::quote(\App\Services\PaidReveal::currencyFor($request, $user))['label'];
     }
 
     /**

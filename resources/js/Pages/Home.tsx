@@ -171,7 +171,7 @@ export default function Home({ sample_token }: { stats?: any; sample_token: stri
           <div className="relative px-5 pb-6 pt-48 sm:px-8 md:max-w-xl md:py-14">
             <p className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-extrabold uppercase tracking-wide backdrop-blur"><Glyph name="whisper" size={16} /> New · Whisper</p>
             <h2 id="whisper-title" className="mt-3 font-display text-3xl font-extrabold leading-tight md:text-4xl">Say it anonymously. Let them guess.</h2>
-            <p className="mt-2 text-sm text-white/80 md:text-base">A crush, a sorry, a birthday wish. They get your hints and 3 guesses. Free to send; a gift is optional.</p>
+            <p className="mt-2 text-sm text-white/80 md:text-base">A crush, a sorry, a birthday wish. They get your hints and 2 guesses. Free to send; a gift is optional.</p>
             <div className="no-scrollbar -mx-5 mt-5 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
               {WHISPERS.map((w) => (
                 <Link key={w.id} href={`/whisper/${w.id}`} className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/15 py-1.5 pl-1.5 pr-3.5 text-sm font-bold backdrop-blur transition hover:-translate-y-0.5 hover:bg-white/25 active:scale-95">

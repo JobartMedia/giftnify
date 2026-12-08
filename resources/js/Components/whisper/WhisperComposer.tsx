@@ -93,7 +93,7 @@ export function WhisperComposer({ type, channels, currencies, defaultCurrency = 
     const d = store.get(draftKey);
     if (d && !initialTo) {
       setTo(d.to ?? ''); setContact(d.contact ?? ''); setMessage(d.message ?? message); setEdited(true); setPicked('own');
-      setHints(Array.isArray(d.hints) ? d.hints.slice(0, 3) : []); setReveal(d.reveal ?? true); setAmount(Number(d.amount) || 0);
+      setHints(Array.isArray(d.hints) ? d.hints.slice(0, 2) : []); setReveal(d.reveal ?? true); setAmount(Number(d.amount) || 0);
       if (d.delivery && usable.includes(d.delivery)) setDelivery(d.delivery);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -116,10 +116,10 @@ export function WhisperComposer({ type, channels, currencies, defaultCurrency = 
     setTo(v);
     if (!edited && picked !== 'own') setMessage(fillName(def.templates[picked], v));
   };
-  const toggleHint = (h: string) => setHints((cur) => cur.includes(h) ? cur.filter((x) => x !== h) : cur.length >= 3 ? cur : [...cur, h]);
+  const toggleHint = (h: string) => setHints((cur) => cur.includes(h) ? cur.filter((x) => x !== h) : cur.length >= 2 ? cur : [...cur, h]);
   const addCustom = () => {
     const h = customHint.trim();
-    if (h.length < 3 || hints.length >= 3 || hints.includes(h)) return;
+    if (h.length < 3 || hints.length >= 2 || hints.includes(h)) return;
     setHints([...hints, h.slice(0, 120)]); setCustomHint('');
   };
 
@@ -178,7 +178,7 @@ export function WhisperComposer({ type, channels, currencies, defaultCurrency = 
                 setSharing(true);
                 try {
                   const blob = await drawShareCard({ title: `${first}, someone has a secret for you`, subtitle: `An anonymous ${def.label} Whisper`, giver: null,
-                    message: 'Tap the link to read it, then try to guess who I am. You get 3 tries.', footer: 'Open your whisper on giftnify.app' });
+                    message: 'Tap the link to read it, then try to guess who I am. You get 2 tries.', footer: 'Open your whisper on giftnify.app' });
                   await shareImage(blob, shareText, 'giftnify-whisper.png');
                 } catch { window.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, '_blank', 'noopener'); }
                 finally { setSharing(false); }
@@ -217,7 +217,7 @@ export function WhisperComposer({ type, channels, currencies, defaultCurrency = 
             <Glyph name={type} size={18} /> {def.label} Whisper
           </p>
           <h1 className="mt-3 max-w-xl font-display text-3xl font-extrabold leading-tight sm:text-4xl">{def.tagline}</h1>
-          <p className="mt-2 max-w-lg text-sm text-white/80">They read it, then get 3 guesses to find out it's you, with your hints. A gift is optional.</p>
+          <p className="mt-2 max-w-lg text-sm text-white/80">They read it, then get 2 guesses to find out it's you, with your hints. A gift is optional.</p>
         </div>
       </section>
 
@@ -295,9 +295,9 @@ export function WhisperComposer({ type, channels, currencies, defaultCurrency = 
           <section className={card}>
             <Reveal>
             <h2 className={h2}><span className={n}>3</span>Hints for the guessing game</h2>
-            <p className="mt-1 text-sm text-ink-soft">They see hint 1 first. Each wrong guess unlocks the next. Pick up to 3, and never use your name.</p>
+            <p className="mt-1 text-sm text-ink-soft">They see hint 1 first. A wrong guess unlocks hint 2. Pick up to 2, and never use your name.</p>
             <ol className="mt-4 grid gap-2" aria-label="Your hints">
-              {[0, 1, 2].map((i) => (
+              {[0, 1].map((i) => (
                 <li key={i} className={`flex min-h-[48px] items-center gap-3 rounded-2xl px-4 py-2 text-sm ${hints[i] ? 'bg-[#2A0B1F] text-white' : 'border border-dashed border-line text-ink-soft'}`}>
                   <span className={`grid size-6 shrink-0 place-items-center rounded-full text-xs font-extrabold ${hints[i] ? 'bg-white/15' : 'bg-petal text-[#B4005E]'}`}>{i + 1}</span>
                   <span className="min-w-0 flex-1">{hints[i] ?? (i === 0 ? 'Pick a hint below' : 'Optional')}</span>
@@ -317,7 +317,7 @@ export function WhisperComposer({ type, channels, currencies, defaultCurrency = 
                     {g.items.map((h) => {
                       const on = hints.includes(h);
                       return (
-                        <button key={h} type="button" onClick={() => toggleHint(h)} aria-pressed={on} disabled={!on && hints.length >= 3}
+                        <button key={h} type="button" onClick={() => toggleHint(h)} aria-pressed={on} disabled={!on && hints.length >= 2}
                           className={`rounded-full px-3 py-2 text-sm font-semibold transition disabled:opacity-40 ${on ? 'bg-[#E5007D] text-white' : 'bg-petal text-ink hover:bg-[#FCE2EF]'}`}>
                           {on && <Check className="-ml-0.5 mr-1 inline size-3.5" aria-hidden />}{h.replace(/\.$/, '')}
                         </button>
@@ -328,12 +328,12 @@ export function WhisperComposer({ type, channels, currencies, defaultCurrency = 
               ))}
               <div className="flex gap-2">
                 <input value={customHint} onChange={(e) => setCustomHint(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCustom(); } }}
-                  maxLength={120} placeholder="Or write your own hint" aria-label="Your own hint" disabled={hints.length >= 3} className={`${field} min-w-0 flex-1 disabled:opacity-50`} />
-                <button type="button" onClick={addCustom} disabled={hints.length >= 3 || customHint.trim().length < 3} aria-label="Add hint"
+                  maxLength={120} placeholder="Or write your own hint" aria-label="Your own hint" disabled={hints.length >= 2} className={`${field} min-w-0 flex-1 disabled:opacity-50`} />
+                <button type="button" onClick={addCustom} disabled={hints.length >= 2 || customHint.trim().length < 3} aria-label="Add hint"
                   className="grid size-[52px] shrink-0 place-items-center rounded-2xl bg-ink text-white disabled:opacity-40"><Plus className="size-5" aria-hidden /></button>
               </div>
               {genie && <WhisperGenie type={type} to={to} draft={message} mode="hints" compact ask={genie}
-                onUse={(t) => setHints((cur) => (cur.includes(t) || cur.length >= 3 ? cur : [...cur, t.slice(0, 120)]))} />}
+                onUse={(t) => setHints((cur) => (cur.includes(t) || cur.length >= 2 ? cur : [...cur, t.slice(0, 120)]))} />}
             </div>
             </Reveal>
           </section>
@@ -400,7 +400,7 @@ export function WhisperComposer({ type, channels, currencies, defaultCurrency = 
             <div className="mt-3 rounded-2xl bg-white/[0.06] p-3.5 ring-1 ring-inset ring-white/10">
               <p className="text-xs font-bold text-[#FFD27A]">Guess who? · Hint 1</p>
               <p className="mt-0.5 text-sm text-white/90">{hints[0] ?? 'Your first hint'}</p>
-              <div className="mt-2.5 flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-2 text-sm text-white/50"><Lock className="size-3.5" aria-hidden /> Type a name… (3 tries)</div>
+              <div className="mt-2.5 flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-2 text-sm text-white/50"><Lock className="size-3.5" aria-hidden /> Type a name… (2 tries)</div>
             </div>
             {finalAmount > 0 && <p className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-[#7EF0C4]"><Gift className="size-4" aria-hidden /> Plus a mystery gift</p>}
           </motion.div>

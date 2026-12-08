@@ -310,8 +310,9 @@ class PaymentService
             return ['status' => 'missing'];
         }
 
+        $purpose = $payment->purpose ?: 'gift';
         if ($payment->status === 'paid') {
-            return ['status' => 'paid', 'gift_token' => $payment->gift_token];
+            return ['status' => 'paid', 'gift_token' => $payment->gift_token, 'purpose' => $purpose];
         }
 
         $verify = self::verifyPayment($payment->provider, $reference, $payment->provider_ref);
@@ -323,7 +324,8 @@ class PaymentService
         if (!$verify['paid'] || !$isValidAmount || !$isValidCurrency) {
             return [
                 'status' => $verify['paid'] ? 'failed' : 'pending',
-                'gift_token' => $payment->gift_token
+                'gift_token' => $payment->gift_token,
+                'purpose' => $purpose,
             ];
         }
 
@@ -334,12 +336,17 @@ class PaymentService
             'provider_ref' => $verify['provider_ref'] ?? $payment->provider_ref,
         ]);
 
-        Gift::where('token', $payment->gift_token)
-            ->where('status', 'Awaiting Payment')
-            ->update([
-                'status' => 'Sent'
-            ]);
+        if ($purpose === 'reveal') {
+            // Paid to see who sent an anonymous whisper.
+            Gift::where('token', $payment->gift_token)->whereNull('reveal_paid_at')->update(['reveal_paid_at' => now()]);
+        } else {
+            Gift::where('token', $payment->gift_token)
+                ->where('status', 'Awaiting Payment')
+                ->update([
+                    'status' => 'Sent'
+                ]);
+        }
 
-        return ['status' => 'paid', 'gift_token' => $payment->gift_token, 'newly_paid' => $flipped === 1];
+        return ['status' => 'paid', 'gift_token' => $payment->gift_token, 'newly_paid' => $flipped === 1, 'purpose' => $purpose];
     }
 }

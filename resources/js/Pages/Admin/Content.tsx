@@ -11,6 +11,7 @@ interface Props {
   whisper: { images: Record<string, string>; types: Record<string, { tagline?: string | null; heading?: string | null }> };
   types: { id: string; label: string }[];
   music: Track[];
+  revealPrice: number;
 }
 
 const TEXT_LABELS: Record<string, string> = {
@@ -23,6 +24,7 @@ const btn = 'rounded-xl bg-white px-5 py-2.5 text-sm font-bold text-[#07040d] ho
 export default function Content(p: Props) {
   const [texts, setTexts] = useState(p.texts);
   const [features, setFeatures] = useState(p.features);
+  const [revealPrice, setRevealPrice] = useState(String(p.revealPrice ?? 100));
   const [types, setTypes] = useState(p.whisper.types);
   const [saving, setSaving] = useState<string | null>(null);
   const [playing, setPlaying] = useState<string | null>(null);
@@ -68,7 +70,11 @@ export default function Content(p: Props) {
               </label>
             ))}
           </div>
-          <button type="button" disabled={saving === 'texts'} onClick={() => post('texts', '/admin/content/texts', { texts, features }, 'Saved.')} className={`${btn} mt-5`}>Save text &amp; features</button>
+          <label className="mt-5 block max-w-xs text-sm font-semibold text-white/80">
+            Price to reveal a whisper's sender (₦, other currencies convert at today's rate)
+            <input type="number" min={1} value={revealPrice} onChange={(e) => setRevealPrice(e.target.value)} className={input} />
+          </label>
+          <button type="button" disabled={saving === 'texts'} onClick={() => post('texts', '/admin/content/texts', { texts, features, reveal_price_ngn: Number(revealPrice) || 100 }, 'Saved.')} className={`${btn} mt-5`}>Save text &amp; features</button>
         </section>
 
         {/* Whisper */}

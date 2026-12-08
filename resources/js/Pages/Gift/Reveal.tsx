@@ -53,6 +53,7 @@ export default function Reveal({ gift, error, message, banks }: any) {
           revealOnForgive: !!d.reveal_on_forgive,
           whisperType: d.whisper_type ?? null,
           free: !!d.free,
+          paidReveal: d.paid_reveal ?? null,
         };
       },
       forgive: async (answer) => {
@@ -60,6 +61,11 @@ export default function Reveal({ gift, error, message, banks }: any) {
         const d = await res.json().catch(() => ({}));
         if (!res.ok || !d.forgiveness) return { forgiveness: 'error' as const };
         return { forgiveness: d.forgiveness, senderName: d.sender_name, senderFirst: d.sender_first };
+      },
+      buyReveal: async () => {
+        const res = await post(`/gift/${t}/reveal-sender`, {});
+        const d = await res.json().catch(() => ({}));
+        return { status: d.status || 'error', redirectUrl: d.redirect_url, senderName: d.sender_name, senderFirst: d.sender_first, message: d.message };
       },
       guess: async (text: string) => {
         const res = await post(`/gift/${t}/guess`, { guess: text });
@@ -136,14 +142,17 @@ export default function Reveal({ gift, error, message, banks }: any) {
     revealed: !!gift.revealed,
     hasReply: !!gift.has_reply,
     revealMode: gift.reveal_mode === 'guess' ? 'guess' : 'classic',
-    guess: gift.guess ? { hints: gift.guess.hints ?? [], triesLeft: Number(gift.guess.tries_left ?? 3), result: gift.guess.result ?? null } : null,
+    guess: gift.guess ? { hints: gift.guess.hints ?? [], triesLeft: Number(gift.guess.tries_left ?? 2), result: gift.guess.result ?? null } : null,
     teaser: gift.teaser ?? null,
     locked: !!gift.locked,
     unlockAt: gift.unlock_at ?? null,
     sorry: !!gift.sorry,
     whisper: gift.whisper ?? null,
     free: !!gift.free,
+    linkPrompt: gift.link_prompt ?? null,
+    revealPrice: gift.reveal_price ?? null,
   };
+  const autoOpen = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('revealed') === '1';
 
   return (
     <>
@@ -154,6 +163,7 @@ export default function Reveal({ gift, error, message, banks }: any) {
         walletHref="/wallet"
         banks={banks}
         signInHref={`/login?redirect=${encodeURIComponent(`/gift/${gift.token}`)}`}
+        autoOpen={autoOpen}
         accountGate={needsAccount ? { signUpHref: `/register?redirect=${back}`, signInHref: `/login?redirect=${back}` } : null}
         logo={<a href="/" aria-label="Giftnify home"><Wordmark light /></a>}
         icon={(name, size) => (

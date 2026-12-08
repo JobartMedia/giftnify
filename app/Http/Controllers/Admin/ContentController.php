@@ -29,13 +29,15 @@ class ContentController extends Controller
             'whisper' => SiteContent::whisper(),
             'types' => collect(WhisperTypes::TYPES)->map(fn ($t, $id) => ['id' => $id, 'label' => $t['label']])->values(),
             'music' => SiteContent::music(true),
+            'revealPrice' => \App\Services\PaidReveal::priceNgn(),
         ]);
     }
 
     public function saveTexts(Request $request)
     {
         $this->admin($request);
-        $v = $request->validate(['texts' => 'array', 'texts.*' => 'nullable|string|max:300', 'features' => 'array', 'features.*' => 'boolean']);
+        $v = $request->validate(['texts' => 'array', 'texts.*' => 'nullable|string|max:300', 'features' => 'array', 'features.*' => 'boolean', 'reveal_price_ngn' => 'nullable|numeric|min:1|max:1000000']);
+        if (isset($v['reveal_price_ngn'])) \App\Models\CmsSetting::updateOrCreate(['key' => 'reveal_price_ngn'], ['value' => (float)$v['reveal_price_ngn']]);
         SiteContent::saveTexts($v['texts'] ?? [], $v['features'] ?? []);
         AuditLog::record('content.texts_updated', 'site_content', ['features' => $v['features'] ?? []]);
         return back()->with('success', 'Saved.');

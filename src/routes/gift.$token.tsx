@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Logo } from "@/components/giftnify/ui";
 import { Icon3D } from "@/components/giftnify/Icon3D";
 import { RevealTheatre, type RevealApi, type RevealGift, type RedeemResult } from "@/components/giftnify/reveal/RevealTheatre";
-import { getGiftByToken, markGiftOpened, revealGift, guessSender, forgiveGift, replyToGift, redeemGift, sendGiftCode, verifyGiftCode, verifyBankAccount } from "@/lib/gifts.functions";
+import { getGiftByToken, markGiftOpened, revealGift, buyRevealSender, guessSender, forgiveGift, replyToGift, redeemGift, sendGiftCode, verifyGiftCode, verifyBankAccount } from "@/lib/gifts.functions";
 import { findGift } from "@/lib/gifts";
 import { claimGiftToWallet } from "@/lib/wallet.functions";
 import { getToken } from "@/lib/api";
@@ -68,6 +68,7 @@ function Recipient() {
       },
       guess: (text) => guessSender({ data: { token, guess: text } }),
       forgive: (answer) => forgiveGift({ data: { token, answer } }),
+      buyReveal: () => buyRevealSender({ data: { token } }),
       claim: async () => claimGiftToWallet({ data: { token } }),
       reply: async ({ text, voice }) => (await replyToGift({ data: { token, ...(text ? { text } : {}), ...(voice ? { voice } : {}) } })).result,
       redeem: async (method, details) => (await redeemGift({ data: { token, method, details } })).result as RedeemResult,
@@ -98,6 +99,7 @@ function Recipient() {
       walletHref="/wallet"
       banks={banks}
       signInHref={`/auth?redirect=${encodeURIComponent(`/gift/${token}`)}`}
+      autoOpen={typeof window !== "undefined" && new URLSearchParams(window.location.search).get("revealed") === "1"}
       accountGate={!getToken() && (features.require_account ?? true) && !token.startsWith("demo")
         ? { signUpHref: `/auth?mode=up&redirect=${encodeURIComponent(`/gift/${token}`)}`, signInHref: `/auth?redirect=${encodeURIComponent(`/gift/${token}`)}` }
         : null}

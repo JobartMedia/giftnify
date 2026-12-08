@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { Check, Copy, Download, ExternalLink, Gift as GiftIcon, Lock, MoreVertical, PlusSquare, Share, Smartphone, Sparkles } from 'lucide-react';
+import { Check, ChevronLeft, Copy, Download, ExternalLink, Gift as GiftIcon, Home as HomeIcon, Inbox, Lock, MoreVertical, PlusSquare, Share, Smartphone, Sparkles } from 'lucide-react';
 import { Glyph } from './icons/Glyph';
 
 /**
@@ -75,8 +75,35 @@ export function InstallGate({ children }: { children: React.ReactNode }) {
   }, [ready, installed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const gated = ready && required && !installed && !staff && !OPEN_PATHS.test(path) && !BOTS.test(navigator.userAgent);
-  if (!gated) return <>{children}</>;
+  if (!gated) {
+    // Full-screen pages (a gift, a whisper link) have no menu: in the installed app give them a way back.
+    const giftPage = ready && installed && /^\/gift\//.test(path);
+    const linkPage = ready && installed && /^\/w\//.test(path);
+    return (
+      <>
+        {children}
+        {giftPage && <><div aria-hidden className="h-20 bg-[#2A0B1F]" /><FloatingNav /></>}
+        {linkPage && (
+          <button type="button" aria-label="Go back" onClick={() => { if (window.history.length > 1) window.history.back(); else router.visit('/'); }}
+            className="fixed left-3 top-[max(env(safe-area-inset-top),12px)] z-50 grid size-11 place-items-center rounded-full bg-white/20 text-white ring-1 ring-white/30 backdrop-blur-md active:scale-95">
+            <ChevronLeft className="size-6" aria-hidden />
+          </button>
+        )}
+      </>
+    );
+  }
   return <InstallLanding path={path} />;
+}
+
+function FloatingNav() {
+  const back = () => { if (window.history.length > 1) window.history.back(); else router.visit('/'); };
+  return (
+    <div className="fixed bottom-[max(env(safe-area-inset-bottom),14px)] left-1/2 z-50 flex -translate-x-1/2 items-center gap-1 rounded-full bg-[#14060F]/70 p-1 text-white shadow-lg ring-1 ring-white/15 backdrop-blur-md">
+      <button type="button" onClick={back} aria-label="Go back" className="grid size-10 place-items-center rounded-full hover:bg-white/10"><ChevronLeft className="size-5" aria-hidden /></button>
+      <button type="button" onClick={() => router.visit('/')} aria-label="Home" className="grid size-10 place-items-center rounded-full hover:bg-white/10"><HomeIcon className="size-5" aria-hidden /></button>
+      <button type="button" onClick={() => router.visit('/inbox')} aria-label="Whisper inbox" className="grid size-10 place-items-center rounded-full hover:bg-white/10"><Inbox className="size-5" aria-hidden /></button>
+    </div>
+  );
 }
 
 function InstallLanding({ path }: { path: string }) {
@@ -87,7 +114,7 @@ function InstallLanding({ path }: { path: string }) {
   const [copied, setCopied] = useState(false);
   const [qr, setQr] = useState<string | null>(null);
   const giftLink = /^\/gift\/[^/]+$/.test(path) && !path.startsWith('/gift/demo');
-  const whisper = giftLink; // the receiver page covers both gifts and whispers
+  const linkUser = path.match(/^\/w\/([A-Za-z0-9_]{3,30})$/)?.[1] ?? null;
 
   useEffect(() => {
     const on = () => setOffer(window.__gnInstall ?? null);
@@ -147,15 +174,17 @@ function InstallLanding({ path }: { path: string }) {
         </motion.div>
 
         <motion.h1 {...rise(0.16)} className="mt-9 text-center font-display text-[2.1rem] font-extrabold leading-[1.05] tracking-tight">
-          {giftLink ? <>Someone sent you <span className="bg-gradient-to-r from-[#FFC2DE] to-[#FFD27A] bg-clip-text text-transparent">a surprise</span></> : <>Get the <span className="bg-gradient-to-r from-[#FFC2DE] to-[#FFD27A] bg-clip-text text-transparent">Giftnify</span> app</>}
+          {linkUser ? <>@{linkUser} wants your <span className="bg-gradient-to-r from-[#FFC2DE] to-[#FFD27A] bg-clip-text text-transparent">anonymous message</span></> : giftLink ? <>Someone sent you <span className="bg-gradient-to-r from-[#FFC2DE] to-[#FFD27A] bg-clip-text text-transparent">a surprise</span></> : <>Get the <span className="bg-gradient-to-r from-[#FFC2DE] to-[#FFD27A] bg-clip-text text-transparent">Giftnify</span> app</>}
         </motion.h1>
         <motion.p {...rise(0.22)} className="mx-auto mt-3 max-w-xs text-center text-white/75">
-          {giftLink
+          {linkUser
+            ? 'Install the free Giftnify app to send it. They will never know it was you, unless they guess.'
+            : giftLink
             ? 'Install the free Giftnify app to open it. It takes 10 seconds and your gift will be waiting.'
             : 'Mystery gifts, anonymous whispers and birthday reminders. Install the free app to start.'}
         </motion.p>
 
-        {!giftLink && (
+        {!giftLink && !linkUser && (
           <motion.ul {...rise(0.28)} className="mx-auto mt-6 grid w-full gap-2.5">
             {[
               { g: 'birthday' as const, t: 'Send mystery gifts with a video or voice note' },

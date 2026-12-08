@@ -25,6 +25,8 @@ export interface SealedGift {
   sorry?: boolean;
   whisper?: { type: string; label: string; emoji?: string } | null;
   free?: boolean;
+  linkPrompt?: string | null;
+  revealPrice?: string | null;
 }
 
 export interface RevealedGift {
@@ -43,6 +45,7 @@ export interface RevealedGift {
   revealOnForgive?: boolean;
   whisperType?: string | null;
   free?: boolean;
+  paidReveal?: string | null;
 }
 
 type In = { data: { token: string } };
@@ -55,6 +58,7 @@ interface SealedResponse {
     reveal_mode?: string; guess?: { hints?: string[]; tries_left?: number; result?: "correct" | "out" | "skipped" | null } | null;
     teaser?: string | null; locked?: boolean; unlock_at?: string | null; sorry?: boolean;
     whisper?: { type: string; label: string; emoji?: string } | null; free?: boolean;
+    link_prompt?: string | null; reveal_price?: string | null;
   };
   banks?: string[];
 }
@@ -70,9 +74,10 @@ export async function getGiftByToken({ data }: In): Promise<(SealedGift & { bank
     messageText: g.message_text ?? "", ...(g.media_url ? { mediaUrl: g.media_url } : {}),
     hint: g.hint ?? null, revealed: g.revealed, hasReply: g.has_reply, banks: r.banks ?? [],
     revealMode: g.reveal_mode === "guess" ? "guess" : "classic",
-    guess: g.guess ? { hints: g.guess.hints ?? [], triesLeft: Number(g.guess.tries_left ?? 3), result: g.guess.result ?? null } : null,
+    guess: g.guess ? { hints: g.guess.hints ?? [], triesLeft: Number(g.guess.tries_left ?? 2), result: g.guess.result ?? null } : null,
     teaser: g.teaser ?? null, locked: Boolean(g.locked), unlockAt: g.unlock_at ?? null, sorry: Boolean(g.sorry),
     whisper: g.whisper ?? null, free: Boolean(g.free),
+    linkPrompt: g.link_prompt ?? null, revealPrice: g.reveal_price ?? null,
   };
 }
 
@@ -102,6 +107,22 @@ export async function revealGift({ data }: In): Promise<RevealedGift | { error: 
     revealOnForgive: Boolean(r["reveal_on_forgive"]),
     whisperType: (r["whisper_type"] as string | null) ?? null,
     free: Boolean(r["free"]),
+    paidReveal: (r["paid_reveal"] as string | null) ?? null,
+  };
+}
+
+/** Pay to see who sent an anonymous whisper (₦100 or the local equivalent). */
+export async function buyRevealSender({ data }: In): Promise<{ status: "paid" | "redirect" | "already" | "error"; redirectUrl?: string; senderName?: string; senderFirst?: string; message?: string }> {
+  const r = await apiResult<Record<string, unknown>>(`/gifts/${encodeURIComponent(data.token)}/reveal-sender`, {
+    method: "POST", body: { return_to: typeof window !== "undefined" ? window.location.origin : undefined },
+  });
+  const status = (r["status"] as "paid" | "redirect" | "already" | "error") || "error";
+  return {
+    status,
+    redirectUrl: (r["redirect_url"] as string) || undefined,
+    senderName: (r["sender_name"] as string) || undefined,
+    senderFirst: (r["sender_first"] as string) || undefined,
+    message: (r["message"] as string) || undefined,
   };
 }
 

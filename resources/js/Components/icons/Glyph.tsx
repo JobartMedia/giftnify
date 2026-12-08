@@ -10,7 +10,7 @@ import React, { useId } from 'react';
 
 export type GlyphName =
   | 'crush' | 'sorry' | 'birthday' | 'missyou' | 'thanks' | 'prayer' | 'kudos' | 'encourage'
-  | 'whisper' | 'heart' | 'friends' | 'crown' | 'sparkle' | 'hourglass' | 'cake';
+  | 'whisper' | 'heart' | 'friends' | 'crown' | 'sparkle' | 'hourglass' | 'cake' | 'confess';
 
 const HEART = 'M24 41s-15-9.2-15-20.2C9 15.3 13 11 18 11c3 0 5.1 1.6 6 3.6C24.9 12.6 27 11 30 11c5 0 9 4.3 9 9.8C39 31.8 24 41 24 41z';
 
@@ -31,7 +31,7 @@ export function Glyph({ name, size = 24, className = '', title }: { name: GlyphN
     </defs>
   );
 
-  const art: Record<GlyphName, React.ReactNode> = {
+  const art: Record<Exclude<GlyphName, 'confess'>, React.ReactNode> = {
     crush: (
       <>
         <path d="M7 40 41 8" stroke={url('gold')} strokeWidth="3" strokeLinecap="round" />
@@ -156,7 +156,7 @@ export function Glyph({ name, size = 24, className = '', title }: { name: GlyphN
   return (
     <svg viewBox="0 0 48 48" width={size} height={size} className={`shrink-0 ${className}`} role={title ? 'img' : undefined} aria-hidden={title ? undefined : true} aria-label={title}>
       {defs}
-      {art[name]}
+      {art[name === 'confess' ? 'whisper' : name]}
     </svg>
   );
 }
