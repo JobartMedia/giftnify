@@ -10,28 +10,32 @@ echo    Version: 8 Dec 2026 - leaderboard, birthday reminders, Google Contacts a
 echo  ==========================================
 echo.
 
-rem ---------- Find PHP ----------
-rem Herd (and some other installers) provide "php" as a .bat file. Running a
-rem .bat from a .bat without CALL never comes back, so this window used to close
-rem at once. Ask PHP for its real php.exe and use that from here on.
+rem ---------- Find PHP 8.2 or newer ----------
+rem Several PHPs can be installed (XAMPP's may be older). Try each one and use
+rem the first that is 8.2+. Every call uses CALL because Herd's "php" is a .bat.
 set "PHP="
-for /f "usebackq delims=" %%P in (`call php -r "echo PHP_BINARY;" 2^>nul`) do if not defined PHP set "PHP=%%P"
-if not defined PHP if exist "C:\xampp\php\php.exe" set "PHP=C:\xampp\php\php.exe"
-if not defined PHP for /d %%D in ("C:\laragon\bin\php\php-8*") do if exist "%%D\php.exe" set "PHP=%%D\php.exe"
-if not defined PHP for /d %%D in ("%USERPROFILE%\.config\herd\bin\php8*") do if exist "%%D\php.exe" set "PHP=%%D\php.exe"
-if not defined PHP for /d %%D in ("%USERPROFILE%\.config\herd-lite\bin") do if exist "%%D\php.exe" set "PHP=%%D\php.exe"
-if not defined PHP goto nophp
-if not exist "%PHP%" goto nophp
-call "%PHP%" -v >nul 2>nul
-if errorlevel 1 goto nophp
-goto havephp
+for /f "delims=" %%C in ('where /r "%USERPROFILE%\.config\herd" php.exe 2^>nul') do call :try "%%C"
+for /f "delims=" %%C in ('where /r "%ProgramFiles%\Herd" php.exe 2^>nul') do call :try "%%C"
+for /f "delims=" %%C in ('where php 2^>nul') do call :try "%%C"
+for /d %%D in ("C:\laragon\bin\php\php-8*") do call :try "%%D\php.exe"
+call :try "C:\xampp\php\php.exe"
+if defined PHP goto havephp
 
-:nophp
-echo [!] PHP 8.2 or newer was not found on this computer.
-echo     Install Laravel Herd from https://herd.laravel.com/windows
+echo [!] This website needs PHP 8.2 or newer, and none was found.
+echo     The PHP that XAMPP installed is older.
+echo     Easiest fix: open Laravel Herd, go to PHP, install PHP 8.3 or 8.4,
 echo     then close this window and run START-WEBSITE.bat again.
+echo     (No Herd? Get it free from https://herd.laravel.com/windows)
 pause
 exit /b 1
+
+:try
+if defined PHP goto :eof
+if not exist "%~1" goto :eof
+call "%~1" -r "exit(PHP_VERSION_ID >= 80200 ? 0 : 1);" >nul 2>nul
+if errorlevel 1 goto :eof
+for /f "usebackq delims=" %%B in (`call "%~1" -r "echo PHP_BINARY;"`) do set "PHP=%%B"
+goto :eof
 
 :havephp
 echo  Using PHP at %PHP%
