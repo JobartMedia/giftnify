@@ -162,9 +162,7 @@ function InstallLanding({ path }: { path: string }) {
         <motion.div {...rise(0.08)} className="relative mx-auto mt-8 grid size-40 place-items-center">
           <motion.span className="absolute inset-0 rounded-[2.4rem] bg-gradient-to-br from-[#FF7AB8] via-[#E5007D] to-[#7A1F5C] shadow-[0_20px_60px_rgba(229,0,125,0.45)]"
             animate={reduce ? undefined : { rotate: [0, 4, 0, -4, 0] }} transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }} />
-          <span className="relative grid size-32 place-items-center rounded-[2rem] bg-white">
-            <img src="/icons/icon-192.png" alt="" className="size-24 rounded-[1.4rem]" />
-          </span>
+          <img src="/icons/icon-512.png?v=3d" alt="Giftnify app icon" className="relative size-32 rounded-[2rem] shadow-[0_18px_40px_rgba(0,0,0,0.35)]" />
           {(['heart', 'sparkle', 'whisper'] as const).map((g, i) => (
             <motion.span key={g} aria-hidden className="absolute" style={{ left: ['-18%', '92%', '-8%'][i], top: ['8%', '18%', '78%'][i] }}
               animate={reduce ? undefined : { y: [0, -8, 0] }} transition={{ duration: 3 + i, repeat: Infinity, ease: 'easeInOut', delay: i * 0.4 }}>
@@ -174,7 +172,7 @@ function InstallLanding({ path }: { path: string }) {
         </motion.div>
 
         <motion.h1 {...rise(0.16)} className="mt-9 text-center font-display text-[2.1rem] font-extrabold leading-[1.05] tracking-tight">
-          {linkUser ? <>@{linkUser} wants your <span className="bg-gradient-to-r from-[#FFC2DE] to-[#FFD27A] bg-clip-text text-transparent">anonymous message</span></> : giftLink ? <>Someone sent you <span className="bg-gradient-to-r from-[#FFC2DE] to-[#FFD27A] bg-clip-text text-transparent">a surprise</span></> : <>Get the <span className="bg-gradient-to-r from-[#FFC2DE] to-[#FFD27A] bg-clip-text text-transparent">Giftnify</span> app</>}
+          {linkUser ? <>@{linkUser} wants your <span className="bg-gradient-to-r from-[#FFC2DE] to-[#FFD27A] bg-clip-text text-transparent">anonymous whisper</span></> : giftLink ? <>Someone sent you <span className="bg-gradient-to-r from-[#FFC2DE] to-[#FFD27A] bg-clip-text text-transparent">a surprise</span></> : <>Get the <span className="bg-gradient-to-r from-[#FFC2DE] to-[#FFD27A] bg-clip-text text-transparent">Giftnify</span> app</>}
         </motion.h1>
         <motion.p {...rise(0.22)} className="mx-auto mt-3 max-w-xs text-center text-white/75">
           {linkUser

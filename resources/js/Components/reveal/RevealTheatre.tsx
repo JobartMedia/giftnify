@@ -67,7 +67,7 @@ export interface RevealGift {
   whisper?: { type: string; label: string; emoji?: string } | null;
   /** No money or item attached. */
   free?: boolean;
-  /** Whisper link question it answers ("send me anonymous confessions"). */
+  /** Whisper link question it answers ("send me anonymous whispers"). */
   linkPrompt?: string | null;
   /** Price to unlock the sender's name after the guesses run out, e.g. "₦100". */
   revealPrice?: string | null;

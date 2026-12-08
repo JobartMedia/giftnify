@@ -68,7 +68,7 @@ export function WhisperInbox({ link: initial, prompts, items, revealPrice, save,
     setBusy('story');
     try {
       const blob = await drawShareCard({
-        title: 'SEND ME ANONYMOUS MESSAGES',
+        title: 'SEND ME ANONYMOUS WHISPERS',
         subtitle: `@${link.username}`,
         giver: null,
         message: link.prompt,

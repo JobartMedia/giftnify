@@ -32,7 +32,7 @@ class WhisperLinkTest extends TestCase
         $ada = $this->user('ada@example.com', 'Ada Obi', 'adaobi');
         $this->get('/w/adaobi')->assertOk();
         $p = $this->getJson('/api/v1/w/adaobi')->assertOk()->json('profile');
-        $this->assertSame(['adaobi', 'Ada', 'send me anonymous confessions', 0], [$p['username'], $p['first_name'], $p['prompt'], $p['count']]);
+        $this->assertSame(['adaobi', 'Ada', 'send me anonymous whispers', 0], [$p['username'], $p['first_name'], $p['prompt'], $p['count']]);
         $this->assertStringNotContainsString('ada@example.com', json_encode($p));
 
         $this->postJson('/w/adaobi', ['message' => 'Hi there'])->assertStatus(401)->assertJson(['needs_account' => true]);
@@ -46,7 +46,7 @@ class WhisperLinkTest extends TestCase
 
         $this->actingAs($tobi)->postJson('/w/adaobi', ['message' => 'I have liked you since SS2.', 'hints' => ['We met in school.']])->assertOk()->assertJson(['count' => 1]);
         $g = Gift::where('recipient_user_id', $ada->id)->first();
-        $this->assertSame(['confess', 'send me anonymous confessions', 'Sent', 0.0], [$g->whisper_type, $g->link_prompt, $g->status, (float)$g->amount]);
+        $this->assertSame(['confess', 'send me anonymous whispers', 'Sent', 0.0], [$g->whisper_type, $g->link_prompt, $g->status, (float)$g->amount]);
         $this->assertSame(['We met in school.', 'Their name starts with "T".'], $g->guess_hints);
 
         $items = $this->actingAs($ada)->getJson('/api/v1/me/inbox')->assertOk()->json('items');

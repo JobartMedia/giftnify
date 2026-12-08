@@ -1,13 +1,14 @@
 import React, { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { Check, ChevronDown, Copy, Dices, Inbox, Loader2, Lock, Plus, Share2 } from 'lucide-react';
+import { ArrowRight, Check, Copy, Inbox, Lightbulb, Loader2, Send, Share2, Shuffle, VenetianMask, X } from 'lucide-react';
 import { Glyph } from '../icons/Glyph';
+import { FloatGlyph } from '../motion/Motion';
 import { LINK_HINT_IDEAS, LINK_IDEAS } from './whispers';
 
 /**
- * Personal whisper link page, like NGL (giftnify.app/w/name): the owner's
- * question, a message box with a dice for ideas, "Send!", and a way to get
- * your own link. Framework-free; keep both copies identical:
+ * Personal whisper link page (giftnify.app/w/name). The owner's question
+ * arrives as a chat bubble; you answer as a masked sender, add up to two
+ * hints, and whisper it. Framework-free; keep both copies identical:
  *   resources/js/Components/whisper/WhisperLink.tsx
  *   src/components/giftnify/whisper/WhisperLink.tsx
  */
@@ -22,7 +23,7 @@ interface Props {
   send: (input: { message: string; hints: string[]; prompt: string }) => Promise<LinkSendResult>;
   /** Sign-up page that returns here. */
   signUpHref: string;
-  /** "Get your own messages!" */
+  /** Where "get your own link" goes. */
   ownHref: string;
   linkUrl: string;
   logo?: ReactNode;
@@ -46,6 +47,8 @@ export function WhisperLink({ profile, isOwner, signedIn, send, signUpHref, ownH
   const [copied, setCopied] = useState(false);
   const [spin, setSpin] = useState(0);
   const box = useRef<HTMLTextAreaElement>(null);
+  const canWrite = profile.open && !isOwner;
+  const hintCount = hints.filter((h) => h.trim()).length;
 
   // Came back from signing up: the message they typed is waiting.
   useEffect(() => {
@@ -54,12 +57,12 @@ export function WhisperLink({ profile, isOwner, signedIn, send, signUpHref, ownH
       if (d && d.u === profile.username) {
         setMessage(String(d.m || '').slice(0, MAX));
         if (Array.isArray(d.h) && d.h.some((x: string) => x)) { setHints([d.h[0] || '', d.h[1] || '']); setShowHints(true); }
-        if (signedIn) { localStorage.removeItem(DRAFT); setNote('Your message is ready. Tap Send!'); }
+        if (signedIn) { localStorage.removeItem(DRAFT); setNote('Your whisper is ready. Tap send.'); }
       }
     } catch { /* fine */ }
   }, [profile.username, signedIn]);
 
-  const dice = () => {
+  const inspire = () => {
     let next = message;
     for (let i = 0; i < 6 && next === message; i++) next = LINK_IDEAS[Math.floor(Math.random() * LINK_IDEAS.length)];
     setMessage(next);
@@ -67,16 +70,14 @@ export function WhisperLink({ profile, isOwner, signedIn, send, signUpHref, ownH
     box.current?.focus();
   };
 
+  const keepDraft = (m: string) => { try { localStorage.setItem(DRAFT, JSON.stringify({ u: profile.username, m, h: hints })); } catch { /* fine */ } };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const m = message.trim();
     if (m.length < 2 || busy) return;
     setError(null);
-    if (!signedIn) {
-      try { localStorage.setItem(DRAFT, JSON.stringify({ u: profile.username, m, h: hints })); } catch { /* fine */ }
-      window.location.href = signUpHref;
-      return;
-    }
+    if (!signedIn) { keepDraft(m); window.location.href = signUpHref; return; }
     setBusy(true);
     try {
       const r = await send({ message: m, hints: hints.map((h) => h.trim()).filter(Boolean), prompt: profile.prompt });
@@ -86,11 +87,7 @@ export function WhisperLink({ profile, isOwner, signedIn, send, signUpHref, ownH
         setMessage(''); setHints(['', '']); setShowHints(false); setNote(null);
         return;
       }
-      if (r.needsAccount) {
-        try { localStorage.setItem(DRAFT, JSON.stringify({ u: profile.username, m, h: hints })); } catch { /* fine */ }
-        window.location.href = signUpHref;
-        return;
-      }
+      if (r.needsAccount) { keepDraft(m); window.location.href = signUpHref; return; }
       setError(r.error);
     } catch {
       setError("That didn't send. Check your connection and try again.");
@@ -109,135 +106,163 @@ export function WhisperLink({ profile, isOwner, signedIn, send, signUpHref, ownH
   };
 
   return (
-    <div className="relative min-h-[100dvh] overflow-hidden bg-[linear-gradient(165deg,#FF5DAA_0%,#E5007D_42%,#8A1C63_78%,#3A0A2B_100%)] text-white">
-      <span aria-hidden className="pointer-events-none absolute -left-24 top-10 size-72 rounded-full bg-[radial-gradient(closest-side,rgba(255,210,122,0.35),transparent)]" />
-      <span aria-hidden className="pointer-events-none absolute -right-28 bottom-24 size-80 rounded-full bg-[radial-gradient(closest-side,rgba(139,108,255,0.35),transparent)]" />
+    <div className="relative min-h-[100dvh] overflow-hidden bg-[#1A0612] text-white">
+      {/* Stage lighting */}
+      <span aria-hidden className="pointer-events-none absolute left-1/2 top-[-12rem] size-[34rem] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(229,0,125,0.55),transparent)]" />
+      <span aria-hidden className="pointer-events-none absolute -bottom-40 -right-24 size-[26rem] rounded-full bg-[radial-gradient(closest-side,rgba(255,210,122,0.18),transparent)]" />
+      <span aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:radial-gradient(#fff_1px,transparent_1px)] [background-size:22px_22px]" />
+      <FloatGlyph name="heart" size={34} className="pointer-events-none absolute left-5 top-28 opacity-70" />
+      <FloatGlyph name="sparkle" size={30} delay={1.2} className="pointer-events-none absolute right-6 top-40 opacity-80" />
 
       <div className="relative mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-5 pb-[max(env(safe-area-inset-bottom),20px)] pt-[max(env(safe-area-inset-top),18px)]">
         {logo && <div className="flex h-10 items-center justify-center">{logo}</div>}
 
+        {/* Who you're whispering */}
+        <motion.div initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mt-6 flex flex-col items-center text-center">
+          <span className="relative">
+            <span aria-hidden className="absolute -inset-1.5 rounded-full bg-[conic-gradient(from_200deg,#FFD27A,#FF5DAA,#8B6CFF,#FFD27A)] opacity-90" />
+            <span className="relative grid size-20 place-items-center rounded-full bg-[#2A0B1F] font-display text-3xl font-extrabold ring-4 ring-[#1A0612]">{profile.initial}</span>
+            <span className="absolute -bottom-1 -right-1 grid size-8 place-items-center rounded-full bg-white shadow-lg ring-2 ring-[#1A0612]"><Glyph name="whisper" size={20} /></span>
+          </span>
+          <p className="mt-3 text-sm font-bold text-white/70">giftnify.app/w/<span className="text-white">{profile.username}</span></p>
+        </motion.div>
+
         <AnimatePresence mode="wait">
           {sent ? (
-            <motion.div key="sent" initial={reduce ? false : { opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
-              className="flex flex-1 flex-col items-center justify-center py-10 text-center">
-              <motion.span initial={reduce ? false : { scale: 0.4, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 14 }}
-                className="grid size-24 place-items-center rounded-full bg-white shadow-[0_20px_50px_rgba(0,0,0,0.25)]">
-                <Check className="size-12 text-[#E5007D]" strokeWidth={3} aria-hidden />
-              </motion.span>
-              <h1 className="mt-7 font-display text-[2.6rem] font-extrabold leading-none">Sent!</h1>
-              <p className="mx-auto mt-3 max-w-xs text-white/85">@{profile.username} will get 2 hints to guess it's you. If they can't, your secret is safe, unless they pay to unlock it.</p>
-              <button type="button" onClick={() => setSent(false)} className="mt-8 h-14 w-full rounded-full bg-white/15 text-base font-extrabold ring-1 ring-inset ring-white/30 transition hover:bg-white/25">
-                Send another
-              </button>
-              <GetYourOwn href={ownHref} reduce={!!reduce} />
+            <motion.div key="sent" initial={reduce ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex flex-1 flex-col pt-8 text-center">
+              <motion.div initial={reduce ? false : { scale: 0.6, rotate: -8, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 240, damping: 16 }}
+                className="mx-auto grid size-28 place-items-center rounded-[2rem] bg-gradient-to-br from-[#FFD27A] to-[#FF9A3D] shadow-[0_20px_60px_rgba(255,170,60,0.35)]">
+                <VenetianMask className="size-14 text-[#2A0B1F]" aria-hidden />
+              </motion.div>
+              <h1 className="mt-7 font-display text-[2.4rem] font-extrabold leading-none">Whispered.</h1>
+              <p className="mx-auto mt-3 max-w-xs text-white/75">{profile.first_name} gets 2 hints and 2 guesses. Miss both, and you stay a mystery, unless they pay to find out.</p>
+              <div className="mt-8 grid gap-2.5">
+                <button type="button" onClick={() => setSent(false)} className="h-14 rounded-2xl bg-white/[0.08] text-base font-extrabold ring-1 ring-inset ring-white/15 transition hover:bg-white/[0.12]">
+                  Whisper {profile.first_name} again
+                </button>
+                <OwnLink href={ownHref} />
+              </div>
             </motion.div>
           ) : (
-            <motion.div key="form" initial={reduce ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex flex-1 flex-col pt-6">
+            <motion.div key="form" initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-1 flex-col">
+              {/* Their question, as a message from them */}
+              <motion.div initial={reduce ? false : { opacity: 0, x: -16, scale: 0.96 }} animate={{ opacity: 1, x: 0, scale: 1 }} transition={{ delay: 0.15, type: 'spring', stiffness: 220, damping: 20 }}
+                className="mt-7 flex items-end gap-2.5">
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#FF7AB8] to-[#B4005E] text-sm font-extrabold">{profile.initial}</span>
+                <div className="relative max-w-[85%] rounded-[1.4rem] rounded-bl-md bg-gradient-to-br from-[#FF4FA3] to-[#C2006A] px-5 py-3.5 shadow-[0_12px_30px_rgba(229,0,125,0.35)]">
+                  <p className="text-[11px] font-extrabold uppercase tracking-wider text-white/75">{profile.first_name} asks</p>
+                  <p className="mt-0.5 font-display text-xl font-extrabold leading-snug">{profile.prompt}</p>
+                </div>
+              </motion.div>
+
               {isOwner && (
-                <div className="mb-4 rounded-3xl bg-white/15 p-4 ring-1 ring-inset ring-white/25 backdrop-blur">
-                  <p className="text-sm font-extrabold">This is your whisper link</p>
-                  <p className="mt-0.5 text-xs text-white/80">Share it on your status. Anyone can send you an anonymous message.</p>
+                <div className="mt-6 rounded-[1.5rem] bg-white/[0.06] p-4 ring-1 ring-inset ring-white/12">
+                  <p className="font-display text-lg font-extrabold">This is your link</p>
+                  <p className="mt-0.5 text-sm text-white/70">Post it on your status. Every whisper lands in your inbox.</p>
                   <div className="mt-3 grid grid-cols-3 gap-2">
-                    <button type="button" onClick={copy} className="inline-flex h-11 items-center justify-center gap-1.5 rounded-2xl bg-white text-sm font-extrabold text-[#B4005E]">{copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}{copied ? 'Copied' : 'Copy'}</button>
-                    <button type="button" onClick={share} className="inline-flex h-11 items-center justify-center gap-1.5 rounded-2xl bg-white text-sm font-extrabold text-[#B4005E]"><Share2 className="size-4" aria-hidden />Share</button>
-                    <a href={ownHref} className="inline-flex h-11 items-center justify-center gap-1.5 rounded-2xl bg-ink text-sm font-extrabold text-white"><Inbox className="size-4" aria-hidden />Inbox</a>
+                    <button type="button" onClick={copy} className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-white text-sm font-extrabold text-[#2A0B1F]">{copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}{copied ? 'Copied' : 'Copy'}</button>
+                    <button type="button" onClick={share} className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-white text-sm font-extrabold text-[#2A0B1F]"><Share2 className="size-4" aria-hidden />Share</button>
+                    <a href={ownHref} className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#FFD27A] text-sm font-extrabold text-[#2A0B1F]"><Inbox className="size-4" aria-hidden />Inbox</a>
                   </div>
                 </div>
               )}
 
-              <form onSubmit={submit}>
-                <div className="overflow-hidden rounded-[1.75rem] shadow-[0_24px_60px_rgba(42,11,31,0.35)]">
-                  <div className="flex items-center gap-3 bg-white px-5 py-4 text-ink">
-                    <span className="grid size-12 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#FF7AB8] via-[#E5007D] to-[#7A1F5C] font-display text-xl font-extrabold text-white ring-2 ring-white shadow-md">
-                      {profile.initial}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-ink-soft">@{profile.username}</p>
-                      <p className="font-display text-[1.15rem] font-extrabold leading-snug">{profile.prompt}</p>
+              {/* Your reply, masked */}
+              <form onSubmit={submit} className="mt-6">
+                <div className={`rounded-[1.6rem] p-[1.5px] ${message.trim() ? 'bg-gradient-to-br from-[#FFD27A] via-[#FF5DAA] to-[#8B6CFF]' : 'bg-white/15'}`}>
+                  <div className="rounded-[1.5rem] bg-[#26091B]">
+                    <div className="flex items-center justify-between px-4 pt-3">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.08] px-2.5 py-1 text-xs font-extrabold text-white/85">
+                        <VenetianMask className="size-3.5 text-[#FFD27A]" aria-hidden /> You · hidden
+                      </span>
+                      <span className="text-xs font-bold tabular-nums text-white/40">{message.length}/{MAX}</span>
                     </div>
-                  </div>
-                  <div className="relative bg-white/80 backdrop-blur-xl">
-                    <label htmlFor="gn-link-msg" className="sr-only">Your anonymous message</label>
+                    <label htmlFor="gn-link-msg" className="sr-only">Your anonymous whisper</label>
                     <textarea
                       id="gn-link-msg"
                       ref={box}
                       value={message}
                       onChange={(e) => setMessage(e.target.value.slice(0, MAX))}
-                      disabled={!profile.open || isOwner}
-                      placeholder={isOwner ? 'Your friends type here…' : 'send me anonymous messages…'}
-                      rows={5}
-                      className="block min-h-[11rem] w-full resize-none bg-transparent px-5 pb-14 pt-4 text-[1.05rem] font-semibold text-ink outline-none placeholder:text-ink/40 disabled:opacity-60"
+                      disabled={!canWrite}
+                      placeholder={isOwner ? 'Friends type their whisper here…' : `Whisper something to ${profile.first_name}…`}
+                      rows={4}
+                      className="block min-h-[8.5rem] w-full resize-none bg-transparent px-4 pb-2 pt-2 text-[1.05rem] font-semibold leading-relaxed text-white outline-none placeholder:text-white/35 disabled:opacity-50"
                     />
-                    <motion.button
-                      key={spin}
-                      type="button"
-                      onClick={dice}
-                      disabled={!profile.open || isOwner}
-                      aria-label="Give me an idea"
-                      initial={reduce ? false : { rotate: -180, scale: 0.8 }}
-                      animate={{ rotate: 0, scale: 1 }}
-                      className="absolute bottom-3 right-3 grid size-11 place-items-center rounded-full bg-white text-[#E5007D] shadow-md ring-1 ring-black/5 transition active:scale-90 disabled:opacity-50"
-                    >
-                      <Dices className="size-6" aria-hidden />
-                    </motion.button>
-                    <span className="absolute bottom-4 left-5 text-xs font-bold tabular-nums text-ink/40">{message.length}/{MAX}</span>
+                    <div className="flex items-center gap-2 border-t border-white/[0.08] px-3 py-2.5">
+                      <motion.button key={spin} type="button" onClick={inspire} disabled={!canWrite}
+                        initial={reduce || spin === 0 ? false : { rotate: -30 }} animate={{ rotate: 0 }}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white/[0.08] px-3 text-xs font-extrabold text-white/90 transition hover:bg-white/[0.14] disabled:opacity-40">
+                        <Shuffle className="size-3.5" aria-hidden /> Inspire me
+                      </motion.button>
+                      <button type="button" onClick={() => setShowHints((v) => !v)} disabled={!canWrite} aria-expanded={showHints}
+                        className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-extrabold transition disabled:opacity-40 ${showHints || hintCount ? 'bg-[#FFD27A] text-[#2A0B1F]' : 'bg-white/[0.08] text-white/90 hover:bg-white/[0.14]'}`}>
+                        <Lightbulb className="size-3.5" aria-hidden /> Hints {hintCount ? `${hintCount}/2` : '(optional)'}
+                      </button>
+                    </div>
                   </div>
                 </div>
 
-                <p className="mt-3 flex items-center justify-center gap-1.5 text-sm font-bold text-white/90">
-                  <Lock className="size-4" aria-hidden /> anonymous whisper
-                </p>
+                <AnimatePresence initial={false}>
+                  {showHints && canWrite && (
+                    <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+                      <div className="mt-3 rounded-[1.4rem] bg-white/[0.05] p-3.5 ring-1 ring-inset ring-white/10">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="text-sm font-bold text-white/85">Clues they'll get, one per guess</p>
+                          <button type="button" onClick={() => setShowHints(false)} aria-label="Close hints" className="grid size-7 shrink-0 place-items-center rounded-full text-white/60 hover:bg-white/10"><X className="size-4" aria-hidden /></button>
+                        </div>
+                        <div className="mt-2.5 grid gap-2">
+                          {[0, 1].map((i) => (
+                            <label key={i} className="flex items-center gap-2.5 rounded-xl bg-white/[0.06] px-3 ring-1 ring-inset ring-white/10 focus-within:ring-[#FFD27A]">
+                              <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[#FFD27A] text-xs font-extrabold text-[#2A0B1F]">{i + 1}</span>
+                              <input value={hints[i]} maxLength={120} onChange={(e) => setHints((h) => h.map((x, j) => (j === i ? e.target.value : x)))}
+                                placeholder={i === 0 ? 'e.g. We met in school.' : 'A second clue'} aria-label={`Hint ${i + 1}`}
+                                className="h-11 min-w-0 flex-1 bg-transparent text-sm font-semibold text-white outline-none placeholder:text-white/35" />
+                            </label>
+                          ))}
+                        </div>
+                        <div className="mt-2.5 flex flex-wrap gap-1.5">
+                          {LINK_HINT_IDEAS.slice(0, 6).map((h) => (
+                            <button key={h} type="button" onClick={() => setHints((cur) => (cur[0] ? [cur[0], h] : [h, cur[1]]))}
+                              className="rounded-full bg-white/[0.07] px-2.5 py-1 text-[11px] font-bold text-white/80 hover:bg-white/[0.12]">+ {h}</button>
+                          ))}
+                        </div>
+                        <p className="mt-2 text-xs text-white/55">No hints? We'll give them the first letter of your name, then how long it is.</p>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
 
-                {!isOwner && profile.open && (
-                  <div className="mt-3">
-                    <button type="button" onClick={() => setShowHints((v) => !v)} aria-expanded={showHints}
-                      className="mx-auto flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold text-white/85 hover:bg-white/10">
-                      {showHints ? <ChevronDown className="size-4" aria-hidden /> : <Plus className="size-4" aria-hidden />} Add 2 hints so they can guess (optional)
-                    </button>
-                    <AnimatePresence initial={false}>
-                      {showHints && (
-                        <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-                          <div className="mt-2 grid gap-2 rounded-3xl bg-black/15 p-3 ring-1 ring-inset ring-white/15">
-                            {[0, 1].map((i) => (
-                              <input key={i} value={hints[i]} maxLength={120} onChange={(e) => setHints((h) => h.map((x, j) => (j === i ? e.target.value : x)))}
-                                placeholder={`Hint ${i + 1}${i === 0 ? ', e.g. We met in school.' : ''}`} aria-label={`Hint ${i + 1}`}
-                                className="h-11 rounded-2xl bg-white/90 px-4 text-sm font-semibold text-ink outline-none placeholder:text-ink/40 focus:ring-2 focus:ring-[#FFD27A]" />
-                            ))}
-                            <div className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5">
-                              {LINK_HINT_IDEAS.map((h) => (
-                                <button key={h} type="button" onClick={() => setHints((cur) => (cur[0] ? [cur[0], h] : [h, cur[1]]))}
-                                  className="shrink-0 rounded-full bg-white/15 px-3 py-1.5 text-xs font-bold text-white ring-1 ring-inset ring-white/20">{h}</button>
-                              ))}
-                            </div>
-                            <p className="px-1 text-xs text-white/75">Skip these and we'll add hints like the first letter of your name.</p>
-                          </div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
-                )}
-
-                {note && <p className="mt-3 rounded-2xl bg-white/15 px-4 py-2.5 text-center text-sm font-bold">{note}</p>}
-                {error && <p role="alert" className="mt-3 rounded-2xl bg-[#2A0B1F]/60 px-4 py-2.5 text-center text-sm font-bold text-[#FFC2DE]">{error}</p>}
+                {note && <p className="mt-3 rounded-xl bg-[#FFD27A]/15 px-4 py-2.5 text-center text-sm font-bold text-[#FFD27A]">{note}</p>}
+                {error && <p role="alert" className="mt-3 rounded-xl bg-[#FF5A7A]/15 px-4 py-2.5 text-center text-sm font-bold text-[#FFB3C3]">{error}</p>}
 
                 {!profile.open ? (
-                  <p className="mt-5 rounded-3xl bg-black/20 p-4 text-center font-bold">@{profile.username} isn't taking whispers right now.</p>
+                  <p className="mt-5 rounded-2xl bg-white/[0.06] p-4 text-center font-bold text-white/80">{profile.first_name} has paused whispers for now.</p>
                 ) : !isOwner && (
                   <motion.button type="submit" disabled={busy || message.trim().length < 2} whileTap={{ scale: 0.97 }}
-                    className="mt-5 inline-flex h-16 w-full items-center justify-center rounded-full bg-[#14060F] text-xl font-extrabold tracking-tight text-white shadow-[0_16px_36px_rgba(20,6,15,0.45)] transition disabled:opacity-60">
-                    {busy ? <Loader2 className="size-6 animate-spin" aria-hidden /> : 'Send!'}
+                    className="group mt-5 flex h-[3.75rem] w-full items-center justify-between rounded-2xl bg-gradient-to-r from-[#FFD27A] to-[#FF9A3D] pl-6 pr-2 text-left text-[#2A0B1F] shadow-[0_14px_36px_rgba(255,170,60,0.3)] transition disabled:opacity-50">
+                    <span className="font-display text-lg font-extrabold">{signedIn ? 'Whisper it' : 'Whisper it anonymously'}</span>
+                    <span className="grid size-11 place-items-center rounded-xl bg-[#2A0B1F] text-[#FFD27A] transition group-active:translate-x-0.5">
+                      {busy ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <Send className="size-5" aria-hidden />}
+                    </span>
                   </motion.button>
                 )}
+                {!isOwner && profile.open && <p className="mt-2.5 text-center text-xs font-semibold text-white/50">Your name is never shown unless they guess it, or unlock it.</p>}
               </form>
 
-              <div className="mt-auto pt-8 text-center">
-                <motion.p animate={reduce ? undefined : { y: [0, -3, 0] }} transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
-                  className="flex items-center justify-center gap-2 text-sm font-extrabold text-white">
-                  <Glyph name="whisper" size={20} />
-                  {count > 0 ? `${count.toLocaleString()} ${count === 1 ? 'person has' : 'people have'} whispered @${profile.username}` : `Be the first to whisper @${profile.username}`}
-                </motion.p>
-                {!isOwner && <GetYourOwn href={ownHref} reduce={!!reduce} />}
-                <p className="mt-5 flex items-center justify-center gap-4 text-xs font-bold text-white/70">
+              {/* Social proof + your own link */}
+              <div className="mt-auto pt-9">
+                <div className="flex items-center justify-center gap-3">
+                  <span className="flex -space-x-2.5" aria-hidden>
+                    {['#FF5DAA', '#8B6CFF', '#FFD27A'].map((c, i) => (
+                      <span key={c} className="grid size-8 place-items-center rounded-full text-xs font-extrabold text-[#2A0B1F] ring-2 ring-[#1A0612]" style={{ background: c, zIndex: 3 - i }}>?</span>
+                    ))}
+                  </span>
+                  <p className="text-sm font-bold text-white/85">
+                    {count > 0 ? <><span className="text-white">{count.toLocaleString()}</span> {count === 1 ? 'whisper' : 'whispers'} sent to {profile.first_name}</> : `Be the first to whisper ${profile.first_name}`}
+                  </p>
+                </div>
+                {!isOwner && <div className="mt-5"><OwnLink href={ownHref} /></div>}
+                <p className="mt-5 flex items-center justify-center gap-4 text-xs font-bold text-white/45">
                   <a href={termsHref} className="hover:text-white">Terms</a>
                   <a href={privacyHref} className="hover:text-white">Privacy</a>
                 </p>
@@ -250,11 +275,15 @@ export function WhisperLink({ profile, isOwner, signedIn, send, signUpHref, ownH
   );
 }
 
-function GetYourOwn({ href, reduce }: { href: string; reduce: boolean }) {
+function OwnLink({ href }: { href: string }) {
   return (
-    <motion.a href={href} animate={reduce ? undefined : { scale: [1, 1.03, 1] }} transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
-      className="mt-4 inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-white text-base font-extrabold text-[#B4005E] shadow-[0_12px_30px_rgba(42,11,31,0.3)]">
-      <Glyph name="sparkle" size={22} /> Get your own messages!
-    </motion.a>
+    <a href={href} className="group flex items-center gap-3 rounded-2xl bg-white p-2.5 pr-4 text-[#2A0B1F] shadow-[0_12px_30px_rgba(0,0,0,0.25)] transition active:scale-[0.99]">
+      <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#FFE3F1] to-[#FFF4DA]"><Glyph name="whisper" size={30} /></span>
+      <span className="min-w-0 flex-1 text-left">
+        <span className="block font-display text-[15px] font-extrabold leading-tight">Get your own whisper link</span>
+        <span className="block truncate text-xs font-semibold text-[#6E5A68]">Free · friends whisper you, you guess who</span>
+      </span>
+      <ArrowRight className="size-5 shrink-0 text-[#E5007D] transition group-hover:translate-x-0.5" aria-hidden />
+    </a>
   );
 }

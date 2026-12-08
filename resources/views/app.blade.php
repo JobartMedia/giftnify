@@ -8,10 +8,10 @@
     <meta name="description" content="Send mystery gifts with a personal video, voice note or letter. The sender and the gift stay hidden until the message plays.">
     <title inertia>Giftnify — More than a gift. It's a feeling.</title>
 
-    <link rel="icon" href="/favicon.ico" type="image/x-icon">
+    <link rel="icon" href="/favicon.ico?v=3d" type="image/x-icon">
     <!-- Installable app: same site, same data -->
-    <link rel="manifest" href="/manifest.webmanifest">
-    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+    <link rel="manifest" href="/manifest.webmanifest?v=3d">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=3d">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Giftnify">

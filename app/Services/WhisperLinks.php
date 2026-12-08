@@ -14,10 +14,10 @@ use Illuminate\Support\Str;
 class WhisperLinks
 {
     public const PROMPTS = [
-        'send me anonymous confessions',
+        'send me anonymous whispers',
         'tell me something you never told me',
         'what do you really think of me?',
-        'confess your crush on me',
+        'tell me your secret crush',
         'rate me 1 to 10, honestly',
         'ask me anything',
         'tell me a secret',
