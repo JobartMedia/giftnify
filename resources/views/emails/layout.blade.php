@@ -8,6 +8,9 @@
         <tr><td>@yield('body')</td></tr>
       </table>
       <p style="font-size:12px;color:#6E5A68;margin-top:16px">More than a gift. It's a feeling.</p>
+      @isset($unsubscribeUrl)
+        <p style="font-size:12px;color:#6E5A68;margin-top:4px">You got this because of activity on Giftnify (giftnify.app). <a href="{{ $unsubscribeUrl }}" style="color:#6E5A68">Unsubscribe</a></p>
+      @endisset
     </td></tr>
   </table>
 </body>

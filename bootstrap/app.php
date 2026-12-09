@@ -31,6 +31,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'api/webhook/*',
             'api/public/payments/webhook/*',
             'webhook/*',
+            'email/unsubscribe/*',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

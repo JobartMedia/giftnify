@@ -122,14 +122,33 @@ class DeliveryService
         }
     }
 
-    /** Sends a plain-text + HTML email using the app's mailer. */
-    public static function sendEmail(string $to, string $subject, string $view, array $data): void
+    /**
+     * Sends an HTML email using the app's mailer. Every email carries an
+     * unsubscribe link (and one-click List-Unsubscribe headers); addresses on
+     * the do-not-email list are skipped, except $essential emails such as a
+     * code the person has just asked for.
+     */
+    public static function sendEmail(string $to, string $subject, string $view, array $data, bool $essential = false): void
     {
         if (!config('services.email_delivery')) {
             throw new \RuntimeException('Email provider is not configured.');
         }
-        Mail::send(['html' => $view], $data, function ($m) use ($to, $subject) {
+        $to = trim($to);
+        if (!filter_var($to, FILTER_VALIDATE_EMAIL)) {
+            Log::info('Email skipped: invalid address');
+            return;
+        }
+        if (!$essential && EmailSuppression::isSuppressed($to)) {
+            Log::info('Email skipped: address is on the do-not-email list');
+            return;
+        }
+        $unsubscribe = EmailSuppression::unsubscribeUrl($to);
+        $data['unsubscribeUrl'] = $unsubscribe;
+        Mail::send(['html' => $view], $data, function ($m) use ($to, $subject, $unsubscribe) {
             $m->to($to)->subject($subject);
+            $headers = $m->getSymfonyMessage()->getHeaders();
+            $headers->addTextHeader('List-Unsubscribe', '<' . $unsubscribe . '>');
+            $headers->addTextHeader('List-Unsubscribe-Post', 'List-Unsubscribe=One-Click');
         });
     }
 }

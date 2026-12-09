@@ -8,6 +8,7 @@ interface Settings {
   key_set: boolean; key_ending: string | null; sender_email: string; sender_name: string; enabled: boolean;
   sms_enabled: boolean; sms_sender: string; email_ready: boolean; sms_ready: boolean;
   account: { email?: string; company?: string; sms_credits?: number | null } | null;
+  webhook_url: string; suppressed: number;
 }
 
 const csrf = (): Record<string, string> => {
@@ -118,6 +119,17 @@ export default function BrevoSettings({ settings, adminEmail }: { settings: Sett
           <div className="mt-6 flex flex-wrap gap-3">
             <button type="button" onClick={() => save()} disabled={saving} className="rounded-xl bg-white px-5 py-2.5 text-sm font-bold text-[#07040d] hover:bg-white/90 disabled:opacity-50">{saving ? 'Checking with Brevo…' : 'Save'}</button>
             {settings.key_set && <button type="button" onClick={() => { if (confirm('Disconnect Brevo? Email delivery will stop.')) save({ clear_key: true, api_key: '' }); }} className="text-sm font-semibold text-white/50 hover:text-white">Disconnect</button>}
+          </div>
+        </section>
+
+        <section className={box}>
+          <h2 className="text-lg font-extrabold text-white">Unsubscribes and bounces</h2>
+          <p className="mt-1 text-sm text-white/60">Every Giftnify email has an Unsubscribe link (and one-click unsubscribe for Gmail and Yahoo). Addresses that unsubscribe, bounce, complain or are invalid go on the do-not-email list and are skipped. Codes people ask for themselves still go out.</p>
+          <p className="mt-3 text-sm font-bold text-white">{settings.suppressed} {settings.suppressed === 1 ? 'address' : 'addresses'} on the do-not-email list</p>
+          <p className="mt-4 text-sm font-semibold text-white/80">Brevo webhook (Transactional → Settings → Webhooks): tick hard bounce, spam, blocked, invalid email and unsubscribed, and use this URL:</p>
+          <div className="mt-2 flex items-center gap-2">
+            <code className="min-w-0 flex-1 truncate rounded-lg bg-black/40 px-3 py-2 text-xs text-white/80">{settings.webhook_url}</code>
+            <button type="button" onClick={() => { navigator.clipboard?.writeText(settings.webhook_url); toast.success('Copied.'); }} className="shrink-0 rounded-lg border border-white/15 px-3 py-2 text-xs font-bold text-white hover:bg-white/10">Copy</button>
           </div>
         </section>
       </div>

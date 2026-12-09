@@ -43,6 +43,11 @@ Route::post('/gift/verify-bank', [RedemptionController::class, 'verifyBank'])->n
 
 Route::post('/gift/{token}/reveal-sender', [\App\Http\Controllers\WhisperLinkController::class, 'buyReveal'])->middleware(['account:receive', 'throttle:10,1']);
 
+// Email unsubscribe (signed links in every email) and Brevo bounce/complaint webhook.
+Route::get('/email/unsubscribe/{e}', [\App\Http\Controllers\EmailPreferencesController::class, 'show'])->middleware('signed')->name('email.unsubscribe');
+Route::post('/email/unsubscribe/{e}', [\App\Http\Controllers\EmailPreferencesController::class, 'unsubscribe'])->middleware(['signed', 'throttle:30,1']);
+Route::post('/webhook/brevo/{token}', [\App\Http\Controllers\EmailPreferencesController::class, 'brevo'])->middleware('throttle:120,1');
+
 // Personal whisper links, like NGL: giftnify.app/w/name
 Route::get('/w/{username}', [\App\Http\Controllers\WhisperLinkController::class, 'show'])->where('username', '[A-Za-z0-9_]{3,30}')->name('whisper.link');
 Route::post('/w/{username}', [\App\Http\Controllers\WhisperLinkController::class, 'send'])->where('username', '[A-Za-z0-9_]{3,30}')->middleware(['account:send', 'throttle:20,1']);

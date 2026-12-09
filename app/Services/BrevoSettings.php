@@ -68,6 +68,8 @@ class BrevoSettings
             'email_ready' => self::emailReady(),
             'sms_ready' => self::smsReady(),
             'account' => $s['account'] ?? null,
+            'webhook_url' => EmailSuppression::webhookUrl(),
+            'suppressed' => EmailSuppression::count(),
         ];
     }
 
