@@ -53,11 +53,7 @@ export default function CreatorShow({ creator }: any) {
 
   return (
     <AppLayout>
-      <Head title={`Giftnify ${creator.name}`}>
-        <meta name="description" content={`Send ${creator.name} a mystery gift on Giftnify.`} />
-        <meta property="og:title" content={`Giftnify ${creator.name}`} />
-        <meta property="og:description" content={creator.bio || `Send ${first} a mystery gift.`} />
-      </Head>
+      <Head title={`Giftnify ${first} 🎁`} />
 
       <div className="mx-auto max-w-lg pb-16">
         {/* Profile */}

@@ -7,8 +7,10 @@ use App\Models\User;
 use Illuminate\Support\Str;
 
 /**
- * Personal whisper links, like NGL: giftnify.app/w/{username}. Anyone with an
- * account can send the owner an anonymous message. The owner reads it, gets
+ * Personal whisper links, like NGL: giftnify.app/w/{username}. Anyone can send
+ * the owner an anonymous message, even before signing up: a guest gets a claim
+ * token, and signing up later attaches the whisper to their account (so the
+ * owner can guess them, and they hear how it landed). The owner reads it, gets
  * two hints to guess who it was, and can pay a small fee to find out.
  */
 class WhisperLinks
@@ -39,7 +41,7 @@ class WhisperLinks
         $base = Str::of(Str::ascii((string)($u->name ?: Str::before((string)$u->email, '@'))))->lower()->replaceMatches('/[^a-z0-9]+/', '')->limit(18, '')->toString();
         if (mb_strlen($base) < 3) $base = 'giftnify';
         $name = $base;
-        for ($i = 0; User::where('username', $name)->where('id', '!=', $u->id)->exists(); $i++) {
+        for ($i = 0; in_array($name, Profiles::RESERVED, true) || User::where('username', $name)->where('id', '!=', $u->id)->exists(); $i++) {
             $name = $base . random_int(10, 9999);
             if ($i > 20) { $name = $base . Str::lower(Str::random(6)); break; }
         }
@@ -74,40 +76,50 @@ class WhisperLinks
      * Send an anonymous message through the owner's link.
      * @return array{gift: ?Gift, error: ?string}
      */
-    public static function send(User $sender, User $owner, string $message, array $hints, ?string $prompt): array
+    public static function send(?User $sender, User $owner, string $message, array $hints, ?string $prompt, ?string $ipHash = null): array
     {
         if (!($owner->whisper_link_on ?? true)) return ['gift' => null, 'error' => "@{$owner->username} isn't taking whispers right now."];
-        if ($sender->id === $owner->id) return ['gift' => null, 'error' => "This is your own link. Share it so friends can whisper you."];
+        if ($sender && $sender->id === $owner->id) return ['gift' => null, 'error' => "This is your own link. Share it so friends can whisper you."];
+        if (!$sender && !$ipHash) return ['gift' => null, 'error' => 'Please try again.'];
 
-        $today = Gift::where('sender_id', $sender->id)->whereNotNull('whisper_type')->where('created_at', '>', now()->subDay())->count();
+        $mine = fn () => $sender
+            ? Gift::where('sender_id', $sender->id)
+            : Gift::where('sender_ip_hash', $ipHash)->whereNull('sender_id');
+
+        $today = $mine()->whereNotNull('whisper_type')->where('created_at', '>', now()->subDay())->count();
         if ($today >= Whispers::DAILY_LIMIT) return ['gift' => null, 'error' => "You've sent a lot of whispers today. Try again tomorrow."];
 
-        $toOwner = Gift::where('sender_id', $sender->id)->where('recipient_user_id', $owner->id)->whereNotNull('whisper_type');
-        if ((clone $toOwner)->where('forgiveness', 'stop')->exists()) {
+        $toOwner = $mine()->where('recipient_user_id', $owner->id)->whereNotNull('whisper_type');
+        $stopped = (clone $toOwner)->where('forgiveness', 'stop')->exists()
+            || ($ipHash && Gift::where('sender_ip_hash', $ipHash)->where('recipient_user_id', $owner->id)->where('forgiveness', 'stop')->exists());
+        if ($stopped) {
             return ['gift' => null, 'error' => 'They asked not to receive more whispers from you. Please give them space.'];
         }
         if ((clone $toOwner)->where('created_at', '>', now()->subDay())->count() >= self::PER_RECEIVER_DAILY) {
             return ['gift' => null, 'error' => "You've whispered @{$owner->username} a lot today. Try again tomorrow."];
         }
 
-        $senderName = $sender->name ?: Str::before((string)$sender->email, '@');
-        [$clean, $err] = GuessGame::cleanHints($hints, $senderName, []);
+        // Guests have no name yet: their name hints are added when they claim the whisper.
+        $senderName = $sender ? ($sender->name ?: Str::before((string)$sender->email, '@')) : 'Anonymous';
+        [$clean, $err] = GuessGame::cleanHints($hints, $sender ? $senderName : '', []);
         if ($err) return ['gift' => null, 'error' => $err];
-        $clean = GuessGame::autoHints($senderName, $clean);
+        if ($sender) $clean = GuessGame::autoHints($senderName, $clean);
 
         $prompt = $prompt && in_array($prompt, array_merge(self::PROMPTS, [self::prompt($owner)]), true) ? $prompt : self::prompt($owner);
 
         $gift = Gift::create([
             'token' => Gift::generateSecureToken(12),
-            'sender_id' => $sender->id,
+            'sender_id' => $sender?->id,
             'sender_name' => $senderName,
+            'claim_token' => $sender ? null : Str::random(48),
+            'sender_ip_hash' => $ipHash,
             'recipient_user_id' => $owner->id,
             'recipient_name' => explode(' ', trim((string)$owner->name))[0] ?: $owner->username,
             'recipient_contact' => $owner->email,
             'occasion' => 'Anonymous message',
             'whisper_type' => 'confess',
             'link_prompt' => $prompt,
-            'sender_hint' => $clean[0],
+            'sender_hint' => $clean[0] ?? null,
             'message_type' => 'text',
             'message_text' => trim($message),
             'currency' => 'NGN',
@@ -134,6 +146,32 @@ class WhisperLinks
             }
         }
         return ['gift' => $gift, 'error' => null];
+    }
+
+    /**
+     * A guest signed up after whispering: attach their whispers to the account,
+     * so the receiver can guess them and they hear how it landed.
+     * @param string[] $tokens
+     */
+    public static function claim(User $u, array $tokens): int
+    {
+        $tokens = array_values(array_filter($tokens, fn ($t) => is_string($t) && strlen($t) === 48));
+        if (!$tokens) return 0;
+        $name = $u->name ?: Str::before((string)$u->email, '@');
+        $n = 0;
+        foreach (Gift::whereIn('claim_token', $tokens)->whereNull('sender_id')->get() as $g) {
+            if ($g->recipient_user_id === $u->id) { $g->forceFill(['claim_token' => null])->save(); continue; }
+            $g->forceFill([
+                'sender_id' => $u->id,
+                'sender_name' => $name,
+                'guess_hints' => GuessGame::autoHints($name, (array)($g->guess_hints ?? [])),
+                'claim_token' => null,
+            ]);
+            $g->sender_hint = $g->guess_hints[0] ?? null;
+            $g->save();
+            $n++;
+        }
+        return $n;
     }
 
     /** Whispers addressed to this user: through their link, or sent to their email/phone. */

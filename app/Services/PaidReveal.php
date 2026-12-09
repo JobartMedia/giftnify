@@ -13,8 +13,8 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * "Didn't guess it? Pay to find out." The receiver of an anonymous whisper pays
- * a small fee (₦100 by default, set in Admin → Site content) in their own
- * currency, and the sender's name is shown. The sender is told.
+ * a small fee (₦500 in Nigeria, $2 everywhere else; set in Admin → Site content),
+ * and the sender's name is shown. The sender is told. Or they wait a week for 2 new guesses.
  */
 class PaidReveal
 {
@@ -23,8 +23,15 @@ class PaidReveal
 
     public static function priceNgn(): float
     {
-        $p = (float)(CmsSetting::get('reveal_price_ngn', 100) ?? 100);
-        return $p > 0 ? $p : 100;
+        $p = (float)(CmsSetting::get('reveal_price_ngn', 500) ?? 500);
+        return $p > 0 ? $p : 500;
+    }
+
+    /** Price outside Nigeria, charged in US dollars. */
+    public static function priceUsd(): float
+    {
+        $p = (float)(CmsSetting::get('reveal_price_usd', 2) ?? 2);
+        return $p > 0 ? $p : 2;
     }
 
     public static function enabled(): bool
@@ -35,7 +42,7 @@ class PaidReveal
     /** Can this whisper still be unmasked by paying? */
     public static function eligible(Gift $gift): bool
     {
-        return self::enabled() && $gift->whisper_type && $gift->reveal_mode === 'guess' && $gift->isAnonymous();
+        return self::enabled() && $gift->whisper_type && $gift->reveal_mode === 'guess' && $gift->isAnonymous() && $gift->sender_id;
     }
 
     /** The receiver's currency: their own choice, else where they are. */
@@ -52,10 +59,9 @@ class PaidReveal
     public static function quote(string $currency): array
     {
         $per = CmsCurrency::pluck('per_usd', 'code')->map(fn ($r) => (float)$r);
-        if (empty($per[$currency]) || empty($per['NGN'])) $currency = 'NGN';
-        $dec = (int)(CmsCurrency::where('code', $currency)->value('decimals') ?? 2);
-        $amount = $currency === 'NGN' ? self::priceNgn() : round(self::priceNgn() * $per[$currency] / $per['NGN'], $dec);
-        $amount = max($amount, $dec === 0 ? 1 : 0.01);
+        // Nigeria pays in naira; everyone else pays a flat price in US dollars.
+        $currency = $currency === 'NGN' || empty($per['USD']) ? 'NGN' : 'USD';
+        $amount = $currency === 'NGN' ? self::priceNgn() : self::priceUsd();
 
         $plan = PaymentService::chargePlan($currency) ?? ['currency' => 'NGN', 'rate' => $currency === 'NGN' ? 1.0 : ($per['NGN'] / max($per[$currency], 1e-9))];
         $cdec = (int)(CmsCurrency::where('code', $plan['currency'])->value('decimals') ?? 2);

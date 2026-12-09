@@ -1,3 +1,4 @@
+import { PasswordInput } from '../../Components/PasswordInput';
 import React, { useState } from 'react';
 import { GoogleSignIn } from '../../Components/GoogleSignIn';
 import { Head, Link, useForm } from '@inertiajs/react';
@@ -56,8 +57,9 @@ export default function Login({ redirect }: { redirect?: string }) {
               </label>
               <div className="relative">
                 <Lock className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-[#7B6674]" />
-                <input
-                  type="password"
+                <PasswordInput
+                  id="password"
+                  autoComplete="current-password"
                   required
                   placeholder="••••••••"
                   value={data.password}
@@ -67,7 +69,7 @@ export default function Login({ redirect }: { redirect?: string }) {
               </div>
               {errors.password && <p className="text-xs text-red-500 mt-1 font-semibold">{errors.password}</p>}
               <div className="mt-2 text-right">
-                <Link href="/forgot-password" className="text-xs font-bold text-[#B4005E] hover:underline">Forgot password?</Link>
+                <Link href="/forgot-password" className="inline-block py-1 text-sm font-bold text-[#B4005E] hover:underline">Forgot password? Reset it</Link>
               </div>
             </div>
 

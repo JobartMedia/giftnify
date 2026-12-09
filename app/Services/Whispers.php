@@ -133,11 +133,11 @@ class Whispers
         $first = explode(' ', trim((string)$gift->recipient_name))[0] ?: 'They';
 
         [$subject, $body] = match ($gift->forgiveness) {
-            'forgiven' => ["{$first} forgave you ❤️", 'Your Sorry Whisper landed. Now follow it up: a call, a visit, or simply doing what you promised.'],
+            'forgiven' => ["{$first} forgave you ❤️", 'Your Apology Whisper landed. Now follow it up: a call, a visit, or simply doing what you promised.'],
             'mutual' => ["{$first} says the feeling's mutual 💘", $gift->reveal_on_forgive ? 'They now know it was you. Your move: say hi!' : "They don't know it's you yet. Send another whisper, or tell them yourself."],
             'friends' => ["{$first} answered your Crush Whisper", "They'd like to stay friends. That took courage to send, and it was kind of them to answer honestly."],
             'love' => ["Your whisper made {$first}'s day ❤️", 'They read it and sent you a heart back.'],
-            'time' => ["{$first} saw your Sorry Whisper", "They're not ready yet, and that's okay. Give them space; we'll tell you if that changes."],
+            'time' => ["{$first} saw your Apology Whisper", "They're not ready yet, and that's okay. Give them space; we'll tell you if that changes."],
             'stop' => ["{$first} asked for space", "They've asked not to receive more whispers from you. Please respect that."],
             default => [null, null],
         };

@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowRight, ArrowUpRight, CalendarDays, Play, Video, Send, KeyRound } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CalendarDays, Video, Send, KeyRound } from "lucide-react";
+import { Glyph } from "@/components/giftnify/icons/Glyph";
 import { AppShell, Avatar, Btn } from "@/components/giftnify/ui";
 import { useContacts } from "@/lib/contacts";
 import { useContent } from "@/lib/content";
@@ -25,7 +26,6 @@ export const Route = createFileRoute("/")({
   component: Home,
 });
 
-const SAMPLE_TOKEN = "demo-x7Kp2qLm9Vt4";
 
 const STEPS = [
   { art: "video", title: "Record your message", body: "Film a short video, record a voice note or write a letter. Gift Ideas can help you find the words." },
@@ -72,9 +72,9 @@ function Home() {
               {text.home_cta}
               <ArrowRight className="size-5 transition-transform duration-300 group-hover:translate-x-1" aria-hidden />
             </Link>
-            <Link to="/gift/$token" params={{ token: SAMPLE_TOKEN }} className="inline-flex h-14 items-center justify-center gap-2 rounded-full border border-border bg-card px-6 text-base font-bold transition hover:border-foreground/25 active:scale-[0.98]">
-              <Play className="size-4 fill-primary text-primary" aria-hidden />
-              Open a sample gift
+            <Link to="/whisper" className="inline-flex h-14 items-center justify-center gap-2 rounded-full border border-border bg-card px-6 text-base font-bold transition hover:border-foreground/25 active:scale-[0.98]">
+              <Glyph name="whisper" size={22} />
+              Send a whisper
             </Link>
           </div>
 
@@ -94,7 +94,6 @@ function Home() {
 
         <RevealStage
           icon={art}
-          sampleHref={`/gift/${SAMPLE_TOKEN}`}
           renderLink={(href, className, children) => <Link to={href as "/"} className={className}>{children}</Link>}
         />
       </section>

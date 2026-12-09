@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { ArrowRight, Check, Copy, Inbox, Lightbulb, Loader2, Send, Share2, Shuffle, VenetianMask, X } from 'lucide-react';
+import { ArrowRight, Bell, Check, Copy, Eye, Inbox, Lightbulb, Loader2, MessageCircleHeart, Send, Share2, Shuffle, VenetianMask, X } from 'lucide-react';
 import { Glyph } from '../icons/Glyph';
 import { FloatGlyph } from '../motion/Motion';
 import { LINK_HINT_IDEAS, LINK_IDEAS } from './whispers';
@@ -14,7 +14,31 @@ import { LINK_HINT_IDEAS, LINK_IDEAS } from './whispers';
  */
 
 export interface LinkProfile { username: string; first_name: string; initial: string; prompt: string; count: number; open: boolean }
-export type LinkSendResult = { ok: true; count?: number } | { ok: false; error: string; needsAccount?: boolean };
+export type LinkSendResult = { ok: true; count?: number; claimToken?: string | null } | { ok: false; error: string; needsAccount?: boolean };
+
+/* Whispers sent before signing up. Signing up claims them, so the sender hears how it landed. */
+const CLAIMS = 'giftnify.whisperClaims';
+export function storeClaim(token: string, username: string) {
+  try {
+    const all = JSON.parse(localStorage.getItem(CLAIMS) || '[]');
+    const list = Array.isArray(all) ? all : [];
+    list.push({ t: token, u: username });
+    localStorage.setItem(CLAIMS, JSON.stringify(list.slice(-20)));
+  } catch { /* fine */ }
+}
+export function pendingClaims(): { t: string; u: string }[] {
+  try { const a = JSON.parse(localStorage.getItem(CLAIMS) || '[]'); return Array.isArray(a) ? a.filter((x) => x && typeof x.t === 'string') : []; } catch { return []; }
+}
+/** Call once signed in. Returns the usernames whose whispers are now yours. */
+export async function claimPending(post: (tokens: string[]) => Promise<unknown>): Promise<string[]> {
+  const list = pendingClaims();
+  if (!list.length) return [];
+  try {
+    await post(list.map((x) => x.t));
+    localStorage.removeItem(CLAIMS);
+    return [...new Set(list.map((x) => x.u))];
+  } catch { return []; }
+}
 
 interface Props {
   profile: LinkProfile;
@@ -29,12 +53,14 @@ interface Props {
   logo?: ReactNode;
   termsHref?: string;
   privacyHref?: string;
+  /** Attach whispers sent before signing up. */
+  claim?: (tokens: string[]) => Promise<unknown>;
 }
 
 const DRAFT = 'giftnify.linkDraft';
 const MAX = 600;
 
-export function WhisperLink({ profile, isOwner, signedIn, send, signUpHref, ownHref, linkUrl, logo, termsHref = '/terms', privacyHref = '/privacy' }: Props) {
+export function WhisperLink({ profile, isOwner, signedIn, send, signUpHref, ownHref, linkUrl, logo, termsHref = '/terms', privacyHref = '/privacy', claim }: Props) {
   const reduce = useReducedMotion();
   const [message, setMessage] = useState('');
   const [hints, setHints] = useState<string[]>(['', '']);
@@ -43,12 +69,21 @@ export function WhisperLink({ profile, isOwner, signedIn, send, signUpHref, ownH
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  const [sentAsGuest, setSentAsGuest] = useState(false);
   const [count, setCount] = useState(profile.count);
   const [copied, setCopied] = useState(false);
   const [spin, setSpin] = useState(0);
   const box = useRef<HTMLTextAreaElement>(null);
   const canWrite = profile.open && !isOwner;
   const hintCount = hints.filter((h) => h.trim()).length;
+
+  // Signed up after whispering: the whispers are theirs now.
+  useEffect(() => {
+    if (!signedIn || !claim) return;
+    claimPending(claim).then((names) => {
+      if (names.length) setNote(`Your whisper${names.length > 1 ? 's are' : ' is'} linked to you now. We'll tell you the moment ${names.length > 1 ? 'they react' : '@' + names[0] + ' reacts'}.`);
+    });
+  }, [signedIn, claim]);
 
   // Came back from signing up: the message they typed is waiting.
   useEffect(() => {
@@ -77,11 +112,12 @@ export function WhisperLink({ profile, isOwner, signedIn, send, signUpHref, ownH
     const m = message.trim();
     if (m.length < 2 || busy) return;
     setError(null);
-    if (!signedIn) { keepDraft(m); window.location.href = signUpHref; return; }
     setBusy(true);
     try {
       const r = await send({ message: m, hints: hints.map((h) => h.trim()).filter(Boolean), prompt: profile.prompt });
       if (r.ok) {
+        if (r.claimToken) storeClaim(r.claimToken, profile.username);
+        setSentAsGuest(!signedIn);
         setSent(true);
         if (r.count) setCount(r.count);
         setMessage(''); setHints(['', '']); setShowHints(false); setNote(null);
@@ -134,14 +170,46 @@ export function WhisperLink({ profile, isOwner, signedIn, send, signUpHref, ownH
                 className="mx-auto grid size-28 place-items-center rounded-[2rem] bg-gradient-to-br from-[#FFD27A] to-[#FF9A3D] shadow-[0_20px_60px_rgba(255,170,60,0.35)]">
                 <VenetianMask className="size-14 text-[#2A0B1F]" aria-hidden />
               </motion.div>
-              <h1 className="mt-7 font-display text-[2.4rem] font-extrabold leading-none">Whispered.</h1>
-              <p className="mx-auto mt-3 max-w-xs text-white/75">{profile.first_name} gets 2 hints and 2 guesses. Miss both, and you stay a mystery, unless they pay to find out.</p>
-              <div className="mt-8 grid gap-2.5">
-                <button type="button" onClick={() => setSent(false)} className="h-14 rounded-2xl bg-white/[0.08] text-base font-extrabold ring-1 ring-inset ring-white/15 transition hover:bg-white/[0.12]">
-                  Whisper {profile.first_name} again
-                </button>
-                <OwnLink href={ownHref} />
-              </div>
+              <h1 className="mt-7 font-display text-[2.4rem] font-extrabold leading-none">Whispered. 🤫</h1>
+              {sentAsGuest ? (
+                <>
+                  <p className="mx-auto mt-3 max-w-xs text-white/80">Any second now, {profile.first_name} opens it… and starts wondering who you are.</p>
+                  {/* Curiosity: they'll want to see what happens next */}
+                  <div className="mt-7 rounded-[1.6rem] bg-gradient-to-br from-[#FFD27A] via-[#FF5DAA] to-[#8B6CFF] p-[1.5px] text-left">
+                    <div className="rounded-[1.5rem] bg-[#26091B] p-5">
+                      <p className="font-display text-xl font-extrabold leading-tight">Will {profile.first_name} guess it was you?</p>
+                      <p className="mt-1 text-sm text-white/70">Only you can find out. Create your free account and we'll show you:</p>
+                      <ul className="mt-3.5 grid gap-2.5 text-sm font-bold">
+                        <li className="flex items-center gap-2.5"><span className="grid size-8 shrink-0 place-items-center rounded-full bg-white/[0.08]"><Eye className="size-4 text-[#FFD27A]" aria-hidden /></span>The moment {profile.first_name} reads it</li>
+                        <li className="flex items-center gap-2.5"><span className="grid size-8 shrink-0 place-items-center rounded-full bg-white/[0.08]"><MessageCircleHeart className="size-4 text-[#FF8FC6]" aria-hidden /></span>Their reaction and reply</li>
+                        <li className="flex items-center gap-2.5"><span className="grid size-8 shrink-0 place-items-center rounded-full bg-white/[0.08]"><Bell className="size-4 text-[#B9A6FF]" aria-hidden /></span>Whether they guessed you, or paid to unmask you</li>
+                      </ul>
+                      <a href={signUpHref} className="group mt-5 flex h-14 items-center justify-between rounded-2xl bg-gradient-to-r from-[#FFD27A] to-[#FF9A3D] pl-5 pr-2 text-[#2A0B1F]">
+                        <span className="font-display text-base font-extrabold">See {profile.first_name}'s reaction</span>
+                        <span className="grid size-10 place-items-center rounded-xl bg-[#2A0B1F] text-[#FFD27A]"><ArrowRight className="size-5 transition group-hover:translate-x-0.5" aria-hidden /></span>
+                      </a>
+                      <p className="mt-2 text-center text-xs font-semibold text-white/55">Free · 20 seconds · {profile.first_name} still won't see your name</p>
+                    </div>
+                  </div>
+                  <div className="mt-6 text-left">
+                    <p className="text-center text-sm font-bold text-white/80">Your turn: what would your friends never say to your face?</p>
+                    <div className="mt-3"><OwnLink href={ownHref} /></div>
+                  </div>
+                  <button type="button" onClick={() => setSent(false)} className="mt-5 text-sm font-bold text-white/60 underline-offset-4 hover:text-white hover:underline">
+                    Whisper {profile.first_name} something else
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p className="mx-auto mt-3 max-w-xs text-white/75">{profile.first_name} gets 2 hints and 2 guesses. Miss both, and you stay a mystery, unless they pay to find out. We'll tell you how it lands.</p>
+                  <div className="mt-8 grid gap-2.5">
+                    <button type="button" onClick={() => setSent(false)} className="h-14 rounded-2xl bg-white/[0.08] text-base font-extrabold ring-1 ring-inset ring-white/15 transition hover:bg-white/[0.12]">
+                      Whisper {profile.first_name} again
+                    </button>
+                    <OwnLink href={ownHref} />
+                  </div>
+                </>
+              )}
             </motion.div>
           ) : (
             <motion.div key="form" initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-1 flex-col">
@@ -226,7 +294,7 @@ export function WhisperLink({ profile, isOwner, signedIn, send, signUpHref, ownH
                               className="rounded-full bg-white/[0.07] px-2.5 py-1 text-[11px] font-bold text-white/80 hover:bg-white/[0.12]">+ {h}</button>
                           ))}
                         </div>
-                        <p className="mt-2 text-xs text-white/55">No hints? We'll give them the first letter of your name, then how long it is.</p>
+                        <p className="mt-2 text-xs text-white/55">{signedIn ? "No hints? We'll give them the first letter of your name, then how long it is." : 'No account needed to send. Sign up after, and we add name hints so they can play.'}</p>
                       </div>
                     </motion.div>
                   )}
@@ -240,13 +308,13 @@ export function WhisperLink({ profile, isOwner, signedIn, send, signUpHref, ownH
                 ) : !isOwner && (
                   <motion.button type="submit" disabled={busy || message.trim().length < 2} whileTap={{ scale: 0.97 }}
                     className="group mt-5 flex h-[3.75rem] w-full items-center justify-between rounded-2xl bg-gradient-to-r from-[#FFD27A] to-[#FF9A3D] pl-6 pr-2 text-left text-[#2A0B1F] shadow-[0_14px_36px_rgba(255,170,60,0.3)] transition disabled:opacity-50">
-                    <span className="font-display text-lg font-extrabold">{signedIn ? 'Whisper it' : 'Whisper it anonymously'}</span>
+                    <span className="font-display text-lg font-extrabold">Whisper it anonymously</span>
                     <span className="grid size-11 place-items-center rounded-xl bg-[#2A0B1F] text-[#FFD27A] transition group-active:translate-x-0.5">
                       {busy ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <Send className="size-5" aria-hidden />}
                     </span>
                   </motion.button>
                 )}
-                {!isOwner && profile.open && <p className="mt-2.5 text-center text-xs font-semibold text-white/50">Your name is never shown unless they guess it, or unlock it.</p>}
+                {!isOwner && profile.open && <p className="mt-2.5 text-center text-xs font-semibold text-white/50">{signedIn ? 'Your name is never shown unless they guess it, or unlock it.' : 'No sign-up needed. 100% anonymous.'}</p>}
               </form>
 
               {/* Social proof + your own link */}
@@ -281,7 +349,7 @@ function OwnLink({ href }: { href: string }) {
       <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#FFE3F1] to-[#FFF4DA]"><Glyph name="whisper" size={30} /></span>
       <span className="min-w-0 flex-1 text-left">
         <span className="block font-display text-[15px] font-extrabold leading-tight">Get your own whisper link</span>
-        <span className="block truncate text-xs font-semibold text-[#6E5A68]">Free · friends whisper you, you guess who</span>
+        <span className="block truncate text-xs font-semibold text-[#6E5A68]">Free · find out what people really think of you</span>
       </span>
       <ArrowRight className="size-5 shrink-0 text-[#E5007D] transition group-hover:translate-x-0.5" aria-hidden />
     </a>

@@ -101,8 +101,12 @@ export interface RevealData {
   revealOnForgive?: boolean;
   whisperType?: string | null;
   free?: boolean;
-  /** Still anonymous: the price to unlock their name, e.g. "₦100". */
+  /** Still anonymous: the price to unlock their name, e.g. "₦500". */
   paidReveal?: string | null;
+  /** Guesses ran out: two new guesses unlock at this time (ISO), or pay now. */
+  nextRoundAt?: string | null;
+  /** Sent from a whisper link by someone without an account yet. */
+  unclaimed?: boolean;
 }
 
 export interface BuyRevealResult {
@@ -393,7 +397,7 @@ function Sealed({ gift, icon, game, onStart, onSkipGame, onSkip, failure, gate }
 
       {(gift.sorry || gift.whisper) && (
         <p className="mt-7 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-[#FFC2DE]">
-          {gift.whisper ? <Glyph name={gift.whisper.type as GlyphName} size={16} /> : <Heart className="size-3.5" aria-hidden />} {gift.whisper ? `${gift.whisper.label} Whisper` : 'Sorry Whisper'}
+          {gift.whisper ? <Glyph name={gift.whisper.type as GlyphName} size={16} /> : <Heart className="size-3.5" aria-hidden />} {gift.whisper ? `${gift.whisper.label} Whisper` : 'Apology Whisper'}
         </p>
       )}
       <h1 className={`${gift.sorry || gift.whisper ? 'mt-3' : 'mt-8'} font-display text-[2.4rem] font-extrabold leading-[1.02] tracking-tight`}>
@@ -539,7 +543,9 @@ function Locked({ gift, icon }: { gift: RevealGift; icon: Props['icon'] }) {
 
 /* ---------- Pay to see who sent it ---------- */
 
-function UnlockName({ price, api, onRevealed }: { price: string; api: RevealApi; onRevealed: (name: string) => void }) {
+function UnlockName({ price, nextRoundAt, api, onRevealed }: { price: string; nextRoundAt?: string | null; api: RevealApi; onRevealed: (name: string) => void }) {
+  const nextDate = nextRoundAt ? new Date(nextRoundAt) : null;
+  const nextLabel = nextDate && !Number.isNaN(nextDate.getTime()) ? nextDate.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' }) : null;
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const buy = async () => {
@@ -564,6 +570,11 @@ function UnlockName({ price, api, onRevealed }: { price: string; api: RevealApi;
         className="mt-4 inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[#FFD27A] text-base font-extrabold text-plum transition active:scale-[0.98] disabled:opacity-60">
         {busy ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <>Reveal who sent it · {price}</>}
       </button>
+      {nextLabel && (
+        <p className="mt-3 flex items-center justify-center gap-1.5 text-xs font-semibold text-white/65">
+          <Clock3 className="size-3.5" aria-hidden /> Or wait: 2 new guesses unlock on {nextLabel}.
+        </p>
+      )}
       {err && <p role="alert" className="mt-3 text-sm font-semibold text-[#FF9DB0]">{err}</p>}
     </motion.div>
   );
@@ -984,7 +995,10 @@ function RevealStage({ gift, data, api, hasFrame, walletHref, guessed, guessedNa
           </h1>
           {hidden && <p className="mt-2 text-sm font-semibold text-white/70">{data.revealOnForgive ? 'Their name shows if you forgive them.' : 'They chose to stay anonymous.'}</p>}
           {hidden && data.paidReveal && api.buyReveal && (
-            <UnlockName price={data.paidReveal} api={api} onRevealed={(name) => { setUnmasked(name); playRevealSound(); }} />
+            <UnlockName price={data.paidReveal} nextRoundAt={data.nextRoundAt} api={api} onRevealed={(name) => { setUnmasked(name); playRevealSound(); }} />
+          )}
+          {hidden && data.unclaimed && (
+            <p className="mx-auto mt-5 max-w-xs rounded-2xl bg-white/[0.08] px-4 py-3 text-sm font-semibold text-white/75">They sent this without an account. The moment they join Giftnify, you can guess them or unlock their name.</p>
           )}
           {guessed && !data.anonymous && (
             <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#FFD27A]/15 px-3 py-1 text-sm font-bold text-[#FFD27A]">
@@ -1043,7 +1057,7 @@ function RevealStage({ gift, data, api, hasFrame, walletHref, guessed, guessedNa
           {(whisperType !== 'sorry' || forgiven === 'forgiven') && (
             <ShareMoment
               text={whisperType === 'sorry'
-                ? 'We made up 🤝❤️ Someone sent me a Sorry Whisper on Giftnify and I forgave them. Too shy to say sorry? https://giftnify.app/whisper/sorry'
+                ? 'We made up 🤝❤️ Someone sent me an Apology Whisper on Giftnify and I forgave them. Too shy to apologise? https://giftnify.app/whisper/apology'
                 : whisperType
                 ? `Someone sent me an anonymous ${whisperDef(whisperType).label} Whisper 🤫 on Giftnify! Send yours: https://giftnify.app/whisper`
                 : `I just got Giftnified! 🎁 ${data.anonymous ? 'Someone' : data.senderFirst} sent me a ${gift.occasion.toLowerCase()} mystery gift. Send one: https://giftnify.app`}

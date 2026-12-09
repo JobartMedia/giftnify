@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { z } from "zod";
 import { toast } from "sonner";
 import { ApiError, forgotPassword, getToken, signIn, signInWithGoogle, signUp } from "@/lib/api";
+import { PasswordInput } from "@/components/giftnify/PasswordInput";
 import { useContent } from "@/lib/content";
 import { GoogleMark } from "@/components/giftnify/contacts/ContactImport";
 import { Loader2 } from "lucide-react";
@@ -153,7 +154,7 @@ function AuthPage() {
         </label>
         {mode !== "forgot" && (
           <label className="grid gap-1.5 text-sm font-bold">Password
-            <input type="password" autoComplete={mode === "in" ? "current-password" : "new-password"} required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} className={inputCls} />
+            <PasswordInput autoComplete={mode === "in" ? "current-password" : "new-password"} required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} className={inputCls} />
             {mode === "up" && <span className="text-xs font-medium text-muted-foreground">At least 8 characters.</span>}
           </label>
         )}
@@ -162,7 +163,7 @@ function AuthPage() {
           {busy ? "Please wait…" : mode === "in" ? "Sign in" : mode === "up" ? "Create account" : "Send reset link"}
         </button>
       </form>
-      {mode === "in" && <button type="button" onClick={() => { setMode("forgot"); setError(null); }} className="mt-4 w-full text-center text-sm font-semibold text-muted-foreground">Forgot password?</button>}
+      {mode === "in" && <button type="button" onClick={() => { setMode("forgot"); setError(null); }} className="mt-4 w-full py-1 text-center text-sm font-bold text-primary">Forgot password? Reset it</button>}
       <button type="button" onClick={() => { setMode(mode === "in" ? "up" : "in"); setError(null); }} className="mt-3 w-full text-center text-sm font-bold text-primary">
         {mode === "in" ? "New here? Create an account" : "Already have an account? Sign in"}
       </button>

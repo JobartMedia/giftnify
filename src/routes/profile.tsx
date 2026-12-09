@@ -4,7 +4,7 @@ import { signOut as apiSignOut, api } from "@/lib/api";
 import { useMe } from "@/lib/auth";
 import { ADMIN_URL } from "@/lib/admin";
 import { useEffect, useState } from "react";
-import { ChevronRight, History, Bell, Users, Shield, CreditCard, LifeBuoy, CalendarHeart, Dna } from "lucide-react";
+import { ChevronRight, History, Bell, Users, Shield, CreditCard, LifeBuoy, CalendarHeart, Dna, UserCog } from "lucide-react";
 import { AppShell, Avatar, Card, PageHeader } from "@/components/giftnify/ui";
 import { CurrencySelector } from "@/components/giftnify/GiftPicker";
 import type { CurrencyCode } from "@/lib/currency";
@@ -77,10 +77,17 @@ function Profile() {
         <Card className="mt-5 bg-blush">
           <p className="font-extrabold">New to Giftnify?</p>
           <p className="mt-1 text-sm text-muted-foreground">Create a free account to send gifts, save recipients and follow every gift from any device.</p>
-          <Link to="/demo" className="mt-3 inline-block text-sm font-bold text-primary">Preview the experience →</Link>
+          <Link to="/auth" search={{ mode: "up" }} className="mt-3 inline-block text-sm font-bold text-primary">Create my free account →</Link>
         </Card>
       )}
-      <Link to="/profile/dna" className="mt-6 flex items-center gap-3 rounded-3xl bg-gradient-primary p-5 text-primary-foreground shadow-glow">
+      {account && (
+        <Link to="/profile/edit" className="mt-6 flex items-center gap-3 rounded-3xl border border-border bg-card p-5">
+          <span className="grid size-11 place-items-center rounded-2xl bg-blush text-primary"><UserCog className="size-5" /></span>
+          <div className="flex-1"><p className="font-extrabold">Profile settings</p><p className="text-sm text-muted-foreground">Photo, name, username, bio and your links</p></div>
+          <ChevronRight className="size-4 text-muted-foreground" />
+        </Link>
+      )}
+      <Link to="/profile/dna" className="mt-4 flex items-center gap-3 rounded-3xl bg-gradient-primary p-5 text-primary-foreground shadow-glow">
         <Dna className="size-7" />
         <div className="flex-1"><p className="font-extrabold">My Gift DNA</p><p className="text-sm opacity-85">Help people gift you better</p></div>
         <ChevronRight />

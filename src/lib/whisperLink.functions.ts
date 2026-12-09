@@ -15,8 +15,8 @@ export async function getWhisperLink(username: string): Promise<{ profile: LinkP
 
 export async function sendToWhisperLink(username: string, input: { message: string; hints: string[]; prompt: string }): Promise<LinkSendResult> {
   try {
-    const d = await api<{ count?: number }>(`/w/${encodeURIComponent(username)}`, { body: input });
-    return { ok: true, count: d.count };
+    const d = await api<{ count?: number; claim_token?: string | null }>(`/w/${encodeURIComponent(username)}`, { body: input });
+    return { ok: true, count: d.count, claimToken: d.claim_token };
   } catch (e) {
     if (e instanceof ApiError) {
       if (e.status === 401) return { ok: false, error: "Create a free account to send.", needsAccount: true };
@@ -24,6 +24,11 @@ export async function sendToWhisperLink(username: string, input: { message: stri
     }
     return { ok: false, error: "No connection. Check your internet and try again." };
   }
+}
+
+/** Signed up after whispering as a guest: attach those whispers to the account. */
+export async function claimWhispers(tokens: string[]): Promise<void> {
+  await api("/whispers/claim", { body: { tokens } });
 }
 
 export interface InboxData { link: InboxLink; prompts: string[]; items: InboxItem[]; reveal_price: string | null }

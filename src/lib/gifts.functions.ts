@@ -46,6 +46,8 @@ export interface RevealedGift {
   whisperType?: string | null;
   free?: boolean;
   paidReveal?: string | null;
+  nextRoundAt?: string | null;
+  unclaimed?: boolean;
 }
 
 type In = { data: { token: string } };
@@ -108,6 +110,8 @@ export async function revealGift({ data }: In): Promise<RevealedGift | { error: 
     whisperType: (r["whisper_type"] as string | null) ?? null,
     free: Boolean(r["free"]),
     paidReveal: (r["paid_reveal"] as string | null) ?? null,
+    nextRoundAt: (r["next_round_at"] as string | null) ?? null,
+    unclaimed: !!r["unclaimed"],
   };
 }
 

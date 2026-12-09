@@ -67,6 +67,10 @@ class User extends Authenticatable
         static::saving(function (User $u) {
             if ($u->isDirty('phone')) $u->phone_key = \App\Services\BirthdayBook::phoneKey($u->phone);
         });
+        // Every account gets a username, so both links (/w/name and /@name) work from day one.
+        static::created(function (User $u) {
+            if (!$u->username) \App\Services\WhisperLinks::ensureUsername($u);
+        });
     }
 
     public function gifts()

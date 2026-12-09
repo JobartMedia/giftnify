@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import QRCode from 'qrcode';
 import { AppLayout } from '../../Layouts/AppLayout';
-import { Copy, Check, Gift, Eye, EyeOff, Loader2, Camera, ExternalLink } from 'lucide-react';
+import { Copy, Check, Gift, Eye, EyeOff, Loader2, Camera, ExternalLink, Download } from 'lucide-react';
 import { toast } from 'sonner';
 
 const SYMBOL: Record<string, string> = { NGN: '₦', USD: '$', GBP: '£', EUR: '€', CAD: 'C$', GHS: 'GH₵', KES: 'KSh', ZAR: 'R' };
@@ -51,6 +51,27 @@ export default function CreatorEdit({ profile, currencies, received }: any) {
     catch { toast.error('Copy failed. Select the link and copy it.'); }
   };
 
+  const [kitCopied, setKitCopied] = useState<string | null>(null);
+  const copyText = async (text: string, key: string) => {
+    try { await navigator.clipboard.writeText(text); setKitCopied(key); setTimeout(() => setKitCopied(null), 1600); }
+    catch { toast.error('Copy failed. Select the text and copy it.'); }
+  };
+  const downloadQr = () => {
+    const c = qrRef.current;
+    if (!c) return;
+    const a = document.createElement('a');
+    a.href = c.toDataURL('image/png');
+    a.download = `giftnify-${profile.username}-qr.png`;
+    a.click();
+  };
+  const first = (name || '').trim().split(' ')[0] || 'me';
+  const KIT = link ? [
+    { label: 'Bio line', text: `🎁 Giftnify me: ${link.replace(/^https?:\/\//, '')}` },
+    { label: 'Story / status', text: `If my content made you smile this week, surprise me with a mystery gift 🎁 It stays a secret until I open it 👀 ${link}` },
+    { label: 'Post caption', text: `You asked how to support ${first} 💛 I made a Giftnify link: send a mystery gift with a note, voice note or video, and I'll open it live. ${link}` },
+    { label: 'Website button (HTML)', mono: true, text: `<a href="${link}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;background:#E5007D;color:#fff;font:800 15px/1 system-ui,sans-serif;text-decoration:none">🎁 Giftnify me</a>` },
+  ] as { label: string; text: string; mono?: boolean }[] : [];
+
   const msg = encodeURIComponent(`Send me a mystery gift on Giftnify 🎁 ${link ?? ''}`);
   const SHARE = link ? [
     { name: 'WhatsApp', href: `https://wa.me/?text=${msg}`, bg: 'bg-[#25D366]' },
@@ -63,12 +84,12 @@ export default function CreatorEdit({ profile, currencies, received }: any) {
 
   return (
     <AppLayout>
-      <Head title="My gift link — Giftnify" />
+      <Head title="My Giftnify me link — Giftnify" />
       <div className="mx-auto grid max-w-5xl gap-6 pb-16 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-6">
           <div>
-            <h1 className="font-display text-3xl font-extrabold text-ink">My gift link</h1>
-            <p className="mt-1 text-ink-soft">One link for your bio. Fans send you mystery gifts; you open each one and the cash lands in your wallet.</p>
+            <h1 className="font-display text-3xl font-extrabold text-ink">My "Giftnify me" link</h1>
+            <p className="mt-1 text-ink-soft">Like a tip jar, but a surprise. Put one link in your bio; fans send you mystery gifts with a note, voice or video, and the cash lands in your wallet when you open each one.</p>
           </div>
 
           <form onSubmit={save} className="space-y-5 rounded-3xl border border-line bg-white p-6 shadow-soft">
@@ -191,11 +212,37 @@ export default function CreatorEdit({ profile, currencies, received }: any) {
               <p className="mt-2 text-xs text-ink-soft">Instagram and TikTok: paste the link in your bio.</p>
               <canvas ref={qrRef} className="mx-auto mt-5 rounded-xl" aria-label="QR code for your gift link" role="img" />
               <p className="mt-2 text-xs text-ink-soft">Scan to open your page. Screenshot it for flyers and stories.</p>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <button type="button" onClick={downloadQr} className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line py-2.5 text-xs font-bold text-ink hover:bg-petal"><Download className="size-3.5" aria-hidden /> QR code</button>
+                <a href={`/og/u/${profile.username}.png`} download={`giftnify-${profile.username}.png`} className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line py-2.5 text-xs font-bold text-ink hover:bg-petal"><Download className="size-3.5" aria-hidden /> Share card</a>
+              </div>
               <Link href={`/@${profile.username}`} className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-[#B4005E]">
                 View my page <ExternalLink className="size-4" aria-hidden />
               </Link>
             </div>
-          ) : (
+          ) : null}
+          {link ? (
+            <div className="rounded-3xl border border-line bg-white p-6 shadow-soft">
+              <h2 className="font-display text-lg font-extrabold text-ink">Creator kit</h2>
+              <p className="mt-1 text-xs text-ink-soft">Ready to paste. Fans tap, pick an amount, add a note, done.</p>
+              <div className="mt-4 grid gap-2.5">
+                {KIT.map((k) => (
+                  <div key={k.label} className="rounded-2xl bg-petal/60 p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-extrabold uppercase tracking-wide text-magenta-deep">{k.label}</span>
+                      <button type="button" onClick={() => copyText(k.text, k.label)} className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-ink">
+                        {kitCopied === k.label ? <Check className="size-3" aria-hidden /> : <Copy className="size-3" aria-hidden />}{kitCopied === k.label ? 'Copied' : 'Copy'}
+                      </button>
+                    </div>
+                    <p className={`mt-1.5 break-words text-sm text-ink ${k.mono ? 'font-mono text-[11px] leading-relaxed' : 'font-semibold'}`}>{k.text}</p>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-3 text-xs text-ink-soft">Website button preview:</p>
+              <a href={link} target="_blank" rel="noopener noreferrer" className="mt-1.5 inline-flex items-center gap-2 rounded-full bg-[#E5007D] px-5 py-3 text-sm font-extrabold text-white">🎁 Giftnify me</a>
+            </div>
+          ) : null}
+          {!link && (
             <div className="rounded-3xl bg-gradient-plum p-6 text-white">
               <h2 className="font-display text-xl font-extrabold">How it works</h2>
               <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-white/85">

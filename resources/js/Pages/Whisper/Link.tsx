@@ -21,19 +21,15 @@ export default function WhisperLinkPage({ profile, is_owner }: { profile: LinkPr
       body: JSON.stringify(input),
     });
     const d = await res.json().catch(() => ({}));
-    if (res.ok) return { ok: true, count: d.count };
-    if (res.status === 401 || res.status === 419) return { ok: false, error: 'Create a free account to send.', needsAccount: true };
+    if (res.ok) return { ok: true, count: d.count, claimToken: d.claim_token };
+    if (res.status === 419) return { ok: false, error: 'This page expired. Refresh and send again.' };
     return { ok: false, error: d.message || 'That did not send. Try again.' };
   };
 
   return (
     <>
-      <Head title={`@${profile.username} · ${profile.prompt}`}>
-        <meta name="description" content={`Send @${profile.username} an anonymous whisper on Giftnify: "${profile.prompt}"`} />
-        <meta property="og:title" content={`${profile.prompt} · @${profile.username}`} />
-        <meta property="og:description" content="Send me an anonymous whisper on Giftnify 🤫" />
-        <meta property="og:image" content="/images/share/whisper-bg.webp" />
-      </Head>
+      {/* Link-preview tags come from the server (app.blade.php), so crawlers see them. */}
+      <Head title={`@${profile.username}: ${profile.prompt} 🤫`} />
       <WhisperLink
         profile={profile}
         isOwner={is_owner}
@@ -42,6 +38,7 @@ export default function WhisperLinkPage({ profile, is_owner }: { profile: LinkPr
         signUpHref={`/register?redirect=${encodeURIComponent(here)}`}
         ownHref={auth?.user ? '/inbox' : `/register?redirect=${encodeURIComponent('/inbox')}`}
         linkUrl={url}
+        claim={(tokens) => fetch('/whispers/claim', { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...csrfHeaders() }, body: JSON.stringify({ tokens }) }).then((r) => { if (!r.ok) throw new Error('claim'); })}
         logo={<a href="/" aria-label="Giftnify home"><Wordmark light /></a>}
       />
     </>

@@ -82,7 +82,7 @@ function ActivityPage() {
             <p className="mx-auto mt-1 max-w-xs text-sm text-muted-foreground">Gifts you send are saved to your account so you can follow them from any device.</p>
             <div className="mt-4 flex flex-wrap justify-center gap-2">
               <Link to="/auth" className="rounded-full bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">Sign in</Link>
-              <Link to="/demo" className="rounded-full border border-border px-4 py-2 text-sm font-bold">See a sample</Link>
+              <Link to="/whisper" className="rounded-full border border-border px-4 py-2 text-sm font-bold">Send a whisper</Link>
             </div>
           </Card>
         )}

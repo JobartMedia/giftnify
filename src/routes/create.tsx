@@ -17,6 +17,7 @@ import { formatMoney } from "@/lib/currency";
 import { startGiftPayment, checkPromo } from "@/lib/payments.functions";
 import { cn } from "@/lib/utils";
 import { Confetti } from "@/components/giftnify/Confetti";
+import { PersonSearch, type Person } from "@/components/giftnify/profile/PersonSearch";
 
 const search = z.object({
   to: z.string().optional(),
@@ -31,6 +32,8 @@ const search = z.object({
   currency: z.string().optional(),
   sorry_level: z.enum(["small", "serious", "big"]).optional(),
   reveal_on_forgive: z.boolean().optional(),
+  // Gift someone on Giftnify by username (their /@name gift link)
+  creator: z.string().max(30).optional(),
 });
 
 const DRAFT_KEY = "giftnify.draft";
@@ -71,6 +74,14 @@ function Create() {
   const [msg, setMsg] = useState<MessageState>({ type: s.item || s.message ? "text" : "video", text: s.message ?? "" });
   const [gift, setGift] = useState<GiftChoice>(s.amount && s.currency ? { mode: "money", currency: s.currency as GiftChoice["currency"], amount: s.amount } : s.item ? { mode: "item", currency: "USD", amount: s.price ?? 50, item: s.item } : s.type === "item" ? { mode: "item", currency: "USD", amount: 0 } : { mode: "money", currency: "NGN", amount: 5000 });
   const [channel, setChannel] = useState("WhatsApp");
+  // Gifting someone already on Giftnify: it lands in their account, no phone or email needed.
+  const [person, setPerson] = useState<Person | null>(null);
+  useEffect(() => {
+    if (!s.creator) return;
+    api<{ people: Person[] }>(`/people/search?q=${encodeURIComponent(s.creator)}`)
+      .then((d) => { const p = d.people.find((x) => x.username === s.creator!.toLowerCase()); if (p) { setPerson(p); setName(p.name); } })
+      .catch(() => {});
+  }, [s.creator]);
   const [paying, setPaying] = useState(false);
   const [sentToken, setSentToken] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
@@ -118,7 +129,7 @@ function Create() {
   }
   const fee = feeFor(gift.amount, gift.currency, content.feeRate);
   const discount = promo ? (gift.currency === "NGN" ? Math.round((gift.amount + fee) * promo.percentOff / 100) : Math.round((gift.amount + fee) * promo.percentOff) / 100) : 0;
-  const delivErr = deliveryError(channel, contact);
+  const delivErr = person ? null : deliveryError(channel, contact);
   const errors = [
     name.trim().length < 2 ? "Enter the recipient's name." : null,
     msg.type === "text" ? (msg.text.trim().length < 4 ? "Write a message of at least a few words." : msg.text.length > 2000 ? "Keep your message under 2,000 characters." : null)
@@ -161,9 +172,14 @@ function Create() {
     try {
       const form = new FormData();
       form.append("recipient_name", name.trim());
-      form.append("delivery", channel);
-      const to = normalizeContact(channel, contact);
-      if (to) form.append("recipient_contact", to);
+      if (person) {
+        form.append("creator", person.username);
+        form.append("delivery", "Link");
+      } else {
+        form.append("delivery", channel);
+        const to = normalizeContact(channel, contact);
+        if (to) form.append("recipient_contact", to);
+      }
       form.append("occasion", occasion);
       form.append("message_type", msg.type);
       form.append("message_text", msg.text || "A little something to make you smile.");
@@ -232,6 +248,24 @@ function Create() {
                   <Link to="/auth" search={{ redirect: "/create" }}><Btn className="mt-3 h-10 w-full text-sm">Sign in or create account</Btn></Link>
                 </Card>
               )}
+              {person ? (
+                <Card className="mt-5 flex items-center gap-3 bg-blush">
+                  <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-primary text-xl font-extrabold text-primary-foreground">
+                    {person.avatar_url ? <img src={person.avatar_url} alt="" className="size-full object-cover" /> : person.initial}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-extrabold">Giftnify {person.name}</p>
+                    <p className="truncate text-sm text-muted-foreground">@{person.username} · lands in their Giftnify account</p>
+                  </div>
+                  <button type="button" onClick={() => { setPerson(null); setName(""); }} className="shrink-0 text-sm font-bold text-primary">Change</button>
+                </Card>
+              ) : (
+                <div className="mt-5 rounded-3xl bg-blush p-4">
+                  <p className="mb-2.5 text-sm font-extrabold">Already on Giftnify? Find them by username</p>
+                  <PersonSearch search={async (q) => (await api<{ people: Person[] }>(`/people/search?q=${encodeURIComponent(q)}`)).people} onPick={(p) => { setPerson(p); setName(p.name); }} />
+                </div>
+              )}
+              {!person && <>
               <div className="no-scrollbar -mx-5 mt-5 flex gap-4 overflow-x-auto px-5">
                 {contacts.map((c) => (
                   <button key={c.id} onClick={() => { setName(c.name); setContact((channel === "Email" ? c.email ?? c.phone : c.phone ?? c.email) ?? ""); }} className="flex w-16 shrink-0 flex-col items-center gap-1.5">
@@ -244,6 +278,7 @@ function Create() {
                 <Field label="Name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Tunde Akin" />
                 <Field label="Phone number or email" value={contact} onChange={(e) => setContact(e.target.value)} placeholder="+234… or name@email.com" />
               </div>
+              </>}
               <p className="mb-3 mt-6 font-extrabold">Occasion</p>
               <div className="grid grid-cols-3 gap-2 min-[375px]:grid-cols-4">
                 {[...content.occasions, { id: "Custom", label: "Custom", icon: "wand" }].map((o) => (
@@ -303,6 +338,9 @@ function Create() {
                 </div>}
                 <div className="border-t border-dashed pt-3"><Row label="Total charged"><span className="text-xl font-extrabold text-primary">{formatMoney(gift.amount + fee - discount, gift.currency)}</span></Row></div>
               </Card>
+              {person ? (
+                <p className="mt-6 rounded-2xl bg-blush px-4 py-3 text-sm font-semibold">Delivered to <span className="font-extrabold">@{person.username}</span>'s Giftnify account. They'll be notified to open it.</p>
+              ) : <>
               <p className="mb-3 mt-6 font-extrabold">Deliver via</p>
               <div className={cn("grid gap-2", channels.length >= 4 ? "grid-cols-4" : channels.length === 3 ? "grid-cols-3" : channels.length === 2 ? "grid-cols-2" : "grid-cols-1")}>
                 {channels.map(({ id, icon: Icon }) => (
@@ -319,6 +357,7 @@ function Create() {
                 </div>
               ) : <p className="mt-3 text-sm text-muted-foreground">You'll get a private link to share however you like.</p>}
               <p className="mt-3 text-sm"><span className="text-muted-foreground">Delivering by </span><span className="font-bold">{channel}</span>{channel !== "Link" && contact.trim() && !delivErr && <><span className="text-muted-foreground"> to </span><span className="font-bold break-all">{normalizeContact(channel, contact)}</span></>}</p>
+              </>}
               <p className="mt-5 flex items-center justify-center gap-1.5 text-xs text-muted-foreground"><Lock className="size-3.5" /> Secure checkout. Your gift is only sent after payment is confirmed.</p>
             </>
           )}

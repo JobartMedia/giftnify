@@ -20,7 +20,8 @@ if (typeof window !== 'undefined' && !('__gnInstall' in window)) {
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window.__gnInstall = e as BIPEvent; window.dispatchEvent(new Event('gn-installable')); });
 }
 
-const OPEN_PATHS = /^\/(admin|privacy|terms|help|forgot-password|reset-password|password|integrations|auth\/google|payment|payments|checkout|media|storage|email|verify|unsubscribe)(\/|$)/;
+// Whisper links (/w/name) and gift links (/@name) open straight away: send first, install later.
+const OPEN_PATHS = /^\/(w|@[A-Za-z0-9_]+|admin|privacy|terms|help|forgot-password|reset-password|password|integrations|auth\/google|payment|payments|checkout|media|storage|email|verify|unsubscribe)(\/|$)/;
 const BOTS = /bot|crawl|spider|slurp|facebookexternalhit|whatsapp|twitterbot|linkedinbot|telegrambot|discordbot|preview|lighthouse|pagespeed/i;
 const PENDING = 'giftnify.pending';
 

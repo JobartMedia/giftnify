@@ -5,5 +5,5 @@
   @if($answer === 'forgiven')
     <p style="margin:0 0 24px"><a href="{{ $link }}" style="display:inline-block;background:#E5007D;color:#ffffff;text-decoration:none;font-weight:800;font-size:15px;padding:14px 24px;border-radius:999px">See your gifts</a></p>
   @endif
-  <p style="font-size:12px;color:#6E5A68;margin:0">Sent because you sent a Sorry Whisper on Giftnify.</p>
+  <p style="font-size:12px;color:#6E5A68;margin:0">Sent because you sent an Apology Whisper on Giftnify.</p>
 @endsection

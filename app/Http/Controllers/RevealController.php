@@ -156,10 +156,13 @@ class RevealController extends Controller
             ];
         }
 
+        if ($gift->reveal_mode === 'guess') $gift->refreshGuessRound();
         $guess = $gift->reveal_mode === 'guess' ? [
             'hints' => GuessGame::visibleHints($gift),
             'tries_left' => GuessGame::triesLeft($gift),
             'result' => $gift->guess_result,
+            'round' => (int)$gift->guess_round,
+            'next_round_at' => $gift->guess_result === 'out' ? $gift->guess_round_at?->toISOString() : null,
         ] : null;
 
         return [
@@ -308,8 +311,9 @@ class RevealController extends Controller
         if ($this->progress($gift->status) < $this->progress('Opened')) {
             return response()->json(['error' => 'message_not_played'], 409);
         }
+        $gift->refreshGuessRound();
         if ($gift->guess_result) {
-            return response()->json(['result' => 'finished', 'tries_left' => 0, 'hints' => GuessGame::visibleHints($gift)]);
+            return response()->json(['result' => 'finished', 'tries_left' => 0, 'hints' => GuessGame::visibleHints($gift), 'next_round_at' => $gift->guess_round_at?->toISOString()]);
         }
 
         return \Illuminate\Support\Facades\DB::transaction(function () use ($token, $validated) {
@@ -319,13 +323,18 @@ class RevealController extends Controller
                 $name = $gift->revealedName();
                 return response()->json(['result' => 'correct', 'sender_name' => $name, 'sender_first' => explode(' ', $name)[0]]);
             }
-            $gift->guess_attempts = min(Gift::GUESS_TRIES, $gift->guess_attempts + 1);
-            if ($gift->guess_attempts >= Gift::GUESS_TRIES) $gift->guess_result = 'out';
+            $gift->guess_attempts = $gift->guess_attempts + 1;
+            if (GuessGame::triesLeft($gift) <= 0) {
+                $gift->guess_result = 'out';
+                // Whispers: two new guesses unlock a week later (or pay to see now).
+                if ($gift->whisper_type) $gift->guess_round_at = now()->addDays(Gift::GUESS_ROUND_DAYS);
+            }
             $gift->save();
             return response()->json([
                 'result' => $gift->guess_result === 'out' ? 'out' : 'wrong',
                 'tries_left' => GuessGame::triesLeft($gift),
                 'hints' => GuessGame::visibleHints($gift),
+                'next_round_at' => $gift->guess_round_at?->toISOString(),
             ]);
         });
     }
@@ -411,6 +420,10 @@ class RevealController extends Controller
             'paid_reveal' => $gift instanceof Gift
                 ? (\App\Services\PaidReveal::eligible($gift) ? $this->revealPrice(request()) : null)
                 : (!empty($gift->whisper_type) ? $this->revealPrice(request()) : null),
+            // Guesses ran out: 2 new ones unlock on this date (or pay now).
+            'next_round_at' => $gift instanceof Gift && $gift->isAnonymous() && $gift->guess_result === 'out' ? $gift->guess_round_at?->toISOString() : null,
+            // Sent from a link without an account: no name to guess or unlock until they join.
+            'unclaimed' => $gift instanceof Gift && $gift->whisper_type && !$gift->sender_id && $gift->claim_token !== null,
         ];
     }
 

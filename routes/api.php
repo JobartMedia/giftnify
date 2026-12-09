@@ -52,7 +52,7 @@ Route::prefix('v1')->name('api.v1.')->middleware(OptionalApiUser::class)->group(
     Route::post('/gifts/{token}/code/verify', [RevealController::class, 'verifyCode'])->middleware('account:receive');
     Route::post('/gifts/{token}/reveal-sender', [\App\Http\Controllers\WhisperLinkController::class, 'buyReveal'])->middleware(['account:receive', 'throttle:10,1']);
     Route::get('/w/{username}', [\App\Http\Controllers\WhisperLinkController::class, 'showJson'])->where('username', '[A-Za-z0-9_]{3,30}');
-    Route::post('/w/{username}', [\App\Http\Controllers\WhisperLinkController::class, 'send'])->where('username', '[A-Za-z0-9_]{3,30}')->middleware(['account:send', 'throttle:20,1']);
+    Route::post('/w/{username}', [\App\Http\Controllers\WhisperLinkController::class, 'send'])->where('username', '[A-Za-z0-9_]{3,30}')->middleware(['throttle:10,1']);
     Route::post('/redeem', [RedemptionController::class, 'redeem'])->middleware('account:receive');
     Route::post('/verify-bank', [RedemptionController::class, 'verifyBank'])->middleware('account:receive');
 
@@ -66,6 +66,11 @@ Route::prefix('v1')->name('api.v1.')->middleware(OptionalApiUser::class)->group(
         Route::post('/gifts', [GiftController::class, 'store'])->middleware('throttle:20,1');
         Route::post('/whispers', [\App\Http\Controllers\WhisperController::class, 'store'])->middleware('throttle:20,1');
         Route::get('/me/inbox', [\App\Http\Controllers\WhisperLinkController::class, 'inboxJson']);
+        Route::get('/me/profile', [\App\Http\Controllers\ProfileController::class, 'show']);
+        Route::post('/me/profile', [\App\Http\Controllers\ProfileController::class, 'update'])->middleware('throttle:20,1');
+        Route::get('/username/check', [\App\Http\Controllers\ProfileController::class, 'check'])->middleware('throttle:60,1');
+        Route::get('/people/search', [\App\Http\Controllers\ProfileController::class, 'search'])->middleware('throttle:60,1');
+        Route::post('/whispers/claim', [\App\Http\Controllers\WhisperLinkController::class, 'claim'])->middleware('throttle:20,1');
         Route::patch('/me/whisper-link', [\App\Http\Controllers\WhisperLinkController::class, 'settings'])->middleware('throttle:30,1');
         Route::post('/promo/check', [AppApiController::class, 'checkPromo']);
         Route::post('/checkout/{token}/quote', [PaymentController::class, 'quote']);

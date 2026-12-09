@@ -1,10 +1,12 @@
+import { jsonFetch } from '../lib/http';
+import { claimPending } from '../Components/whisper/WhisperLink';
 import React, { ReactNode, useEffect, useState } from 'react';
 import { Glyph } from '../Components/icons/Glyph';
 import { applyWhisperContent } from '../Components/whisper/whispers';
 import { toast } from 'sonner';
 import { InstallPrompt } from '../Components/InstallPrompt';
 import { Link, router, usePage } from '@inertiajs/react';
-import { Gift, Trophy, CalendarHeart, Plus, Activity, Home, Shield, LogOut, Wallet, ChevronLeft, LayoutGrid, X, HelpCircle, PlayCircle, Link2, Inbox, LogIn } from 'lucide-react';
+import { Gift, Trophy, CalendarHeart, Plus, Activity, Home, Shield, LogOut, Wallet, ChevronLeft, LayoutGrid, X, HelpCircle, Link2, Inbox, LogIn, UserCog } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 
 interface Props {
@@ -29,11 +31,10 @@ export function Wordmark({ light = false }: { light?: boolean }) {
 const DESKTOP_NAV = [
   { href: '/', label: 'Home' },
   { href: '/giftsense', label: 'GiftGenie' },
-  { href: '/creator', label: 'Gift link' },
+  { href: '/creator', label: 'Giftnify me link' },
   { href: '/whisper', label: 'Whisper' },
   { href: '/leaderboard', label: 'Leaderboard' },
   { href: '/occasions', label: 'Occasions' },
-  { href: '/demo', label: 'Sample unboxing' },
   { href: '/help', label: 'Help' },
 ];
 
@@ -56,6 +57,14 @@ export const AppLayout: React.FC<Props> = ({ children }) => {
     if (flash.info) toast(flash.info);
   }, [flash.error, flash.success, flash.info]);
 
+  // Whispered as a guest, then signed up: those whispers are theirs now.
+  useEffect(() => {
+    if (!user) return;
+    claimPending((tokens) => jsonFetch('/whispers/claim', { body: { tokens } }).then((r) => { if (!r.ok) throw new Error('claim'); })).then((names) => {
+      if (names.length) toast.success(`Your whisper to @${names[0]} is linked to you. We'll tell you when they react.`);
+    });
+  }, [user?.id]);
+
   const [menuOpen, setMenuOpen] = useState(false);
   useEffect(() => { setMenuOpen(false); }, [path]);
   const goBack = () => {
@@ -75,10 +84,10 @@ export const AppLayout: React.FC<Props> = ({ children }) => {
     { href: '/whisper', label: 'Send a whisper', glyph: 'whisper' as const },
     { href: '/leaderboard', label: 'Leaderboard', icon: Trophy },
     { href: '/occasions', label: 'Occasions', icon: CalendarHeart },
-    { href: '/creator', label: 'Gift link', icon: Link2 },
+    { href: '/creator', label: 'Giftnify me link', icon: Link2 },
+    ...(user ? [{ href: '/profile', label: 'Profile settings', icon: UserCog }] : []),
     { href: user ? '/activity' : '/login', label: 'Activity', icon: Activity },
     { href: '/wallet', label: 'Wallet', icon: Wallet },
-    { href: '/demo', label: 'Sample unboxing', icon: PlayCircle },
     { href: '/help', label: 'Help', icon: HelpCircle },
     ...(user?.is_staff ? [{ href: '/admin', label: 'Staff console', icon: Shield }] : []),
   ];
@@ -160,7 +169,8 @@ export const AppLayout: React.FC<Props> = ({ children }) => {
                   {balanceLabel ?? 'Wallet'}
                 </Link>
                 <Link
-                  href="/activity"
+                  href="/profile"
+                  aria-label="Profile settings"
                   className="flex items-center gap-2 rounded-full border border-line py-1 pl-1 pr-3 transition hover:border-ink/20"
                 >
                   <span className="grid size-8 place-items-center rounded-full bg-petal font-display text-sm font-extrabold text-magenta-deep">
@@ -233,13 +243,12 @@ export const AppLayout: React.FC<Props> = ({ children }) => {
             <ul className="space-y-1">
               {[
                 ['/create', 'Send a mystery gift'],
-                ['/creator', 'Get your gift link'],
+                ['/creator', 'Get your Giftnify me link'],
                 ['/leaderboard', 'Birthday leaderboard'],
                 ['/whisper', 'Send an anonymous whisper'],
-                ['/whisper/sorry', 'Say sorry with a whisper'],
+                ['/whisper/sorry', 'Send an apology whisper'],
                 ['/giftsense', 'GiftGenie AI ideas'],
                 ['/occasions', 'Occasions & reminders'],
-                ['/demo', 'Sample unboxing'],
               ].map(([href, label]) => (
                 <li key={href}>
                   <Link href={href} className="inline-block py-1.5 transition hover:text-magenta">{label}</Link>
@@ -332,13 +341,13 @@ export const AppLayout: React.FC<Props> = ({ children }) => {
               initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ type: 'spring', stiffness: 380, damping: 32 }}
               className="fixed inset-x-3 bottom-[calc(max(env(safe-area-inset-bottom),8px)+68px)] z-[35] max-h-[70dvh] overflow-y-auto rounded-[1.75rem] border border-line bg-white p-4 shadow-[0_24px_60px_rgba(42,11,31,0.25)] md:hidden">
               {user && (
-                <div className="mb-3 flex items-center gap-3 rounded-2xl bg-petal p-3">
+                <Link href="/profile" className="mb-3 flex items-center gap-3 rounded-2xl bg-petal p-3">
                   <span className="grid size-10 place-items-center rounded-full bg-white font-display font-extrabold text-magenta-deep">{String(user.name || '?').charAt(0).toUpperCase()}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-extrabold text-ink">{user.name}</span>
-                    <span className="block text-xs font-bold text-magenta-deep">{balanceLabel ? `Wallet ${balanceLabel}` : 'Signed in'}</span>
+                    <span className="block text-xs font-bold text-magenta-deep">Edit profile{balanceLabel ? ` · Wallet ${balanceLabel}` : ''}</span>
                   </span>
-                </div>
+                </Link>
               )}
               <div className="grid grid-cols-3 gap-2">
                 {moreLinks.map((l) => {

@@ -57,7 +57,7 @@ class GuessGame
 
     public static function triesLeft(Gift $gift): int
     {
-        return max(0, Gift::GUESS_TRIES - (int)$gift->guess_attempts);
+        return max(0, Gift::GUESS_TRIES * (1 + (int)$gift->guess_round) - (int)$gift->guess_attempts);
     }
 
     /**

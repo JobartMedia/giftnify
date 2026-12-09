@@ -12,6 +12,7 @@ interface Props {
   types: { id: string; label: string }[];
   music: Track[];
   revealPrice: number;
+  revealPriceUsd: number;
 }
 
 const TEXT_LABELS: Record<string, string> = {
@@ -24,7 +25,8 @@ const btn = 'rounded-xl bg-white px-5 py-2.5 text-sm font-bold text-[#07040d] ho
 export default function Content(p: Props) {
   const [texts, setTexts] = useState(p.texts);
   const [features, setFeatures] = useState(p.features);
-  const [revealPrice, setRevealPrice] = useState(String(p.revealPrice ?? 100));
+  const [revealPrice, setRevealPrice] = useState(String(p.revealPrice ?? 500));
+  const [revealPriceUsd, setRevealPriceUsd] = useState(String(p.revealPriceUsd ?? 2));
   const [types, setTypes] = useState(p.whisper.types);
   const [saving, setSaving] = useState<string | null>(null);
   const [playing, setPlaying] = useState<string | null>(null);
@@ -70,11 +72,18 @@ export default function Content(p: Props) {
               </label>
             ))}
           </div>
-          <label className="mt-5 block max-w-xs text-sm font-semibold text-white/80">
-            Price to reveal a whisper's sender (₦, other currencies convert at today's rate)
-            <input type="number" min={1} value={revealPrice} onChange={(e) => setRevealPrice(e.target.value)} className={input} />
-          </label>
-          <button type="button" disabled={saving === 'texts'} onClick={() => post('texts', '/admin/content/texts', { texts, features, reveal_price_ngn: Number(revealPrice) || 100 }, 'Saved.')} className={`${btn} mt-5`}>Save text &amp; features</button>
+          <div className="mt-5 grid max-w-lg gap-4 sm:grid-cols-2">
+            <label className="block text-sm font-semibold text-white/80">
+              Reveal price in Nigeria (₦)
+              <input type="number" min={1} value={revealPrice} onChange={(e) => setRevealPrice(e.target.value)} className={input} />
+            </label>
+            <label className="block text-sm font-semibold text-white/80">
+              Reveal price everywhere else (US$)
+              <input type="number" min={0.5} step={0.5} value={revealPriceUsd} onChange={(e) => setRevealPriceUsd(e.target.value)} className={input} />
+            </label>
+          </div>
+          <p className="mt-2 max-w-lg text-xs text-white/60">Or the receiver waits 7 days for 2 new guesses.</p>
+          <button type="button" disabled={saving === 'texts'} onClick={() => post('texts', '/admin/content/texts', { texts, features, reveal_price_ngn: Number(revealPrice) || 500, reveal_price_usd: Number(revealPriceUsd) || 2 }, 'Saved.')} className={`${btn} mt-5`}>Save text &amp; features</button>
         </section>
 
         {/* Whisper */}

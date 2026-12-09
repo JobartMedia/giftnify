@@ -18,7 +18,7 @@ use Inertia\Response;
  */
 class CreatorController extends Controller
 {
-    public const RESERVED = ['admin', 'api', 'app', 'giftnify', 'support', 'help', 'login', 'register', 'wallet', 'create', 'gift', 'gifts', 'staff', 'root', 'me'];
+    public const RESERVED = \App\Services\Profiles::RESERVED;
 
     private const DEFAULT_AMOUNTS = [
         'NGN' => [1000, 2000, 5000], 'USD' => [3, 5, 10], 'GBP' => [3, 5, 10], 'EUR' => [3, 5, 10],
@@ -29,6 +29,7 @@ class CreatorController extends Controller
     public function show(string $username): Response
     {
         $creator = User::where('username', strtolower($username))->where('creator_enabled', true)->first();
+        if ($creator) \App\Support\Meta::forGift($creator);
         if (!$creator) {
             return Inertia::render('Creator/Show', ['creator' => null]);
         }
@@ -98,6 +99,7 @@ class CreatorController extends Controller
     public function update(Request $request)
     {
         $user = $request->user();
+        if (is_string($request->input('username'))) $request->merge(['username' => strtolower(trim($request->input('username')))]);
         $v = $request->validate([
             'username' => ['required', 'string', 'min:3', 'max:30', 'regex:/^[a-zA-Z0-9_]+$/',
                 Rule::notIn(self::RESERVED), Rule::unique('users', 'username')->ignore($user->id)],

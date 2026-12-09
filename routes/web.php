@@ -48,9 +48,12 @@ Route::get('/email/unsubscribe/{e}', [\App\Http\Controllers\EmailPreferencesCont
 Route::post('/email/unsubscribe/{e}', [\App\Http\Controllers\EmailPreferencesController::class, 'unsubscribe'])->middleware(['signed', 'throttle:30,1']);
 Route::post('/webhook/brevo/{token}', [\App\Http\Controllers\EmailPreferencesController::class, 'brevo'])->middleware('throttle:120,1');
 
+// Link-preview pictures
+Route::get('/og/w/{username}.png', [\App\Http\Controllers\OgImageController::class, 'whisper'])->where('username', '[A-Za-z0-9_]{3,30}')->middleware('throttle:60,1');
+Route::get('/og/u/{username}.png', [\App\Http\Controllers\OgImageController::class, 'gift'])->where('username', '[A-Za-z0-9_]{3,30}')->middleware('throttle:60,1');
 // Personal whisper links, like NGL: giftnify.app/w/name
 Route::get('/w/{username}', [\App\Http\Controllers\WhisperLinkController::class, 'show'])->where('username', '[A-Za-z0-9_]{3,30}')->name('whisper.link');
-Route::post('/w/{username}', [\App\Http\Controllers\WhisperLinkController::class, 'send'])->where('username', '[A-Za-z0-9_]{3,30}')->middleware(['account:send', 'throttle:20,1']);
+Route::post('/w/{username}', [\App\Http\Controllers\WhisperLinkController::class, 'send'])->where('username', '[A-Za-z0-9_]{3,30}')->middleware(['throttle:10,1']);
 
 // Creator gift links: giftnify.app/@name
 Route::get('/@{username}', [\App\Http\Controllers\CreatorController::class, 'show'])
@@ -64,6 +67,7 @@ Route::get('/integrations/google/app/{user}', [\App\Http\Controllers\GoogleContr
 
 // Whisper: anonymous messages (crush, sorry, birthday…) with an optional gift
 Route::get('/whisper', [\App\Http\Controllers\WhisperController::class, 'index'])->name('whisper');
+Route::get('/whisper/apology', fn (\Illuminate\Http\Request $r) => redirect('/whisper/sorry' . ($r->getQueryString() ? '?' . $r->getQueryString() : '')));
 Route::get('/whisper/{type}', [\App\Http\Controllers\WhisperController::class, 'compose'])->where('type', '[a-z]+')->name('whisper.compose');
 Route::get('/sorry', fn (\Illuminate\Http\Request $r) => redirect('/whisper/sorry' . ($r->query('to') ? '?to=' . urlencode((string)$r->query('to')) : '')))->name('sorry');
 
@@ -106,6 +110,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/gifts/{token}/success', [PaymentController::class, 'success'])->name('gifts.success');
 
     // My gift link (creator)
+    Route::get('/profile', [\App\Http\Controllers\ProfileController::class, 'edit'])->name('profile.edit');
+    Route::post('/profile', [\App\Http\Controllers\ProfileController::class, 'update'])->middleware('throttle:20,1')->name('profile.update');
+    Route::get('/username/check', [\App\Http\Controllers\ProfileController::class, 'check'])->middleware('throttle:60,1');
+    Route::get('/people/search', [\App\Http\Controllers\ProfileController::class, 'search'])->middleware('throttle:60,1');
     Route::get('/creator', [\App\Http\Controllers\CreatorController::class, 'edit'])->name('creator.edit');
     Route::post('/creator', [\App\Http\Controllers\CreatorController::class, 'update'])->name('creator.update');
     Route::post('/account/currency', function (\Illuminate\Http\Request $r) {
@@ -118,6 +126,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/welcome/done', [\App\Http\Controllers\WelcomeController::class, 'done']);
     Route::post('/whispers', [\App\Http\Controllers\WhisperController::class, 'store'])->middleware('throttle:20,1')->name('whispers.store');
     Route::get('/inbox', [\App\Http\Controllers\WhisperLinkController::class, 'inbox'])->name('whisper.inbox');
+    Route::post('/whispers/claim', [\App\Http\Controllers\WhisperLinkController::class, 'claim'])->middleware('throttle:20,1');
     Route::post('/inbox/link', [\App\Http\Controllers\WhisperLinkController::class, 'settings'])->middleware('throttle:30,1');
     Route::post('/leaderboard/birthday', [\App\Http\Controllers\LeaderboardController::class, 'birthday'])->middleware('throttle:20,1')->name('leaderboard.birthday');
     Route::post('/creator/gifts/{token}/wall', [\App\Http\Controllers\CreatorController::class, 'wall'])->name('creator.wall');

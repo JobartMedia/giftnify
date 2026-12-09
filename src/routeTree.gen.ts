@@ -32,6 +32,7 @@ import { Route as GiftTokenRouteImport } from './routes/gift.$token'
 import { Route as OccasionsOccasionIdRouteImport } from './routes/occasions_.$occasionId'
 import { Route as PaymentReferenceRouteImport } from './routes/payment.$reference'
 import { Route as ProfileDnaRouteImport } from './routes/profile_.dna'
+import { Route as ProfileEditRouteImport } from './routes/profile_.edit'
 import { Route as WUsernameRouteImport } from './routes/w.$username'
 import { Route as WhisperIndexRouteImport } from './routes/whisper.index'
 import { Route as WhisperTypeRouteImport } from './routes/whisper.$type'
@@ -162,6 +163,11 @@ const ProfileDnaRoute = ProfileDnaRouteImport.update({
   path: '/profile/dna',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProfileEditRoute = ProfileEditRouteImport.update({
+  id: '/profile_/edit',
+  path: '/profile/edit',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WUsernameRoute = WUsernameRouteImport.update({
   id: '/w/$username',
   path: '/w/$username',
@@ -269,6 +275,7 @@ export interface FileRoutesByFullPath {
   '/occasions/$occasionId': typeof OccasionsOccasionIdRoute
   '/payment/$reference': typeof PaymentReferenceRoute
   '/profile/dna': typeof ProfileDnaRoute
+  '/profile/edit': typeof ProfileEditRoute
   '/w/$username': typeof WUsernameRoute
   '/whisper/$type': typeof WhisperTypeRoute
   '/whisper/': typeof WhisperIndexRoute
@@ -307,6 +314,7 @@ export interface FileRoutesByTo {
   '/occasions/$occasionId': typeof OccasionsOccasionIdRoute
   '/payment/$reference': typeof PaymentReferenceRoute
   '/profile/dna': typeof ProfileDnaRoute
+  '/profile/edit': typeof ProfileEditRoute
   '/w/$username': typeof WUsernameRoute
   '/whisper/$type': typeof WhisperTypeRoute
   '/whisper': typeof WhisperIndexRoute
@@ -348,6 +356,7 @@ export interface FileRoutesById {
   '/occasions_/$occasionId': typeof OccasionsOccasionIdRoute
   '/payment/$reference': typeof PaymentReferenceRoute
   '/profile_/dna': typeof ProfileDnaRoute
+  '/profile_/edit': typeof ProfileEditRoute
   '/w/$username': typeof WUsernameRoute
   '/whisper/$type': typeof WhisperTypeRoute
   '/whisper/': typeof WhisperIndexRoute
@@ -389,6 +398,7 @@ export interface FileRouteTypes {
     | '/occasions/$occasionId'
     | '/payment/$reference'
     | '/profile/dna'
+    | '/profile/edit'
     | '/w/$username'
     | '/whisper/$type'
     | '/whisper/'
@@ -427,6 +437,7 @@ export interface FileRouteTypes {
     | '/occasions/$occasionId'
     | '/payment/$reference'
     | '/profile/dna'
+    | '/profile/edit'
     | '/w/$username'
     | '/whisper/$type'
     | '/whisper'
@@ -467,6 +478,7 @@ export interface FileRouteTypes {
     | '/occasions_/$occasionId'
     | '/payment/$reference'
     | '/profile_/dna'
+    | '/profile_/edit'
     | '/w/$username'
     | '/whisper/$type'
     | '/whisper/'
@@ -507,6 +519,7 @@ export interface RootRouteChildren {
   OccasionsOccasionIdRoute: typeof OccasionsOccasionIdRoute
   PaymentReferenceRoute: typeof PaymentReferenceRoute
   ProfileDnaRoute: typeof ProfileDnaRoute
+  ProfileEditRoute: typeof ProfileEditRoute
   WUsernameRoute: typeof WUsernameRoute
   WhisperTypeRoute: typeof WhisperTypeRoute
   WhisperIndexRoute: typeof WhisperIndexRoute
@@ -674,6 +687,13 @@ declare module '@tanstack/react-router' {
       path: '/profile/dna'
       fullPath: '/profile/dna'
       preLoaderRoute: typeof ProfileDnaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/profile_/edit': {
+      id: '/profile_/edit'
+      path: '/profile/edit'
+      fullPath: '/profile/edit'
+      preLoaderRoute: typeof ProfileEditRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/w/$username': {
@@ -852,6 +872,7 @@ const rootRouteChildren: RootRouteChildren = {
   OccasionsOccasionIdRoute: OccasionsOccasionIdRoute,
   PaymentReferenceRoute: PaymentReferenceRoute,
   ProfileDnaRoute: ProfileDnaRoute,
+  ProfileEditRoute: ProfileEditRoute,
   WUsernameRoute: WUsernameRoute,
   WhisperTypeRoute: WhisperTypeRoute,
   WhisperIndexRoute: WhisperIndexRoute,

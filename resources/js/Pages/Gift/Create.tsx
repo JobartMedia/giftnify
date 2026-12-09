@@ -12,6 +12,8 @@ import {
   HelpCircle, EyeOff, CalendarClock, Eye
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { PersonSearch, type Person } from '../../Components/profile/PersonSearch';
+import { jsonFetch } from '../../lib/http';
 
 /** Next midnight in the sender's own time, as a datetime-local value. */
 function nextMidnightLocal() {
@@ -346,7 +348,7 @@ export default function Create({ contacts, preselected, creator }: any) {
           <div className="flex items-center gap-3 rounded-2xl bg-gradient-plum px-5 py-4 text-white">
             <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-white/95"><Glyph name="sorry" size={30} /></span>
             <div className="min-w-0 flex-1">
-              <p className="font-extrabold">Sorry Whisper{recipientName ? ` to ${recipientName}` : ''}</p>
+              <p className="font-extrabold">Apology Whisper{recipientName ? ` to ${recipientName}` : ''}</p>
               <p className="text-sm text-white/75">Your apology and gift are ready. Add how to reach them, then pay.</p>
             </div>
             <a href={`/sorry${recipientName ? `?to=${encodeURIComponent(recipientName)}` : ''}`} className="shrink-0 text-sm font-bold text-[#FFD27A] hover:underline">Change words</a>
@@ -363,6 +365,7 @@ export default function Create({ contacts, preselected, creator }: any) {
               <div>
                 <h2 className="text-2xl font-black tracking-tight text-[#251522]">Giftnify {creator.name}</h2>
                 <p className="text-sm text-[#7B6674]">@{creator.username}. Your gift lands in their Giftnify wallet when they open it.</p>
+                <a href="/create" className="mt-1 inline-block text-xs font-bold text-[#B4005E] hover:underline">Gift someone else</a>
               </div>
             </div>
             <div>
@@ -393,6 +396,16 @@ export default function Create({ contacts, preselected, creator }: any) {
             <div className="space-y-1">
               <h2 className="text-2xl font-black tracking-tight text-[#251522]">Who is this gift for?</h2>
               <p className="text-sm text-[#7B6674]">Choose your recipient and how they will receive the reveal link.</p>
+            </div>
+
+            {/* Already on Giftnify? Gift them by username. */}
+            <div className="rounded-2xl bg-[#FFF5FA] p-4">
+              <p className="mb-2.5 text-sm font-extrabold text-[#251522]">Already on Giftnify? Find them by username</p>
+              <PersonSearch
+                search={async (q) => { const r = await jsonFetch<{ people: Person[] }>(`/people/search?q=${encodeURIComponent(q)}`); return r.ok ? r.data.people : []; }}
+                onPick={(p) => router.visit(`/create?creator=${encodeURIComponent(p.username)}${occasion ? `&occasion=${encodeURIComponent(occasion)}` : ''}`)}
+              />
+              <p className="mt-2 text-xs font-semibold text-[#7B6674]">Or fill in their name and phone or email below.</p>
             </div>
 
             <div className="space-y-4">

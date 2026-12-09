@@ -12,7 +12,7 @@ class WhisperTypes
 {
     public const TYPES = [
         'crush' => ['label' => 'Crush', 'emoji' => '💘', 'answers' => ['mutual', 'friends', 'stop']],
-        'sorry' => ['label' => 'Sorry', 'emoji' => '🤍', 'answers' => ['forgiven', 'time', 'stop']],
+        'sorry' => ['label' => 'Apology', 'emoji' => '🤍', 'answers' => ['forgiven', 'time', 'stop']],
         'birthday' => ['label' => 'Birthday', 'emoji' => '🎂', 'answers' => ['love', 'stop']],
         'missyou' => ['label' => 'Miss You', 'emoji' => '🥺', 'answers' => ['love', 'stop']],
         'thanks' => ['label' => 'Thank You', 'emoji' => '🙌🏾', 'answers' => ['love', 'stop']],

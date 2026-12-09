@@ -72,7 +72,7 @@ class DeliverGift implements ShouldQueue
         $whisper = $gift->whisper_type ? \App\Support\WhisperTypes::public($gift->whisper_type) : null;
         if ($gift->delivery === 'Email') {
             $subject = $whisper ? "Someone sent you a {$whisper['label']} Whisper {$whisper['emoji']}"
-                : ($sorry ? 'Someone sent you a Sorry Whisper 🤍' : ($creatorGift ? 'Someone just Giftnified you' : 'You got a mystery gift'));
+                : ($sorry ? 'Someone sent you an Apology Whisper 🤍' : ($creatorGift ? 'Someone just Giftnified you' : 'You got a mystery gift'));
             DeliveryService::sendEmail($gift->recipient_contact, $subject, 'emails.gift', [
                 'sorry' => $sorry && !$whisper,
                 'whisper' => $whisper,
@@ -91,7 +91,7 @@ class DeliverGift implements ShouldQueue
             DeliveryService::sendText($gift->delivery, $gift->recipient_contact, $whisper
                 ? "Hi {$name}, someone sent you an anonymous {$whisper['label']} Whisper {$whisper['emoji']} on Giftnify" . ($gift->isFree() ? '' : ', with a gift') . ". Can you guess who? Read it here: {$link}"
                 : ($sorry
-                ? "Hi {$name}, someone sent you a Sorry Whisper on Giftnify: an apology, with a gift. Read it here: {$link}"
+                ? "Hi {$name}, someone sent you an Apology Whisper on Giftnify: an apology, with a gift. Read it here: {$link}"
                 : "Hi {$name}, someone sent you a mystery gift on Giftnify." . ($teaser ? " {$teaser}" : '') . "{$hint} Open it here: {$link}"));
         }
 

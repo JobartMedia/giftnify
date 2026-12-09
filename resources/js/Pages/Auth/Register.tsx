@@ -1,3 +1,4 @@
+import { PasswordInput } from '../../Components/PasswordInput';
 import React from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { AppLayout } from '../../Layouts/AppLayout';
@@ -114,7 +115,7 @@ export default function Register({ redirect }: { redirect?: string }) {
                 <Label htmlFor="password">Password</Label>
                 <div className="relative">
                   <Lock className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-ink-soft" aria-hidden />
-                  <input id="password" type="password" required minLength={8} autoComplete="new-password" placeholder="8+ characters" value={data.password} onChange={(e) => setData('password', e.target.value)} className={field} />
+                  <PasswordInput id="password" required minLength={8} autoComplete="new-password" placeholder="8+ characters" value={data.password} onChange={(e) => setData('password', e.target.value)} className={field} />
                 </div>
                 <Err m={errors.password} />
               </div>
@@ -122,7 +123,7 @@ export default function Register({ redirect }: { redirect?: string }) {
                 <Label htmlFor="password2">Confirm</Label>
                 <div className="relative">
                   <Lock className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-ink-soft" aria-hidden />
-                  <input id="password2" type="password" required autoComplete="new-password" placeholder="Repeat it" value={data.password_confirmation} onChange={(e) => setData('password_confirmation', e.target.value)} className={field} />
+                  <PasswordInput id="password2" required autoComplete="new-password" placeholder="Repeat it" value={data.password_confirmation} onChange={(e) => setData('password_confirmation', e.target.value)} className={field} />
                 </div>
               </div>
             </div>

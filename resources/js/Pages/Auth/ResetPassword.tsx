@@ -1,3 +1,4 @@
+import { PasswordInput } from '../../Components/PasswordInput';
 import React from 'react';
 import { Head, useForm } from '@inertiajs/react';
 import { AppLayout } from '../../Layouts/AppLayout';
@@ -21,12 +22,12 @@ export default function ResetPassword({ token, email }: { token: string; email: 
           {errors.email && <p className="text-sm font-semibold text-[#A12B2B]">{errors.email}</p>}
 
           <label htmlFor="rp-pass" className="mt-3 text-sm font-bold text-ink">New password</label>
-          <input id="rp-pass" type="password" required autoComplete="new-password" value={data.password} onChange={(e) => setData('password', e.target.value)} className={field} />
+          <PasswordInput id="rp-pass" required autoComplete="new-password" value={data.password} onChange={(e) => setData('password', e.target.value)} className={field} />
           <p className="text-xs text-ink-soft">At least 8 characters.</p>
           {errors.password && <p className="text-sm font-semibold text-[#A12B2B]">{errors.password}</p>}
 
           <label htmlFor="rp-pass2" className="mt-3 text-sm font-bold text-ink">Repeat new password</label>
-          <input id="rp-pass2" type="password" required autoComplete="new-password" value={data.password_confirmation} onChange={(e) => setData('password_confirmation', e.target.value)} className={field} />
+          <PasswordInput id="rp-pass2" required autoComplete="new-password" value={data.password_confirmation} onChange={(e) => setData('password_confirmation', e.target.value)} className={field} />
 
           <button type="submit" disabled={processing} className="mt-4 inline-flex h-12 items-center justify-center gap-2 rounded-full bg-gradient-primary font-extrabold text-white shadow-glow disabled:opacity-50">
             {processing && <Loader2 className="size-4 animate-spin" aria-hidden />} Save new password

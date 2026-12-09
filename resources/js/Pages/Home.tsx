@@ -13,7 +13,7 @@ import { MomentsGallery } from '../Components/stage/MomentsGallery';
 const art = (name: string, size: number) => (
   <img src={`/images/icons/${name}.webp`} alt="" width={size} height={size} draggable={false} style={{ width: size, height: size, objectFit: 'contain' }} />
 );
-import { ArrowRight, ArrowUpRight, Play, Video, Send, KeyRound } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Video, Send, KeyRound } from 'lucide-react';
 
 const STEPS = [
   {
@@ -37,7 +37,6 @@ export default function Home({ sample_token }: { stats?: any; sample_token: stri
   const { cms } = usePage().props as any;
   const occasions: any[] = cms?.occasions || [];
   const text = cms?.site?.text ?? { home_headline: 'More than a gift.', home_headline_accent: "It's a feeling.", home_subtitle: '', home_cta: 'Send a mystery gift' };
-  const sampleHref = sample_token ? `/gift/${sample_token}` : '/demo';
 
   const [greeting, setGreeting] = useState('Hello');
   const [inApp, setInApp] = useState(false);
@@ -80,11 +79,11 @@ export default function Home({ sample_token }: { stats?: any; sample_token: stri
               <ArrowRight className="size-5 transition-transform duration-300 group-hover:translate-x-1" aria-hidden />
             </Link>
             <Link
-              href={sampleHref}
+              href="/whisper"
               className="inline-flex h-14 items-center justify-center gap-2 rounded-full border border-line bg-white px-6 text-base font-bold text-ink transition hover:border-ink/25 active:scale-[0.98]"
             >
-              <Play className="size-4 fill-magenta text-magenta" aria-hidden />
-              Open a sample gift
+              <Glyph name="whisper" size={22} />
+              Send a whisper
             </Link>
           </div>
 
@@ -106,7 +105,6 @@ export default function Home({ sample_token }: { stats?: any; sample_token: stri
 
         <RevealStage
           icon={art}
-          sampleHref={sampleHref}
           renderLink={(href, className, children) => <Link href={href} className={className}>{children}</Link>}
         />
       </section>

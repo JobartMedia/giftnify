@@ -54,6 +54,8 @@ export default function Reveal({ gift, error, message, banks }: any) {
           whisperType: d.whisper_type ?? null,
           free: !!d.free,
           paidReveal: d.paid_reveal ?? null,
+          nextRoundAt: d.next_round_at ?? null,
+          unclaimed: !!d.unclaimed,
         };
       },
       forgive: async (answer) => {

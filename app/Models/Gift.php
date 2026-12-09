@@ -56,12 +56,17 @@ class Gift extends Model
         'whisper_type',
         'link_prompt',
         'reveal_paid_at',
+        'claim_token',
+        'sender_ip_hash',
+        'guess_round',
+        'guess_round_at',
     ];
 
     protected $hidden = ['guess_answers'];
 
     protected $casts = [
         'reveal_paid_at' => 'datetime',
+        'guess_round_at' => 'datetime',
         'amount' => 'decimal:2',
         'expires_at' => 'datetime',
         'redeemed_at' => 'datetime',
@@ -80,6 +85,16 @@ class Gift extends Model
     ];
 
     public const GUESS_TRIES = 2;
+    /** After the guesses run out, a new round of guesses unlocks this many days later. */
+    public const GUESS_ROUND_DAYS = 7;
+
+    /** Opens the next round of guesses once its waiting time is over. */
+    public function refreshGuessRound(): void
+    {
+        if ($this->guess_result === 'out' && $this->guess_round_at && $this->guess_round_at->isPast() && $this->isAnonymous()) {
+            $this->forceFill(['guess_result' => null, 'guess_round' => (int)$this->guess_round + 1, 'guess_round_at' => null])->save();
+        }
+    }
 
     /** Still counting down to its scheduled opening time? */
     public function isSorry(): bool

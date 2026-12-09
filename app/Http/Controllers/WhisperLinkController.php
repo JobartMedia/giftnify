@@ -18,6 +18,7 @@ class WhisperLinkController extends Controller
     {
         $owner = WhisperLinks::find($username);
         abort_unless($owner, 404);
+        \App\Support\Meta::forWhisper($owner);
         return Inertia::render('Whisper/Link', [
             'profile' => WhisperLinks::publicProfile($owner),
             'prompts' => WhisperLinks::PROMPTS,
@@ -44,9 +45,24 @@ class WhisperLinkController extends Controller
         ]);
         $owner = WhisperLinks::find($username);
         if (!$owner) return response()->json(['message' => 'No one has that link.'], 404);
-        $r = WhisperLinks::send($request->user(), $owner, $v['message'], $v['hints'] ?? [], $v['prompt'] ?? null);
+        $me = $request->user() ?? \Illuminate\Support\Facades\Auth::guard('sanctum')->user();
+        $ipHash = hash_hmac('sha256', (string)$request->ip(), (string)config('app.key'));
+        $r = WhisperLinks::send($me, $owner, $v['message'], $v['hints'] ?? [], $v['prompt'] ?? null, $ipHash);
         if ($r['error']) return response()->json(['message' => $r['error']], 422);
-        return response()->json(['ok' => true, 'count' => WhisperLinks::count($owner)]);
+        return response()->json([
+            'ok' => true,
+            'count' => WhisperLinks::count($owner),
+            'signed_in' => (bool)$me,
+            // A guest keeps this; signing up claims the whisper.
+            'claim_token' => $r['gift']->claim_token,
+        ]);
+    }
+
+    /** After signing up: attach whispers sent as a guest. */
+    public function claim(Request $request): JsonResponse
+    {
+        $v = $request->validate(['tokens' => 'required|array|max:20', 'tokens.*' => 'string|max:64']);
+        return response()->json(['ok' => true, 'claimed' => WhisperLinks::claim($request->user(), $v['tokens'])]);
     }
 
     private function mine(Request $request): array

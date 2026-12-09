@@ -10,7 +10,10 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
-import { onAuthChange } from "@/lib/api";
+import { getToken, onAuthChange } from "@/lib/api";
+import { claimPending } from "@/components/giftnify/whisper/WhisperLink";
+import { claimWhispers } from "@/lib/whisperLink.functions";
+import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -127,6 +130,12 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
   // Signing in or out anywhere in the app refreshes what every page shows.
+  useEffect(() => {
+    const claim = () => { if (getToken()) claimPending(claimWhispers).then((n) => { if (n.length) toast.success(`Your whisper to @${n[0]} is linked to you. We'll tell you when they react.`); }); };
+    claim();
+    const off = onAuthChange((event) => { if (event !== "SIGNED_OUT") claim(); });
+    return () => { off(); };
+  }, []);
   useEffect(() => { const off = onAuthChange((event) => {
     router.invalidate();
     if (event === "SIGNED_OUT") queryClient.clear();

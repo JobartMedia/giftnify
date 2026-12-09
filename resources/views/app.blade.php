@@ -5,8 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#ffffff">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="description" content="Send mystery gifts with a personal video, voice note or letter. The sender and the gift stay hidden until the message plays.">
-    <title inertia>Giftnify — More than a gift. It's a feeling.</title>
+    @php
+        $m = array_merge([
+            'title' => "Giftnify — More than a gift. It's a feeling.",
+            'description' => 'Send mystery gifts with a personal video, voice note or letter. The sender and the gift stay hidden until the message plays.',
+            'image' => url('/og-image.png'),
+            'url' => url()->current(),
+        ], $meta ?? []);
+    @endphp
+    <meta name="description" content="{{ $m['description'] }}">
+    <title inertia>{{ $m['title'] }}</title>
 
     <link rel="icon" href="/favicon.ico?v=3d" type="image/x-icon">
     <!-- Installable app: same site, same data -->
@@ -18,13 +26,18 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta property="og:site_name" content="Giftnify">
     <meta property="og:type" content="website">
-    <meta property="og:title" content="Giftnify — More than a gift. It's a feeling.">
-    <meta property="og:description" content="Send mystery gifts with a personal video, voice note or letter. The sender and the gift stay hidden until the message plays.">
-    <meta property="og:image" content="{{ url('/og-image.png') }}">
+    <meta property="og:title" content="{{ $m['title'] }}">
+    <meta property="og:description" content="{{ $m['description'] }}">
+    <meta property="og:url" content="{{ $m['url'] }}">
+    <meta property="og:image" content="{{ $m['image'] }}">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:alt" content="{{ $m['title'] }}">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:image" content="{{ url('/og-image.png') }}">
+    <meta name="twitter:title" content="{{ $m['title'] }}">
+    <meta name="twitter:description" content="{{ $m['description'] }}">
+    <meta name="twitter:image" content="{{ $m['image'] }}">
 
     <!-- Bricolage Grotesque (display) + Manrope (text) — same pair as the app -->
     <link rel="preconnect" href="https://fonts.googleapis.com">

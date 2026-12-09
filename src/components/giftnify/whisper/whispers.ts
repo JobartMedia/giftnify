@@ -58,7 +58,7 @@ export const WHISPERS: WhisperDef[] = [
     yes: "The feeling's mutual", yesIf: "they say the feeling's mutual", gift: 'normal',
   },
   {
-    id: 'sorry', label: 'Sorry', tagline: 'Too shy to say sorry face-to-face? Whisper it.',
+    id: 'sorry', label: 'Apology', tagline: 'Too shy to apologise face-to-face? Whisper it.',
     heading: '{n}, someone is sorry.', photo: 'sorry', photoAlt: 'Giftnify sorry whisper: a mended heart and an anonymous apology',
     templates: [
       "{n}, I'm sorry. I hate that I hurt you. Please forgive me.",
