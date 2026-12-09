@@ -1,14 +1,14 @@
 #!/bin/bash
-# Update giftnify.app to main@963e154 (sharing fix + speed). Keeps .env, uploads and the database.
+# Update giftnify.app to main@257ec74 (sharing fix + speed + JPEG share pictures). Keeps .env, uploads and the database.
 set -u
 APP=/home/jobabapm/giftnify.app/giftnify
 WEB=/home/jobabapm/giftnify.app/public_html
-C=963e154
+C=257ec74
 RAW=https://raw.githubusercontent.com/JobartMedia/giftnify
 cd "$APP" || exit 1
 fail=0
 get() { mkdir -p "$(dirname "$2")"; curl -fsSL "$RAW/$C/$1" -o "$2.new" && mv "$2.new" "$2" || { echo "FAILED $1"; fail=1; }; }
-for f in app/Http/Controllers/OgImageController.php resources/views/app.blade.php; do get "$f" "$APP/$f"; done
+for f in app/Http/Controllers/OgImageController.php app/Services/OgImage.php app/Support/Meta.php routes/web.php resources/views/app.blade.php; do get "$f" "$APP/$f"; done
 for f in fonts/bricolage.woff2 fonts/manrope.woff2 sw.js; do
   get "public/$f" "$WEB/$f"
   [ -d "$APP/public" ] && get "public/$f" "$APP/public/$f"
