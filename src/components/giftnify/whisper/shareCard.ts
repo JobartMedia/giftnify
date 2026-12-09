@@ -121,3 +121,43 @@ export async function shareImage(blob: Blob, text: string, filename = 'giftnify.
   window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
   return 'saved';
 }
+
+/* ---------- Sharing a link with its picture ---------- */
+
+const shareFiles = new Map<string, File | null>();
+
+/**
+ * Fetch a link's preview picture ahead of time, so tapping Share can attach it
+ * straight away (share sheets need the tap to still be "fresh").
+ */
+export function preloadShareImage(src: string, filename = 'giftnify.png'): void {
+  if (typeof window === 'undefined' || shareFiles.has(src)) return;
+  shareFiles.set(src, null);
+  fetch(src, { mode: 'cors', credentials: 'omit' })
+    .then((r) => (r.ok ? r.blob() : null))
+    .then((b) => { if (b && b.size > 0) shareFiles.set(src, new File([b], filename, { type: b.type || 'image/png' })); })
+    .catch(() => { /* share without the picture */ });
+}
+
+/**
+ * One share, one link. Phones get the share sheet with the picture attached
+ * (the link rides in the caption); without a picture the link is passed once,
+ * as the link. Computers copy the message and open WhatsApp.
+ */
+export async function shareLink(o: { text: string; url: string; title?: string; image?: string }): Promise<'shared' | 'copied' | 'cancelled'> {
+  const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
+  const full = `${o.text} ${o.url}`;
+  const file = o.image ? shareFiles.get(o.image) ?? null : null;
+  if (nav.share) {
+    try {
+      if (file && nav.canShare?.({ files: [file] })) await nav.share({ files: [file], text: full, ...(o.title ? { title: o.title } : {}) });
+      else await nav.share({ text: o.text, url: o.url, ...(o.title ? { title: o.title } : {}) });
+      return 'shared';
+    } catch (e) {
+      if ((e as { name?: string })?.name === 'AbortError') return 'cancelled';
+    }
+  }
+  try { await navigator.clipboard.writeText(full); } catch { /* fine */ }
+  window.open(`https://wa.me/?text=${encodeURIComponent(full)}`, '_blank', 'noopener');
+  return 'copied';
+}

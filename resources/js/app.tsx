@@ -26,6 +26,11 @@ createInertiaApp({
   },
   setup({ el, App, props }) {
     const root = createRoot(el);
+    // Fade out the instant loading screen (app.blade.php) once the first page has painted.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const boot = document.getElementById('gn-boot');
+      if (boot) { boot.classList.add('gn-gone'); setTimeout(() => boot.remove(), 300); }
+    }));
     root.render(
       <>
         <App {...props} />

@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Head, Link } from '@inertiajs/react';
 import { AppLayout } from '../../Layouts/AppLayout';
 import { Icon3D } from '../../Components/Icon3D';
 import { Gift, HelpCircle, Share2, Clock, Copy, Check } from 'lucide-react';
 import { toast } from 'sonner';
+import { preloadShareImage, shareLink } from '../../Components/whisper/shareCard';
 
 const SYMBOL: Record<string, string> = { NGN: '₦', USD: '$', GBP: '£', EUR: '€', CAD: 'C$', GHS: 'GH₵', KES: 'KSh', ZAR: 'R' };
 const OCCASIONS = ['Just Because', 'Birthday', 'New Job', 'Congratulations', 'Thank You', 'Wedding'];
@@ -19,6 +20,8 @@ function ago(iso?: string | null) {
 export default function CreatorShow({ creator }: any) {
   const [occasion, setOccasion] = useState('Just Because');
   const [copied, setCopied] = useState(false);
+  const picture = creator ? `/og/u/${creator.username}.png` : '';
+  useEffect(() => { if (picture) preloadShareImage(picture, `giftnify-${creator.username}.png`); }, [picture]);
 
   if (!creator) {
     return (
@@ -42,13 +45,8 @@ export default function CreatorShow({ creator }: any) {
     `/create?creator=${encodeURIComponent(creator.username)}&amount=${amount}&mode=${mode}&occasion=${encodeURIComponent(occasion)}`;
 
   const share = async () => {
-    const text = `Send me a mystery gift on Giftnify 🎁 ${creator.link}`;
-    try {
-      if (navigator.share) { await navigator.share({ title: `Giftnify ${creator.name}`, text, url: creator.link }); return; }
-      await navigator.clipboard.writeText(creator.link);
-      setCopied(true); toast.success('Link copied');
-      setTimeout(() => setCopied(false), 1800);
-    } catch { /* share sheet closed */ }
+    const r = await shareLink({ text: `Send ${first} a mystery gift on Giftnify 🎁`, url: creator.link, image: picture });
+    if (r === 'copied') { setCopied(true); toast.success('Link copied'); setTimeout(() => setCopied(false), 1800); }
   };
 
   return (

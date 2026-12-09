@@ -175,7 +175,8 @@ function RankCard({ me, boardUrl, giftLinkHref, onClose }: { me: MyRank; boardUr
   const invite = async () => {
     const text = `It's my birthday month on Giftnify 🎂 Send me a mystery gift and help me climb the leaderboard! ${url}`;
     try {
-      if (navigator.share) { await navigator.share({ text, url }); return; }
+      // The link goes once, as the link (passing it in the text too makes WhatsApp show it twice).
+      if (navigator.share) { await navigator.share({ text: text.replace(` ${url}`, ''), url }); return; }
       await navigator.clipboard.writeText(text); setNote('Invite copied. Paste it to your friends.');
     } catch { /* closed */ }
   };

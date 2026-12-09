@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Check, ChevronRight, Copy, Image as ImageIcon, Loader2, Lock, Mail, MailOpen, Pencil, Share2, Unlock } from 'lucide-react';
 import { Glyph, type GlyphName } from '../icons/Glyph';
-import { drawShareCard, shareImage } from './shareCard';
+import { drawShareCard, preloadShareImage, shareImage, shareLink } from './shareCard';
 
 /**
  * The whisper inbox: your personal link (copy, share to status, change the
@@ -60,10 +60,10 @@ export function WhisperInbox({ link: initial, prompts, items, revealPrice, save,
     try { await navigator.clipboard.writeText(link.url); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* fine */ }
   };
   const shareText = `${link.prompt} 🤫 ${link.url}`;
-  const share = async () => {
-    if (navigator.share) { try { await navigator.share({ text: shareText, url: link.url }); return; } catch { return; } }
-    window.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, '_blank', 'noopener');
-  };
+  // The link's preview picture (redrawn when the question changes) goes with every share.
+  const picture = (() => { try { return `${new URL(link.url).origin}/og/w/${link.username}.png?q=${encodeURIComponent(link.prompt).slice(0, 60)}`; } catch { return ''; } })();
+  useEffect(() => { if (picture) preloadShareImage(picture, `giftnify-${link.username}.png`); }, [picture, link.username]);
+  const share = () => shareLink({ text: `${link.prompt} 🤫`, url: link.url, image: picture || undefined });
   const story = async () => {
     setBusy('story');
     try {

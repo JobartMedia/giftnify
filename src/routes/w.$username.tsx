@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Logo } from "@/components/giftnify/ui";
 import { WhisperLink, type LinkProfile } from "@/components/giftnify/whisper/WhisperLink";
 import { claimWhispers, getWhisperLink, sendToWhisperLink } from "@/lib/whisperLink.functions";
-import { getToken } from "@/lib/api";
+import { API_URL, getToken } from "@/lib/api";
 
 export const Route = createFileRoute("/w/$username")({
   head: ({ params }) => ({ meta: [{ title: `Whisper @${params.username} anonymously · Giftnify` }] }),
@@ -45,6 +45,7 @@ function LinkPage() {
       linkUrl={typeof window !== "undefined" ? `${window.location.origin}${here}` : here}
       logo={<Link to="/" aria-label="Giftnify home"><Logo light /></Link>}
       claim={claimWhispers}
+      imageUrl={`${API_URL}/og/w/${data.profile.username}.png`}
     />
   );
 }

@@ -4,8 +4,8 @@
  * Pages and anything with money or personal data always come from the server,
  * so the app and the website show exactly the same data.
  */
-const VERSION = 'giftnify-v4';
-const STATIC = /^\/(build|images|icons|sounds)\//;
+const VERSION = 'giftnify-v5';
+const STATIC = /^\/(build|images|icons|sounds|fonts)\//;
 
 self.addEventListener('install', () => self.skipWaiting());
 

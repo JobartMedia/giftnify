@@ -2,8 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import QRCode from 'qrcode';
 import { AppLayout } from '../../Layouts/AppLayout';
-import { Copy, Check, Gift, Eye, EyeOff, Loader2, Camera, ExternalLink, Download } from 'lucide-react';
+import { Copy, Check, Gift, Eye, EyeOff, Loader2, Camera, ExternalLink, Download, Share2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { preloadShareImage, shareLink } from '../../Components/whisper/shareCard';
 
 const SYMBOL: Record<string, string> = { NGN: '₦', USD: '$', GBP: '£', EUR: '€', CAD: 'C$', GHS: 'GH₵', KES: 'KSh', ZAR: 'R' };
 
@@ -65,6 +66,13 @@ export default function CreatorEdit({ profile, currencies, received }: any) {
     a.click();
   };
   const first = (name || '').trim().split(' ')[0] || 'me';
+  const picture = profile.username ? `/og/u/${profile.username}.png` : '';
+  useEffect(() => { if (picture) preloadShareImage(picture, `giftnify-${profile.username}.png`); }, [picture]);
+  const shareNow = async () => {
+    if (!link) return;
+    const r = await shareLink({ text: 'Send me a mystery gift on Giftnify 🎁', url: link, image: picture });
+    if (r === 'copied') toast.success('Link copied. Paste it anywhere.');
+  };
   const KIT = link ? [
     { label: 'Bio line', text: `🎁 Giftnify me: ${link.replace(/^https?:\/\//, '')}` },
     { label: 'Story / status', text: `If my content made you smile this week, surprise me with a mystery gift 🎁 It stays a secret until I open it 👀 ${link}` },
@@ -204,7 +212,10 @@ export default function CreatorEdit({ profile, currencies, received }: any) {
                   {copied ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />} {copied ? 'Copied' : 'Copy'}
                 </button>
               </div>
-              <div className="mt-4 grid grid-cols-4 gap-2">
+              <button type="button" onClick={shareNow} className="mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-primary text-sm font-extrabold text-white shadow-glow">
+                <Share2 className="size-4" aria-hidden /> Share my link with its picture
+              </button>
+              <div className="mt-2 grid grid-cols-4 gap-2">
                 {SHARE.map((s) => (
                   <a key={s.name} href={s.href} target="_blank" rel="noopener noreferrer" className={`rounded-xl ${s.bg} py-2.5 text-xs font-bold text-white`}>{s.name}</a>
                 ))}

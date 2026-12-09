@@ -39,16 +39,38 @@
     <meta name="twitter:description" content="{{ $m['description'] }}">
     <meta name="twitter:image" content="{{ $m['image'] }}">
 
-    <!-- Bricolage Grotesque (display) + Manrope (text) — same pair as the app -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    {{-- Fonts are served from this site (no wait on Google): Manrope (text) + Bricolage Grotesque (display), trimmed to what Giftnify uses. --}}
+    <link rel="preload" href="/fonts/manrope.woff2?v=1" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/bricolage.woff2?v=1" as="font" type="font/woff2" crossorigin>
+    @php
+        $p = '/' . ltrim(request()->path(), '/');
+        $dark = (bool)preg_match('#^/(w|gift)(/|$)#', $p);
+    @endphp
+    <style>
+        @font-face{font-family:"Manrope";src:url(/fonts/manrope.woff2?v=1) format("woff2");font-weight:400 800;font-style:normal;font-display:swap}
+        @font-face{font-family:"Bricolage Grotesque";src:url(/fonts/bricolage.woff2?v=1) format("woff2");font-weight:600 800;font-style:normal;font-display:swap}
+        /* Shows at once while the app loads, so there's never a blank screen. */
+        #gn-boot{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:{{ $dark ? 'radial-gradient(60% 45% at 50% 0%,rgba(229,0,125,.55),transparent 70%),#1A0612' : '#fff' }};transition:opacity .25s ease}
+        #gn-boot.gn-gone{opacity:0;pointer-events:none}
+        #gn-boot svg{width:64px;height:64px;animation:gn-pulse 1.2s ease-in-out infinite}
+        #gn-boot p{margin:14px 0 0;font:800 20px/1 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.02em;color:{{ $dark ? '#fff' : '#22101D' }};text-align:center}
+        @keyframes gn-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+        @media (prefers-reduced-motion:reduce){#gn-boot svg{animation:none}}
+    </style>
 
     @viteReactRefresh
-    @vite(['resources/css/app.css', 'resources/js/app.tsx'])
+    {{-- The page's own script is named here too, so it downloads alongside the app instead of after it. --}}
+    @php($pageFile = isset($page['component']) && is_file(resource_path('js/Pages/' . $page['component'] . '.tsx')) ? 'resources/js/Pages/' . $page['component'] . '.tsx' : null)
+    @vite(array_values(array_filter(['resources/css/app.css', 'resources/js/app.tsx', $pageFile])))
     @inertiaHead
 </head>
 <body class="h-full bg-white text-ink font-sans antialiased">
+    <div id="gn-boot" aria-hidden="true">
+        <div>
+            <svg viewBox="0 0 64 64" fill="none"><defs><linearGradient id="gnb" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FF5DAA"/><stop offset="1" stop-color="#B4005E"/></linearGradient></defs><rect x="8" y="24" width="48" height="34" rx="7" fill="url(#gnb)"/><rect x="5" y="16" width="54" height="12" rx="5" fill="#E5007D"/><rect x="28" y="16" width="8" height="42" fill="#FFD27A"/><path d="M32 16c-4-9-15-10-15-3 0 5 9 4 15 3zm0 0c4-9 15-10 15-3 0 5-9 4-15 3z" fill="#FFD27A"/></svg>
+            <p>Giftnify</p>
+        </div>
+    </div>
     @inertia
 </body>
 </html>

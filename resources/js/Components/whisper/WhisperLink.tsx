@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ArrowRight, Bell, Check, Copy, Eye, Inbox, Lightbulb, Loader2, MessageCircleHeart, Send, Share2, Shuffle, VenetianMask, X } from 'lucide-react';
 import { Glyph } from '../icons/Glyph';
 import { FloatGlyph } from '../motion/Motion';
+import { preloadShareImage, shareLink } from './shareCard';
 import { LINK_HINT_IDEAS, LINK_IDEAS } from './whispers';
 
 /**
@@ -55,12 +56,14 @@ interface Props {
   privacyHref?: string;
   /** Attach whispers sent before signing up. */
   claim?: (tokens: string[]) => Promise<unknown>;
+  /** The link's preview picture, attached when sharing. Defaults to /og/w/{username}.png on the link's site. */
+  imageUrl?: string;
 }
 
 const DRAFT = 'giftnify.linkDraft';
 const MAX = 600;
 
-export function WhisperLink({ profile, isOwner, signedIn, send, signUpHref, ownHref, linkUrl, logo, termsHref = '/terms', privacyHref = '/privacy', claim }: Props) {
+export function WhisperLink({ profile, isOwner, signedIn, send, signUpHref, ownHref, linkUrl, logo, termsHref = '/terms', privacyHref = '/privacy', claim, imageUrl }: Props) {
   const reduce = useReducedMotion();
   const [message, setMessage] = useState('');
   const [hints, setHints] = useState<string[]>(['', '']);
@@ -135,11 +138,9 @@ export function WhisperLink({ profile, isOwner, signedIn, send, signUpHref, ownH
   const copy = async () => {
     try { await navigator.clipboard.writeText(linkUrl); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* fine */ }
   };
-  const share = async () => {
-    const text = `${profile.prompt} 🤫 ${linkUrl}`;
-    if (navigator.share) { try { await navigator.share({ text, url: linkUrl }); return; } catch { return; } }
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
-  };
+  const picture = imageUrl ?? `${originOf(linkUrl)}/og/w/${profile.username}.png`;
+  useEffect(() => { if (isOwner) preloadShareImage(picture, `giftnify-${profile.username}.png`); }, [isOwner, picture, profile.username]);
+  const share = () => shareLink({ text: `${profile.prompt} 🤫`, url: linkUrl, image: picture });
 
   return (
     <div className="relative min-h-[100dvh] overflow-hidden bg-[#1A0612] text-white">
@@ -341,6 +342,10 @@ export function WhisperLink({ profile, isOwner, signedIn, send, signUpHref, ownH
       </div>
     </div>
   );
+}
+
+function originOf(url: string): string {
+  try { return new URL(url, typeof window !== 'undefined' ? window.location.href : 'https://giftnify.app').origin; } catch { return ''; }
 }
 
 function OwnLink({ href }: { href: string }) {

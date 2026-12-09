@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { applyWhisperContent } from '../../Components/whisper/whispers';
 import { Head, usePage } from '@inertiajs/react';
 import { AlertTriangle } from 'lucide-react';
-import { Wordmark } from '../../Layouts/AppLayout';
+import { Wordmark } from '../../Components/Wordmark';
 import { RevealTheatre, type RevealApi, type RevealGift, type RedeemResult } from '../../Components/reveal/RevealTheatre';
 
 // The cookie always holds the current session's token (the meta tag goes stale after sign-in/sign-up).

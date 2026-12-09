@@ -4,6 +4,9 @@
 
 @custom-variant dark (&:is(.dark *));
 
+@font-face { font-family: "Manrope"; src: url("/fonts/manrope.woff2?v=1") format("woff2"); font-weight: 400 800; font-style: normal; font-display: swap; }
+@font-face { font-family: "Bricolage Grotesque"; src: url("/fonts/bricolage.woff2?v=1") format("woff2"); font-weight: 600 800; font-style: normal; font-display: swap; }
+
 @theme inline {
   --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Bricolage Grotesque", "Manrope", ui-sans-serif, system-ui, sans-serif;

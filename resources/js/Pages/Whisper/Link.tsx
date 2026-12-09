@@ -1,7 +1,7 @@
 import React from 'react';
 import { Head, usePage } from '@inertiajs/react';
 import { WhisperLink, type LinkProfile, type LinkSendResult } from '../../Components/whisper/WhisperLink';
-import { Wordmark } from '../../Layouts/AppLayout';
+import { Wordmark } from '../../Components/Wordmark';
 
 const csrfHeaders = (): Record<string, string> => {
   const m = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/);
