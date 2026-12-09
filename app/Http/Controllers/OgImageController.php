@@ -9,16 +9,16 @@ use App\Services\OgImage;
 class OgImageController extends Controller
 {
     /** Cached a day; open to the app (another origin) so it can attach the picture when sharing. */
-    private const HEADERS = ['Content-Type' => 'image/png', 'Cache-Control' => 'public, max-age=86400', 'Access-Control-Allow-Origin' => '*'];
+    private const HEADERS = ['Content-Type' => 'image/jpeg', 'Cache-Control' => 'public, max-age=86400', 'Access-Control-Allow-Origin' => '*'];
 
-    public function whisper(string $username)
+    public function whisper(string $username, string $ext = 'jpg')
     {
         $u = User::where('username', strtolower($username))->first();
         if (!$u) return redirect('/og-image.png');
         return response()->file(OgImage::whisper($u), self::HEADERS);
     }
 
-    public function gift(string $username)
+    public function gift(string $username, string $ext = 'jpg')
     {
         $u = User::where('username', strtolower($username))->where('creator_enabled', true)->first();
         if (!$u) return redirect('/og-image.png');

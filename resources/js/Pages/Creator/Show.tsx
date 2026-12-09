@@ -20,8 +20,8 @@ function ago(iso?: string | null) {
 export default function CreatorShow({ creator }: any) {
   const [occasion, setOccasion] = useState('Just Because');
   const [copied, setCopied] = useState(false);
-  const picture = creator ? `/og/u/${creator.username}.png` : '';
-  useEffect(() => { if (picture) preloadShareImage(picture, `giftnify-${creator.username}.png`); }, [picture]);
+  const picture = creator ? `/og/u/${creator.username}.jpg` : '';
+  useEffect(() => { if (picture) preloadShareImage(picture, `giftnify-${creator.username}.jpg`); }, [picture]);
 
   if (!creator) {
     return (

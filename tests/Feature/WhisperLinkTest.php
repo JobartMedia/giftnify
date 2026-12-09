@@ -85,10 +85,11 @@ class WhisperLinkTest extends TestCase
     public function test_link_pages_have_their_own_preview(): void
     {
         $this->user('ada@example.com', 'Ada Obi', 'adaobi');
-        $this->get('/w/adaobi')->assertOk()->assertSee('/og/w/adaobi.png', false)->assertSee('@adaobi: send me anonymous whispers', false);
-        $this->get('/@adaobi')->assertOk()->assertSee('/og/u/adaobi.png', false)->assertSee('Giftnify Ada', false);
-        $this->get('/og/w/adaobi.png')->assertOk()->assertHeader('Content-Type', 'image/png');
-        $this->get('/og/u/adaobi.png')->assertOk()->assertHeader('Content-Type', 'image/png');
+        $this->get('/w/adaobi')->assertOk()->assertSee('/og/w/adaobi.jpg', false)->assertSee('@adaobi: send me anonymous whispers', false);
+        $this->get('/@adaobi')->assertOk()->assertSee('/og/u/adaobi.jpg', false)->assertSee('Giftnify Ada', false);
+        $this->get('/og/w/adaobi.jpg')->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+        $this->get('/og/w/adaobi.png')->assertOk(); // old links keep working
+        $this->get('/og/u/adaobi.jpg')->assertOk()->assertHeader('Content-Type', 'image/jpeg');
     }
 
     public function test_whisper_through_a_link_lands_in_the_inbox_with_two_hints(): void

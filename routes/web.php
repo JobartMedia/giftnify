@@ -49,8 +49,8 @@ Route::post('/email/unsubscribe/{e}', [\App\Http\Controllers\EmailPreferencesCon
 Route::post('/webhook/brevo/{token}', [\App\Http\Controllers\EmailPreferencesController::class, 'brevo'])->middleware('throttle:120,1');
 
 // Link-preview pictures
-Route::get('/og/w/{username}.png', [\App\Http\Controllers\OgImageController::class, 'whisper'])->where('username', '[A-Za-z0-9_]{3,30}')->middleware('throttle:60,1');
-Route::get('/og/u/{username}.png', [\App\Http\Controllers\OgImageController::class, 'gift'])->where('username', '[A-Za-z0-9_]{3,30}')->middleware('throttle:60,1');
+Route::get('/og/w/{username}.{ext}', [\App\Http\Controllers\OgImageController::class, 'whisper'])->where(['username' => '[A-Za-z0-9_]{3,30}', 'ext' => 'jpg|png'])->middleware('throttle:60,1');
+Route::get('/og/u/{username}.{ext}', [\App\Http\Controllers\OgImageController::class, 'gift'])->where(['username' => '[A-Za-z0-9_]{3,30}', 'ext' => 'jpg|png'])->middleware('throttle:60,1');
 // Personal whisper links, like NGL: giftnify.app/w/name
 Route::get('/w/{username}', [\App\Http\Controllers\WhisperLinkController::class, 'show'])->where('username', '[A-Za-z0-9_]{3,30}')->name('whisper.link');
 Route::post('/w/{username}', [\App\Http\Controllers\WhisperLinkController::class, 'send'])->where('username', '[A-Za-z0-9_]{3,30}')->middleware(['throttle:10,1']);

@@ -45,7 +45,7 @@ function LinkPage() {
       linkUrl={typeof window !== "undefined" ? `${window.location.origin}${here}` : here}
       logo={<Link to="/" aria-label="Giftnify home"><Logo light /></Link>}
       claim={claimWhispers}
-      imageUrl={`${API_URL}/og/w/${data.profile.username}.png`}
+      imageUrl={`${API_URL}/og/w/${data.profile.username}.jpg`}
     />
   );
 }

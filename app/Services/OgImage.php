@@ -15,7 +15,7 @@ class OgImage
 {
     private const W = 1200;
     private const H = 630;
-    private const VERSION = 'v4';
+    private const VERSION = 'v6';
 
     private static function font(string $name): string
     {
@@ -26,7 +26,7 @@ class OgImage
     {
         $dir = storage_path('app/og');
         if (!is_dir($dir)) @mkdir($dir, 0775, true);
-        return $dir . '/' . $key . '.png';
+        return $dir . '/' . $key . '.jpg';
     }
 
     /** Returns the path of a cached PNG for a whisper link. */
@@ -177,7 +177,9 @@ class OgImage
 
     private static function save($im, string $path): void
     {
-        imagepng($im, $path, 6);
+        // JPEG: about a third of the PNG's size, so previews and shares load fast on mobile data.
+        imageinterlace($im, true);
+        imagejpeg($im, $path, 80);
         imagedestroy($im);
     }
 

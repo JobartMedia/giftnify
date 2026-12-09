@@ -30,7 +30,7 @@
     <meta property="og:description" content="{{ $m['description'] }}">
     <meta property="og:url" content="{{ $m['url'] }}">
     <meta property="og:image" content="{{ $m['image'] }}">
-    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:type" content="{{ str_contains($m['image'], '.jpg') ? 'image/jpeg' : 'image/png' }}">
     <meta property="og:image:alt" content="{{ $m['title'] }}">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">

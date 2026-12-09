@@ -11,7 +11,9 @@ self.addEventListener('install', () => self.skipWaiting());
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys()
+    // Start fetching pages while this worker wakes up (no added delay on each visit).
+    Promise.resolve(self.registration.navigationPreload && self.registration.navigationPreload.enable()).catch(() => {})
+      .then(() => caches.keys())
       .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
@@ -40,7 +42,7 @@ self.addEventListener('fetch', (event) => {
   // Pages: always the network; a simple message when offline.
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req).catch(() => new Response(
+      Promise.resolve(event.preloadResponse).then((pre) => pre || fetch(req)).catch(() => new Response(
         '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline</title>' +
         '<body style="font-family:system-ui;padding:40px 20px;color:#22101D"><h1>You\'re offline</h1>' +
         '<p>Giftnify needs a connection. Check your internet and try again.</p></body>',

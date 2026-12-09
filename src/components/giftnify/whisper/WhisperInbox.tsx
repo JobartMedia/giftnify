@@ -61,8 +61,8 @@ export function WhisperInbox({ link: initial, prompts, items, revealPrice, save,
   };
   const shareText = `${link.prompt} 🤫 ${link.url}`;
   // The link's preview picture (redrawn when the question changes) goes with every share.
-  const picture = (() => { try { return `${new URL(link.url).origin}/og/w/${link.username}.png?q=${encodeURIComponent(link.prompt).slice(0, 60)}`; } catch { return ''; } })();
-  useEffect(() => { if (picture) preloadShareImage(picture, `giftnify-${link.username}.png`); }, [picture, link.username]);
+  const picture = (() => { try { return `${new URL(link.url).origin}/og/w/${link.username}.jpg?q=${encodeURIComponent(link.prompt).slice(0, 60)}`; } catch { return ''; } })();
+  useEffect(() => { if (picture) preloadShareImage(picture, `giftnify-${link.username}.jpg`); }, [picture, link.username]);
   const share = () => shareLink({ text: `${link.prompt} 🤫`, url: link.url, image: picture || undefined });
   const story = async () => {
     setBusy('story');
@@ -74,7 +74,7 @@ export function WhisperInbox({ link: initial, prompts, items, revealPrice, save,
         message: link.prompt,
         footer: link.url.replace(/^https?:\/\//, ''),
       });
-      await shareImage(blob, shareText, `giftnify-${link.username}.png`);
+      await shareImage(blob, shareText, `giftnify-${link.username}.jpg`);
     } finally {
       setBusy(null);
     }

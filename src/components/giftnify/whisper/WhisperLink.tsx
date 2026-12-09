@@ -56,7 +56,7 @@ interface Props {
   privacyHref?: string;
   /** Attach whispers sent before signing up. */
   claim?: (tokens: string[]) => Promise<unknown>;
-  /** The link's preview picture, attached when sharing. Defaults to /og/w/{username}.png on the link's site. */
+  /** The link's preview picture, attached when sharing. Defaults to /og/w/{username}.jpg on the link's site. */
   imageUrl?: string;
 }
 
@@ -138,8 +138,8 @@ export function WhisperLink({ profile, isOwner, signedIn, send, signUpHref, ownH
   const copy = async () => {
     try { await navigator.clipboard.writeText(linkUrl); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* fine */ }
   };
-  const picture = imageUrl ?? `${originOf(linkUrl)}/og/w/${profile.username}.png`;
-  useEffect(() => { if (isOwner) preloadShareImage(picture, `giftnify-${profile.username}.png`); }, [isOwner, picture, profile.username]);
+  const picture = imageUrl ?? `${originOf(linkUrl)}/og/w/${profile.username}.jpg`;
+  useEffect(() => { if (isOwner) preloadShareImage(picture, `giftnify-${profile.username}.jpg`); }, [isOwner, picture, profile.username]);
   const share = () => shareLink({ text: `${profile.prompt} 🤫`, url: linkUrl, image: picture });
 
   return (

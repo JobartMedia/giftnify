@@ -28,7 +28,7 @@ class Meta
         self::set([
             'title' => '@' . $u->username . ': ' . $prompt . ' 🤫',
             'description' => 'Send ' . self::first($u) . ' an anonymous whisper. They\'ll never know it was you… unless they guess.',
-            'image' => url('/og/w/' . $u->username . '.png') . '?v=' . substr(md5($prompt . $u->name), 0, 8),
+            'image' => url('/og/w/' . $u->username . '.jpg') . '?v=' . substr(md5($prompt . $u->name), 0, 8),
             'url' => url('/w/' . $u->username),
         ]);
     }
@@ -38,7 +38,7 @@ class Meta
         self::set([
             'title' => 'Giftnify ' . self::first($u) . ' 🎁 Send ' . self::first($u) . ' a mystery gift',
             'description' => $u->bio ? mb_substr($u->bio, 0, 150) : 'Surprise ' . self::first($u) . ' with a mystery gift. Add a note, a voice message or a video. It stays a secret until they open it.',
-            'image' => url('/og/u/' . $u->username . '.png') . '?v=' . substr(md5($u->name . $u->bio . $u->avatar_url), 0, 8),
+            'image' => url('/og/u/' . $u->username . '.jpg') . '?v=' . substr(md5($u->name . $u->bio . $u->avatar_url), 0, 8),
             'url' => url('/@' . $u->username),
         ]);
     }

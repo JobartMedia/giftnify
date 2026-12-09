@@ -66,8 +66,8 @@ export default function CreatorEdit({ profile, currencies, received }: any) {
     a.click();
   };
   const first = (name || '').trim().split(' ')[0] || 'me';
-  const picture = profile.username ? `/og/u/${profile.username}.png` : '';
-  useEffect(() => { if (picture) preloadShareImage(picture, `giftnify-${profile.username}.png`); }, [picture]);
+  const picture = profile.username ? `/og/u/${profile.username}.jpg` : '';
+  useEffect(() => { if (picture) preloadShareImage(picture, `giftnify-${profile.username}.jpg`); }, [picture]);
   const shareNow = async () => {
     if (!link) return;
     const r = await shareLink({ text: 'Send me a mystery gift on Giftnify 🎁', url: link, image: picture });
@@ -225,7 +225,7 @@ export default function CreatorEdit({ profile, currencies, received }: any) {
               <p className="mt-2 text-xs text-ink-soft">Scan to open your page. Screenshot it for flyers and stories.</p>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <button type="button" onClick={downloadQr} className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line py-2.5 text-xs font-bold text-ink hover:bg-petal"><Download className="size-3.5" aria-hidden /> QR code</button>
-                <a href={`/og/u/${profile.username}.png`} download={`giftnify-${profile.username}.png`} className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line py-2.5 text-xs font-bold text-ink hover:bg-petal"><Download className="size-3.5" aria-hidden /> Share card</a>
+                <a href={`/og/u/${profile.username}.jpg`} download={`giftnify-${profile.username}.jpg`} className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line py-2.5 text-xs font-bold text-ink hover:bg-petal"><Download className="size-3.5" aria-hidden /> Share card</a>
               </div>
               <Link href={`/@${profile.username}`} className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-[#B4005E]">
                 View my page <ExternalLink className="size-4" aria-hidden />
