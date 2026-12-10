@@ -117,7 +117,7 @@ export const AppLayout: React.FC<Props> = ({ children }) => {
             </Link>
           </div>
 
-          <nav aria-label="Main" className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 lg:flex xl:gap-1">
+          <nav aria-label="Main" className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 lg:flex 2xl:gap-1">
             {navItems.map((item, idx) => {
               const active = isActive(path, item.href);
               return (
@@ -125,7 +125,7 @@ export const AppLayout: React.FC<Props> = ({ children }) => {
                   key={item.href}
                   href={item.href}
                   aria-current={active ? 'page' : undefined}
-                  className={`relative shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-2 text-[14px] font-semibold leading-none transition-colors xl:px-3.5 ${idx >= 5 ? 'hidden xl:inline-flex' : 'inline-flex'} ${
+                  className={`relative shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-2 text-[14px] font-semibold leading-none transition-colors xl:px-3 2xl:px-3.5 ${idx >= 5 ? 'hidden xl:inline-flex' : 'inline-flex'} ${
                     active ? 'text-ink' : 'text-ink-soft hover:text-ink'
                   }`}
                 >
@@ -155,11 +155,11 @@ export const AppLayout: React.FC<Props> = ({ children }) => {
                 )}
                 <Link
                   href="/wallet"
-                  className="hidden h-10 items-center gap-1.5 rounded-full bg-petal px-3.5 text-sm font-extrabold tabular-nums text-magenta-deep transition hover:bg-petal-deep sm:inline-flex"
+                  className="hidden h-10 items-center gap-1.5 rounded-full bg-petal px-3.5 text-sm font-extrabold tabular-nums text-magenta-deep transition hover:bg-petal-deep sm:inline-flex lg:px-2.5 2xl:px-3.5"
                   aria-label={balanceLabel ? `Wallet balance ${balanceLabel}` : 'Wallet'}
                 >
                   <Wallet className="size-4" aria-hidden />
-                  {balanceLabel ?? 'Wallet'}
+                  <span className="lg:hidden 2xl:inline">{balanceLabel ?? 'Wallet'}</span>
                 </Link>
                 <NotificationBell api={webNotifications} initialUnread={user.notifications_unread ?? 0} />
                 <Link
