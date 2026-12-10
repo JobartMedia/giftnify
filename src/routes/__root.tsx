@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
+  useNavigate,
   Outlet,
   Link,
   createRootRouteWithContext,
@@ -8,7 +9,7 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { getToken, onAuthChange } from "@/lib/api";
 import { claimPending } from "@/components/giftnify/whisper/WhisperLink";
@@ -19,22 +20,48 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
+  // Branded 404 (matches the website's errors/404 page): reasons, then home in 10s.
+  const navigate = useNavigate();
+  const [secs, setSecs] = useState(10);
+  const [stay, setStay] = useState(false);
+  const path = typeof window !== "undefined" ? window.location.pathname : "";
+  useEffect(() => {
+    if (stay) return;
+    const t = setInterval(() => setSecs((s) => (s <= 1 ? 0 : s - 1)), 1000);
+    return () => clearInterval(t);
+  }, [stay]);
+  useEffect(() => { if (secs === 0 && !stay) navigate({ to: "/" }); }, [secs, stay, navigate]);
+  const isWhisper = path.startsWith("/w/");
+  const isGift = path.startsWith("/gift/");
+  const title = isWhisper ? "This whisper link isn't here" : isGift ? "We couldn't find this gift" : "This page wandered off";
+  const lead = isWhisper ? "Nobody on Giftnify has this whisper link right now." : isGift ? "This gift link doesn't open a gift. A missing character breaks it." : "The page you're looking for doesn't exist or has moved.";
+  const reasons = isWhisper
+    ? ["The person changed their username, so their link changed too", "There's a typo in the link", "The account was closed"]
+    : isGift
+      ? ["The link was cut off when it was copied or forwarded", "The sender cancelled the gift before it was paid", "It was a preview link that has expired"]
+      : ["The link has a typo", "The page was moved or renamed", "You followed an old link"];
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="font-display text-7xl font-extrabold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
-        </p>
-        <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-full bg-gradient-primary px-5 py-2.5 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Go home
-          </Link>
+    <div className="grid min-h-[100dvh] place-items-center px-5 py-8 text-white" style={{ background: "radial-gradient(60% 45% at 50% 0%,rgba(229,0,125,.55),transparent 70%),radial-gradient(40% 35% at 85% 100%,rgba(255,181,71,.22),transparent 70%),#1A0612" }}>
+      <div className="w-full max-w-md text-center">
+        <Link to="/" className="inline-flex items-center gap-2.5 font-display text-[22px] font-extrabold tracking-tight">
+          <img src="/icons/icon-192.png?v=3d" alt="" className="size-9 rounded-[10px]" /> Giftnify
+        </Link>
+        <p aria-hidden className="mt-8 bg-gradient-to-br from-[#FFD27A] via-[#FF5DAA] to-[#B98CFF] bg-clip-text font-display text-[7.5rem] font-extrabold leading-[.9] tracking-tighter text-transparent">404</p>
+        <h1 className="mt-4 font-display text-[1.75rem] font-extrabold leading-tight">{title}</h1>
+        <p className="mx-auto mt-2.5 max-w-sm text-white/75">{lead}</p>
+        <ul className="mt-5 rounded-[1.25rem] bg-white/[0.06] p-4 text-left ring-1 ring-inset ring-white/10">
+          <li className="mb-1 text-xs font-extrabold uppercase tracking-widest text-[#FFD27A]">This can happen when</li>
+          {reasons.map((r) => (
+            <li key={r} className="mt-2 flex gap-2.5 text-sm text-white/80"><span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-[#FF5DAA]" />{r}</li>
+          ))}
+        </ul>
+        <div className="mt-6 grid gap-2.5">
+          <Link to="/" className="flex h-14 items-center justify-center rounded-full bg-gradient-to-r from-[#FFD27A] to-[#FF9A3D] font-extrabold text-[#2A0B1F]">Take me home</Link>
+          <button type="button" onClick={() => (window.history.length > 1 ? window.history.back() : navigate({ to: "/" }))} className="h-14 rounded-full bg-white/[0.08] font-extrabold ring-1 ring-inset ring-white/15">Go back</button>
         </div>
+        <p className="mt-4 text-[13px] text-white/55" aria-live="polite">
+          {stay ? "Okay, staying here." : <>Taking you home in {secs}s · <button type="button" onClick={() => setStay(true)} className="underline">Stay here</button></>}
+        </p>
       </div>
     </div>
   );

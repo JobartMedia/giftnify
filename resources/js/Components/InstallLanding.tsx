@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { router } from '@inertiajs/react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { Check, Copy, Download, ExternalLink, Lock, MoreVertical, PlusSquare, Share, Smartphone, Sparkles } from 'lucide-react';
+import { Check, Copy, Download, ExternalLink, Lock, X, MoreVertical, PlusSquare, Share, Smartphone, Sparkles } from 'lucide-react';
 import { Glyph } from './icons/Glyph';
 import { PENDING, detect, type BIPEvent } from './InstallGate';
 
 /** The "install the app first" screen. Loaded on demand by InstallGate. */
-export default function InstallLanding({ path }: { path: string }) {
+export default function InstallLanding({ path, onClose, after }: { path: string; onClose?: () => void; after?: 'gift' | 'whisper' }) {
   const reduce = useReducedMotion();
   const { platform, browser } = useMemo(detect, []);
   const [offer, setOffer] = useState<BIPEvent | null>(() => (typeof window !== 'undefined' ? window.__gnInstall ?? null : null));
@@ -26,7 +26,7 @@ export default function InstallLanding({ path }: { path: string }) {
 
   // Remember where they were going, so the app opens it after installing.
   useEffect(() => {
-    if (path !== '/') try { localStorage.setItem(PENDING, JSON.stringify({ path, at: Date.now() })); } catch { /* fine */ }
+    if (path !== '/' && !onClose) try { localStorage.setItem(PENDING, JSON.stringify({ path, at: Date.now() })); } catch { /* fine */ }
   }, [path]);
 
   // On a computer, a QR code to open it on the phone.
@@ -53,6 +53,11 @@ export default function InstallLanding({ path }: { path: string }) {
       <span aria-hidden className="pointer-events-none absolute -left-24 top-24 size-72 rounded-full bg-[radial-gradient(closest-side,rgba(255,79,163,0.35),transparent)]" />
       <span aria-hidden className="pointer-events-none absolute -right-20 bottom-10 size-72 rounded-full bg-[radial-gradient(closest-side,rgba(255,210,122,0.22),transparent)]" />
 
+      {onClose && (
+        <button type="button" onClick={onClose} aria-label="Close" className="absolute right-4 top-[max(env(safe-area-inset-top),16px)] z-10 grid size-11 place-items-center rounded-full bg-white/10 text-white ring-1 ring-white/20 hover:bg-white/20">
+          <X className="size-5" aria-hidden />
+        </button>
+      )}
       <div className="relative mx-auto flex min-h-[100dvh] max-w-md flex-col px-6 pb-8 pt-10">
         <motion.div {...rise(0)} className="flex items-center justify-center gap-2">
           <img src="/images/brand/logo-light.webp" alt="Giftnify" className="h-9" />
@@ -72,17 +77,19 @@ export default function InstallLanding({ path }: { path: string }) {
         </motion.div>
 
         <motion.h1 {...rise(0.16)} className="mt-9 text-center font-display text-[2.1rem] font-extrabold leading-[1.05] tracking-tight">
-          {linkUser ? <>@{linkUser} wants your <span className="bg-gradient-to-r from-[#FFC2DE] to-[#FFD27A] bg-clip-text text-transparent">anonymous whisper</span></> : giftLink ? <>Someone sent you <span className="bg-gradient-to-r from-[#FFC2DE] to-[#FFD27A] bg-clip-text text-transparent">a surprise</span></> : <>Get the <span className="bg-gradient-to-r from-[#FFC2DE] to-[#FFD27A] bg-clip-text text-transparent">Giftnify</span> app</>}
+          {after ? <>Know the second they <span className="bg-gradient-to-r from-[#FFC2DE] to-[#FFD27A] bg-clip-text text-transparent">{after === 'whisper' ? 'read it' : 'open it'}</span></> : linkUser ? <>@{linkUser} wants your <span className="bg-gradient-to-r from-[#FFC2DE] to-[#FFD27A] bg-clip-text text-transparent">anonymous whisper</span></> : giftLink ? <>Someone sent you <span className="bg-gradient-to-r from-[#FFC2DE] to-[#FFD27A] bg-clip-text text-transparent">a surprise</span></> : <>Get the <span className="bg-gradient-to-r from-[#FFC2DE] to-[#FFD27A] bg-clip-text text-transparent">Giftnify</span> app</>}
         </motion.h1>
         <motion.p {...rise(0.22)} className="mx-auto mt-3 max-w-xs text-center text-white/75">
-          {linkUser
+          {after
+            ? `Install the free Giftnify app and get a ping the moment they ${after === 'whisper' ? 'read your whisper, guess, or reply' : 'open your gift and react'}. No refreshing, no wondering.`
+            : linkUser
             ? 'Install the free Giftnify app to send it. They will never know it was you, unless they guess.'
             : giftLink
             ? 'Install the free Giftnify app to open it. It takes 10 seconds and your gift will be waiting.'
             : 'Mystery gifts, anonymous whispers and birthday reminders. Install the free app to start.'}
         </motion.p>
 
-        {!giftLink && !linkUser && (
+        {!giftLink && !linkUser && !after && (
           <motion.ul {...rise(0.28)} className="mx-auto mt-6 grid w-full gap-2.5">
             {[
               { g: 'birthday' as const, t: 'Send mystery gifts with a video or voice note' },

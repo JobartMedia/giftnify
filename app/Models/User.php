@@ -112,4 +112,21 @@ class User extends Authenticatable
     {
         return in_array($this->role, ['admin', 'finance']);
     }
+
+    /** Password reset email in Giftnify's own branded design (falls back to Laravel's if email delivery is off). */
+    public function sendPasswordResetNotification($token): void
+    {
+        $link = url('/reset-password/' . $token . '?email=' . urlencode((string)$this->email));
+        try {
+            \App\Services\DeliveryService::sendEmail((string)$this->email, 'Reset your Giftnify password', 'emails.notice', [
+                'heading' => 'Reset your password',
+                'line' => 'Hi ' . (explode(' ', trim((string)$this->name))[0] ?: 'there') . ', tap below to choose a new password. The link works for 60 minutes.',
+                'link' => $link,
+                'cta' => 'Choose a new password',
+                'note' => "Didn't ask for this? You can ignore this email; your password stays the same.",
+            ], true);
+        } catch (\RuntimeException) {
+            parent::sendPasswordResetNotification($token);
+        }
+    }
 }

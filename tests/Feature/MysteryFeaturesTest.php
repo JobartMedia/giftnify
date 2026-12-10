@@ -115,7 +115,7 @@ class MysteryFeaturesTest extends TestCase
         $fan = $this->user('fan@example.com', 'Kemi Fan');
 
         $this->get('/@tolu')->assertOk();
-        $this->get('/@nobody')->assertOk(); // friendly "not found" page
+        $this->get('/@nobody')->assertNotFound()->assertSee('gift link'); // branded 404 with reasons
 
         $res = $this->actingAs($fan)->post('/create', [
             'creator' => 'tolu', 'delivery' => 'Link', 'occasion' => 'Just Because',

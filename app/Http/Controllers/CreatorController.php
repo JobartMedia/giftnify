@@ -30,9 +30,8 @@ class CreatorController extends Controller
     {
         $creator = User::where('username', strtolower($username))->where('creator_enabled', true)->first();
         if ($creator) \App\Support\Meta::forGift($creator);
-        if (!$creator) {
-            return Inertia::render('Creator/Show', ['creator' => null]);
-        }
+        // Unknown or switched-off gift link: the branded 404 page explains why.
+        abort_unless($creator, 404);
 
         $paid = Gift::where('recipient_user_id', $creator->id)
             ->whereNotIn('status', ['Awaiting Payment', 'Cancelled', 'Refunded']);

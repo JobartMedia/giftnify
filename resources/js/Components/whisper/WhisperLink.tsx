@@ -56,6 +56,8 @@ interface Props {
   privacyHref?: string;
   /** Attach whispers sent before signing up. */
   claim?: (tokens: string[]) => Promise<unknown>;
+  /** Shown on the "sent" screen (the website puts the install-the-app invitation here). */
+  afterSent?: ReactNode;
   /** The link's preview picture, attached when sharing. Defaults to /og/w/{username}.jpg on the link's site. */
   imageUrl?: string;
 }
@@ -63,7 +65,7 @@ interface Props {
 const DRAFT = 'giftnify.linkDraft';
 const MAX = 600;
 
-export function WhisperLink({ profile, isOwner, signedIn, send, signUpHref, ownHref, linkUrl, logo, termsHref = '/terms', privacyHref = '/privacy', claim, imageUrl }: Props) {
+export function WhisperLink({ profile, isOwner, signedIn, send, signUpHref, ownHref, linkUrl, logo, termsHref = '/terms', privacyHref = '/privacy', claim, imageUrl, afterSent }: Props) {
   const reduce = useReducedMotion();
   const [message, setMessage] = useState('');
   const [hints, setHints] = useState<string[]>(['', '']);
@@ -196,6 +198,7 @@ export function WhisperLink({ profile, isOwner, signedIn, send, signUpHref, ownH
                     <p className="text-center text-sm font-bold text-white/80">Your turn: what would your friends never say to your face?</p>
                     <div className="mt-3"><OwnLink href={ownHref} /></div>
                   </div>
+                  {afterSent}
                   <button type="button" onClick={() => setSent(false)} className="mt-5 text-sm font-bold text-white/60 underline-offset-4 hover:text-white hover:underline">
                     Whisper {profile.first_name} something else
                   </button>
@@ -209,6 +212,7 @@ export function WhisperLink({ profile, isOwner, signedIn, send, signUpHref, ownH
                     </button>
                     <OwnLink href={ownHref} />
                   </div>
+                  {afterSent}
                 </>
               )}
             </motion.div>

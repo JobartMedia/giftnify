@@ -175,7 +175,11 @@ class AdminController extends Controller
         if (!\App\Services\ResendSettings::emailReady()) return response()->json(['ok' => false, 'message' => 'Key works. Add the sender email and switch Resend on to send.']);
         $to = $request->input('to') && filter_var($request->input('to'), FILTER_VALIDATE_EMAIL) ? $request->input('to') : $request->user()->email;
         try {
-            \Illuminate\Support\Facades\Mail::mailer('resend_api')->html('<div style="font-family:sans-serif;padding:24px"><h2 style="color:#E5007D">Resend is connected 🎉</h2><p>Giftnify emails now go out through Resend: gift deliveries, codes, password resets and reminders.</p></div>', function ($m) use ($to) {
+            \Illuminate\Support\Facades\Mail::mailer('resend_api')->send(['html' => 'emails.notice'], [
+                'heading' => 'Resend is connected 🎉',
+                'line' => 'Giftnify emails now go out through Resend: gift deliveries, sign-in codes, password resets and reminders. This is how they look.',
+                'link' => url('/'), 'cta' => 'Open Giftnify',
+            ], function ($m) use ($to) {
                 $m->to($to)->subject('Giftnify × Resend test email');
             });
         } catch (\Throwable $e) {

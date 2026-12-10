@@ -1,3 +1,4 @@
+import { InstallNudge } from '../../Components/InstallNudge';
 import React from 'react';
 import { Head, usePage } from '@inertiajs/react';
 import { AppLayout } from '../../Layouts/AppLayout';
@@ -39,6 +40,7 @@ export default function WhisperCompose({ type, to, contact }: { type: WhisperTyp
         <meta property="og:image" content={whisperImage(def.photo)} />
       </Head>
       <WhisperComposer
+        afterSent={<InstallNudge after="whisper" />}
         type={type}
         channels={cms?.delivery_channels?.length ? cms.delivery_channels : ['Link']}
         currencies={currencies.length ? currencies : [{ code: 'NGN', symbol: '₦' }]}

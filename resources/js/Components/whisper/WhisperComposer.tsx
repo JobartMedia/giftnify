@@ -43,6 +43,8 @@ interface Props {
   myWhispersHref: string;
   /** GiftGenie AI helper; hidden when not given. */
   genie?: ((a: GenieAsk) => Promise<GenieAnswer>) | null;
+  /** Shown on the "sent" screen (the website puts the install-the-app invitation here). */
+  afterSent?: React.ReactNode;
 }
 
 const CHANNEL: Record<string, { icon: typeof Mail; label: string; placeholder: string; type: string }> = {
@@ -64,7 +66,7 @@ export function Photo({ id, alt, className = '', eager }: { id: string; alt: str
   return <img src={whisperImage(id)} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" onError={() => setFailed(true)} className={`object-cover ${className}`} />;
 }
 
-export function WhisperComposer({ type, channels, currencies, defaultCurrency = 'NGN', detectedCurrency, popularCurrencies = [], initialTo = '', initialContact = '', signedIn, signInHref, hrefFor, submit, onCheckout, myWhispersHref, genie }: Props) {
+export function WhisperComposer({ type, channels, currencies, defaultCurrency = 'NGN', detectedCurrency, popularCurrencies = [], initialTo = '', initialContact = '', signedIn, signInHref, hrefFor, submit, onCheckout, myWhispersHref, genie, afterSent }: Props) {
   const reduceMotion = useReducedMotion();
   const def = whisperDef(type);
   const draftKey = `giftnify.whisper.${type}`;
@@ -192,6 +194,7 @@ export function WhisperComposer({ type, channels, currencies, defaultCurrency = 
             </button>
           </div>
         )}
+        {afterSent}
         <div className="mt-4 grid gap-2.5">
           <a href={myWhispersHref} className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-ink px-5 font-extrabold text-white">See my whispers</a>
           <button type="button" onClick={() => { setSent(null); setTo(''); setContact(''); setHints([]); chooseTemplate(0); setAmount(0); setCustom(''); }}

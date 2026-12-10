@@ -1,0 +1,1 @@
+@include('errors.layout', ['code' => '419', 'title' => 'This page timed out', 'lead' => 'For your security, forms expire after a while. Nothing was lost on our side.', 'reasons' => ['The page was open for a long time before you pressed the button', 'You signed in or out in another tab'], 'retry' => true, 'redirect' => false])

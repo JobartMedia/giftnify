@@ -1,12 +1,13 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import { ChevronLeft, Gift as GiftIcon, Home as HomeIcon, Inbox } from 'lucide-react';
 
 /**
- * Giftnify on the web is an installable app (PWA). In a normal browser tab,
- * visitors see a mini landing page and install the app first; opened as the
- * installed app, the whole site works. Admin → Site content → "require_install"
- * switches this off. Staff, payment returns, sign-in links and legal pages are never blocked.
+ * Giftnify on the web is an installable app (PWA). Visitors use the site straight
+ * away; the invitation to install comes after they send a gift or whisper
+ * (InstallNudge). Admin → Site content → "require_install" switches that invitation.
+ * This wrapper also catches the browser's install offer early and adds a way back
+ * on full-screen pages inside the installed app.
  */
 
 export type BIPEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> };
@@ -18,13 +19,8 @@ if (typeof window !== 'undefined' && !('__gnInstall' in window)) {
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window.__gnInstall = e as BIPEvent; window.dispatchEvent(new Event('gn-installable')); });
 }
 
-// Whisper links (/w/name) and gift links (/@name) open straight away: send first, install later.
-const OPEN_PATHS = /^\/(w|@[A-Za-z0-9_]+|admin|privacy|terms|help|forgot-password|reset-password|password|integrations|auth\/google|payment|payments|checkout|media|storage|email|verify|unsubscribe)(\/|$)/;
-const BOTS = /bot|crawl|spider|slurp|facebookexternalhit|whatsapp|twitterbot|linkedinbot|telegrambot|discordbot|preview|lighthouse|pagespeed/i;
 export const PENDING = 'giftnify.pending';
 
-// The install screen (and its animations) loads only for visitors who actually see it.
-const InstallLanding = lazy(() => import('./InstallLanding'));
 
 export function isInstalledApp(): boolean {
   if (typeof window === 'undefined') return true;
@@ -56,10 +52,7 @@ export function detect(): { platform: Platform; browser: Browser } {
 
 export function InstallGate({ children }: { children: React.ReactNode }) {
   const page = usePage();
-  const props = page.props as any;
   const path = (page.url || '/').split('?')[0];
-  const required = props.cms?.site?.features?.require_install ?? true;
-  const staff = !!props.auth?.user?.is_staff;
   const [ready, setReady] = useState(false);
   const [installed, setInstalled] = useState(true);
   useEffect(() => { setInstalled(isInstalledApp()); setReady(true); }, []);
@@ -76,25 +69,23 @@ export function InstallGate({ children }: { children: React.ReactNode }) {
     } catch { /* fine */ }
   }, [ready, installed]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const gated = ready && required && !installed && !staff && !OPEN_PATHS.test(path) && !BOTS.test(navigator.userAgent);
-  if (!gated) {
-    // Full-screen pages (a gift, a whisper link) have no menu: in the installed app give them a way back.
-    const giftPage = ready && installed && /^\/gift\//.test(path);
-    const linkPage = ready && installed && /^\/w\//.test(path);
-    return (
-      <>
-        {children}
-        {giftPage && <><div aria-hidden className="h-20 bg-[#2A0B1F]" /><FloatingNav /></>}
-        {linkPage && (
-          <button type="button" aria-label="Go back" onClick={() => { if (window.history.length > 1) window.history.back(); else router.visit('/'); }}
-            className="fixed left-3 top-[max(env(safe-area-inset-top),12px)] z-50 grid size-11 place-items-center rounded-full bg-white/20 text-white ring-1 ring-white/30 backdrop-blur-md active:scale-95">
-            <ChevronLeft className="size-6" aria-hidden />
-          </button>
-        )}
-      </>
-    );
-  }
-  return <Suspense fallback={<div className="min-h-[100dvh] bg-[#1A0612]" />}><InstallLanding path={path} /></Suspense>;
+  // Nobody is asked to install before using the site: the install prompt comes
+  // after they send something (InstallNudge on the success screens).
+  // Full-screen pages (a gift, a whisper link) have no menu: in the installed app give them a way back.
+  const giftPage = ready && installed && /^\/gift\//.test(path);
+  const linkPage = ready && installed && /^\/w\//.test(path);
+  return (
+    <>
+      {children}
+      {giftPage && <><div aria-hidden className="h-20 bg-[#2A0B1F]" /><FloatingNav /></>}
+      {linkPage && (
+        <button type="button" aria-label="Go back" onClick={() => { if (window.history.length > 1) window.history.back(); else router.visit('/'); }}
+          className="fixed left-3 top-[max(env(safe-area-inset-top),12px)] z-50 grid size-11 place-items-center rounded-full bg-white/20 text-white ring-1 ring-white/30 backdrop-blur-md active:scale-95">
+          <ChevronLeft className="size-6" aria-hidden />
+        </button>
+      )}
+    </>
+  );
 }
 
 function FloatingNav() {

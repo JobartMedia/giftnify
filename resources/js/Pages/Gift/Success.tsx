@@ -1,3 +1,4 @@
+import { InstallNudge } from '../../Components/InstallNudge';
 import React, { useState } from 'react';
 import { Head, Link } from '@inertiajs/react';
 import { AppLayout } from '../../Layouts/AppLayout';
@@ -79,6 +80,8 @@ export default function Success({ gift, share_link, test_payment }: any) {
             <Send className="size-4" aria-hidden /> Share on WhatsApp
           </a>
         </div>
+
+        <InstallNudge after="gift" />
 
         <div className="grid gap-2 sm:grid-cols-2">
           <Link href="/activity" className="inline-flex h-12 items-center justify-center rounded-full border border-line font-bold text-ink hover:border-ink/25">

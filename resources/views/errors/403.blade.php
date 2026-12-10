@@ -1,0 +1,1 @@
+@include('errors.layout', ['code' => '403', 'title' => "You can't open this", 'lead' => "This page or gift belongs to someone else, or needs a different account.", 'reasons' => ['You are signed in with a different account than the one it was sent to', 'Only the receiver can open or claim this gift', 'Your account does not have access to this page'], 'redirect' => false])

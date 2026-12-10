@@ -1,0 +1,1 @@
+@include('errors.layout', ['code' => '503', 'title' => "We're polishing things", 'lead' => 'Giftnify is being updated and will be back in a few minutes. Your gifts and wallet are safe.', 'reasons' => [], 'retry' => true, 'redirect' => false])

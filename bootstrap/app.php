@@ -37,4 +37,11 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions) {
         // The app's API always gets JSON errors (never an HTML error page or a login redirect).
         $exceptions->shouldRenderJsonWhen(fn ($request) => $request->is('api/*') || $request->expectsJson());
+        // A missing page during in-site navigation reloads as the full branded error page (not Inertia's pop-up).
+        $exceptions->respond(function ($response, $e, $request) {
+            if ($request->isMethod('GET') && $request->header('X-Inertia') && in_array($response->getStatusCode(), [403, 404, 500, 503], true)) {
+                return \Inertia\Inertia::location($request->fullUrl());
+            }
+            return $response;
+        });
     })->create();

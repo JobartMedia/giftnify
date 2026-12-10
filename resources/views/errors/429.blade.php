@@ -1,0 +1,1 @@
+@include('errors.layout', ['code' => '429', 'title' => 'Slow down a little', 'lead' => 'That was a lot of tries in a short time. Wait a minute, then try again.', 'reasons' => ['Many attempts in a row (codes, guesses or sign-ins)', 'Several people sharing the same network'], 'retry' => true, 'redirect' => false])

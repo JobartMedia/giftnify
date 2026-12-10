@@ -1,0 +1,1 @@
+@include('errors.layout', ['code' => '500', 'title' => 'Something broke on our side', 'lead' => "It's not you, it's us. We've been notified. Please try again in a moment; your gifts and wallet are safe.", 'reasons' => [], 'retry' => true, 'redirect' => false])

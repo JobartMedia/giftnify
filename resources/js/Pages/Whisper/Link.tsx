@@ -1,3 +1,4 @@
+import { InstallNudge } from '../../Components/InstallNudge';
 import React from 'react';
 import { Head, usePage } from '@inertiajs/react';
 import { WhisperLink, type LinkProfile, type LinkSendResult } from '../../Components/whisper/WhisperLink';
@@ -31,6 +32,7 @@ export default function WhisperLinkPage({ profile, is_owner }: { profile: LinkPr
       {/* Link-preview tags come from the server (app.blade.php), so crawlers see them. */}
       <Head title={`@${profile.username}: ${profile.prompt} 🤫`} />
       <WhisperLink
+        afterSent={<InstallNudge after="whisper" dark />}
         profile={profile}
         isOwner={is_owner}
         signedIn={!!auth?.user}
