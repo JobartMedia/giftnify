@@ -146,10 +146,11 @@ export const AppLayout: React.FC<Props> = ({ children }) => {
                 {user.is_staff && (
                   <Link
                     href="/admin"
-                    className="hidden items-center gap-1.5 rounded-full border border-line px-3 py-2 text-xs font-bold text-ink-soft transition hover:border-ink/20 hover:text-ink sm:inline-flex"
+                    className="hidden items-center gap-1.5 rounded-full border border-line px-3 py-2 text-xs font-bold text-ink-soft transition hover:border-ink/20 hover:text-ink sm:inline-flex lg:px-2.5 2xl:px-3"
+                    aria-label="Staff console"
                   >
                     <Shield className="size-3.5" aria-hidden />
-                    Staff
+                    <span className="lg:hidden 2xl:inline">Staff</span>
                   </Link>
                 )}
                 <Link
@@ -164,12 +165,12 @@ export const AppLayout: React.FC<Props> = ({ children }) => {
                 <Link
                   href="/profile"
                   aria-label="Profile settings"
-                  className="flex items-center gap-2 rounded-full border border-line py-1 pl-1 pr-3 transition hover:border-ink/20"
+                  className="flex items-center gap-2 rounded-full border border-line py-1 pl-1 pr-3 transition hover:border-ink/20 lg:pr-1 2xl:pr-3"
                 >
                   <span className="grid size-8 place-items-center rounded-full bg-petal font-display text-sm font-extrabold text-magenta-deep">
                     {String(user.name || '?').charAt(0).toUpperCase()}
                   </span>
-                  <span className="max-w-[7rem] truncate text-sm font-bold">{String(user.name || '').split(' ')[0]}</span>
+                  <span className="max-w-[7rem] truncate text-sm font-bold lg:hidden 2xl:inline">{String(user.name || '').split(' ')[0]}</span>
                 </Link>
                 <Link
                   href="/logout"
