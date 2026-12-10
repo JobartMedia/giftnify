@@ -1,15 +1,15 @@
 #!/bin/bash
-# Update giftnify.app to main@b42a2e0 (error pages, install invite, email logo). Keeps .env, uploads and the database.
+# Update giftnify.app to main@8716b2f (notification bell + email confirmation). Keeps .env, uploads and the database.
 set -u
 APP=/home/jobabapm/giftnify.app/giftnify
 WEB=/home/jobabapm/giftnify.app/public_html
-C=b42a2e0
+C=8716b2f
 RAW=https://raw.githubusercontent.com/JobartMedia/giftnify
 cd "$APP" || exit 1
 fail=0
 get() { mkdir -p "$(dirname "$2")"; curl -fsSL "$RAW/$C/$1" -o "$2.new" && mv "$2.new" "$2" || { echo "FAILED $1"; fail=1; }; }
-for f in app/Http/Controllers/AdminController.php app/Http/Controllers/CreatorController.php app/Models/User.php app/Services/SiteContent.php bootstrap/app.php resources/views/emails/layout.blade.php resources/views/emails/notice.blade.php resources/views/errors/403.blade.php resources/views/errors/404.blade.php resources/views/errors/419.blade.php resources/views/errors/429.blade.php resources/views/errors/500.blade.php resources/views/errors/503.blade.php resources/views/errors/layout.blade.php; do get "$f" "$APP/$f"; done
-for f in images/email/giftnify-logo.png; do
+for f in app/Http/Controllers/Api/AppApiController.php app/Http/Controllers/AuthController.php app/Http/Controllers/EmailVerificationController.php app/Http/Controllers/NotificationController.php app/Http/Controllers/RevealController.php app/Http/Controllers/WalletController.php app/Http/Middleware/HandleInertiaRequests.php app/Jobs/DeliverGift.php app/Jobs/NotifySender.php app/Models/User.php app/Services/Notify.php app/Services/PaidReveal.php app/Services/WhisperLinks.php app/Services/Whispers.php database/migrations/2026_12_14_000001_create_user_notifications.php routes/api.php routes/web.php; do get "$f" "$APP/$f"; done
+for f in ; do
   get "public/$f" "$WEB/$f"
   [ -d "$APP/public" ] && get "public/$f" "$APP/public/$f"
 done
