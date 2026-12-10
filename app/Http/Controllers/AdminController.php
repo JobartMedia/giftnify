@@ -137,6 +137,55 @@ class AdminController extends Controller
         return response()->json(['ok' => true, 'message' => "Test email sent to {$to}. Check the inbox (and spam).", 'account' => $check['account']]);
     }
 
+    public function resendSettings(Request $request): Response
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+        return Inertia::render('Admin/ResendSettings', ['settings' => \App\Services\ResendSettings::status(), 'adminEmail' => $request->user()->email]);
+    }
+
+    public function saveResendSettings(Request $request)
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+        $v = $request->validate([
+            'api_key' => 'nullable|string|max:300', 'webhook_secret' => 'nullable|string|max:300', 'sender_email' => 'nullable|string|max:254',
+            'sender_name' => 'nullable|string|max:60', 'enabled' => 'boolean', 'clear_key' => 'boolean',
+        ]);
+        if ($errors = \App\Services\ResendSettings::save($v)) return back()->withErrors($errors);
+        AuditLog::record('settings.resend_updated', 'resend_settings', ['key_changed' => !empty($v['api_key']), 'enabled' => $v['enabled'] ?? true]);
+        if (!empty($v['api_key'])) {
+            $check = \App\Services\ResendSettings::check();
+            if (!$check['ok']) return back()->withErrors(['api_key' => $check['message']]);
+        }
+        return back()->with('success', 'Resend settings saved.');
+    }
+
+    /** Adds the sending domain in Resend and returns the DNS records to publish. */
+    public function resendDomain(Request $request)
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+        return response()->json(\App\Services\ResendSettings::setupDomain());
+    }
+
+    /** Checks the key and sends a test email through Resend. */
+    public function testResend(Request $request)
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+        $check = \App\Services\ResendSettings::check();
+        if (!$check['ok']) return response()->json($check);
+        if (!\App\Services\ResendSettings::emailReady()) return response()->json(['ok' => false, 'message' => 'Key works. Add the sender email and switch Resend on to send.']);
+        $to = $request->input('to') && filter_var($request->input('to'), FILTER_VALIDATE_EMAIL) ? $request->input('to') : $request->user()->email;
+        try {
+            \Illuminate\Support\Facades\Mail::mailer('resend_api')->html('<div style="font-family:sans-serif;padding:24px"><h2 style="color:#E5007D">Resend is connected 🎉</h2><p>Giftnify emails now go out through Resend: gift deliveries, codes, password resets and reminders.</p></div>', function ($m) use ($to) {
+                $m->to($to)->subject('Giftnify × Resend test email');
+            });
+        } catch (\Throwable $e) {
+            $msg = $e->getMessage();
+            if (stripos($msg, 'not verified') !== false || stripos($msg, 'verify') !== false) $msg .= ' Set up the domain below and add its DNS records, then try again.';
+            return response()->json(['ok' => false, 'message' => \Illuminate\Support\Str::limit($msg, 320)]);
+        }
+        return response()->json(['ok' => true, 'message' => "Test email sent to {$to} through Resend. Check the inbox (and spam)."]);
+    }
+
     public function aiSettings(Request $request): Response
     {
         abort_unless($request->user()->isAdmin(), 403);

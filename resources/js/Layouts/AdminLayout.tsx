@@ -37,6 +37,7 @@ export const AdminLayout: React.FC<Props> = ({ children, title }) => {
     { label: 'Payment Settings', href: '/admin/settings/payments', icon: KeyRound },
     { label: 'Google sign-in & sync', href: '/admin/settings/google', icon: CalendarDays },
     { label: 'AI Genie', href: '/admin/settings/ai', icon: Sparkles },
+    { label: 'Resend email', href: '/admin/settings/resend', icon: Mail },
     { label: 'Brevo email & SMS', href: '/admin/settings/brevo', icon: Mail },
     { label: 'Site content & media', href: '/admin/content', icon: Palette },
   ];

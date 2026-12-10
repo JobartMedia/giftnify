@@ -39,6 +39,26 @@ class EmailPreferencesController extends Controller
     }
 
     /** Brevo transactional webhook: hard bounces, spam complaints, blocks, invalid addresses, unsubscribes. */
+    /** Resend webhook (signed): bounced and spam-complaint addresses go on the do-not-email list. */
+    public function resend(Request $request)
+    {
+        $ok = \App\Services\ResendSettings::verifyWebhook(
+            (string)$request->header('svix-id'), (string)$request->header('svix-timestamp'), (string)$request->header('svix-signature'), $request->getContent()
+        );
+        abort_unless($ok, 401);
+        $type = (string)$request->input('type');
+        $reason = ['email.bounced' => 'hard_bounce', 'email.complained' => 'spam'][$type] ?? null;
+        // Only permanent bounces; temporary ones (full inbox) can be retried later.
+        if ($type === 'email.bounced' && strtolower((string)$request->input('data.bounce.type', 'permanent')) !== 'permanent') $reason = null;
+        $n = 0;
+        if ($reason) {
+            foreach ((array)$request->input('data.to', []) as $email) {
+                if (is_string($email) && filter_var($email, FILTER_VALIDATE_EMAIL)) { EmailSuppression::suppress($email, $reason, 'resend'); $n++; }
+            }
+        }
+        return response()->json(['ok' => true, 'suppressed' => $n]);
+    }
+
     public function brevo(Request $request, string $token)
     {
         abort_unless(hash_equals(EmailSuppression::webhookToken(), $token), 404);

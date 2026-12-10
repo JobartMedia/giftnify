@@ -39,5 +39,8 @@ class AppServiceProvider extends ServiceProvider
         // Brevo (email + SMS) saved in Admin → Brevo.
         \Illuminate\Support\Facades\Mail::extend('brevo', fn () => new \App\Mail\BrevoTransport((string)\App\Services\BrevoSettings::key()));
         \App\Services\BrevoSettings::apply();
+        // Resend (Admin → Resend email) wins over Brevo when it's on.
+        \Illuminate\Support\Facades\Mail::extend('resend_api', fn () => new \App\Mail\ResendTransport((string)\App\Services\ResendSettings::key()));
+        \App\Services\ResendSettings::apply();
     }
 }

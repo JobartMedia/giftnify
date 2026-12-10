@@ -46,6 +46,7 @@ Route::post('/gift/{token}/reveal-sender', [\App\Http\Controllers\WhisperLinkCon
 // Email unsubscribe (signed links in every email) and Brevo bounce/complaint webhook.
 Route::get('/email/unsubscribe/{e}', [\App\Http\Controllers\EmailPreferencesController::class, 'show'])->middleware('signed')->name('email.unsubscribe');
 Route::post('/email/unsubscribe/{e}', [\App\Http\Controllers\EmailPreferencesController::class, 'unsubscribe'])->middleware(['signed', 'throttle:30,1']);
+Route::post('/webhook/resend', [\App\Http\Controllers\EmailPreferencesController::class, 'resend'])->middleware('throttle:120,1');
 Route::post('/webhook/brevo/{token}', [\App\Http\Controllers\EmailPreferencesController::class, 'brevo'])->middleware('throttle:120,1');
 
 // Link-preview pictures
@@ -156,6 +157,10 @@ Route::middleware('auth')->group(function () {
         Route::post('/settings/payments', [AdminController::class, 'savePaymentSettings'])->name('settings.payments.save');
         Route::get('/settings/google', [AdminController::class, 'googleSettings'])->name('settings.google');
         Route::get('/settings/ai', [AdminController::class, 'aiSettings'])->name('settings.ai');
+        Route::get('/settings/resend', [AdminController::class, 'resendSettings'])->name('settings.resend');
+        Route::post('/settings/resend', [AdminController::class, 'saveResendSettings'])->name('settings.resend.save');
+        Route::post('/settings/resend/test', [AdminController::class, 'testResend'])->middleware('throttle:6,1')->name('settings.resend.test');
+        Route::post('/settings/resend/domain', [AdminController::class, 'resendDomain'])->middleware('throttle:10,1')->name('settings.resend.domain');
         Route::get('/settings/brevo', [AdminController::class, 'brevoSettings'])->name('settings.brevo');
         Route::post('/settings/brevo', [AdminController::class, 'saveBrevoSettings'])->name('settings.brevo.save');
         Route::post('/settings/brevo/test', [AdminController::class, 'testBrevo'])->middleware('throttle:6,1')->name('settings.brevo.test');
