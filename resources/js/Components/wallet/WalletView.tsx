@@ -44,6 +44,7 @@ const ERRORS: Record<string, string> = {
   below_minimum: 'That is below the smallest withdrawal.',
   no_wallet: 'You have no balance in that currency yet.',
   rate_limited: 'Too many attempts. Wait a minute, then try again.',
+  email_unverified: 'Confirm your email first. We sent you a link; you can resend it from the banner at the top.',
   error: 'The withdrawal did not go through. Nothing was taken from your balance.',
 };
 

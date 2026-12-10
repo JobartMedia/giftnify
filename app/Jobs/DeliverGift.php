@@ -40,6 +40,18 @@ class DeliverGift implements ShouldQueue
             return;
         }
 
+        // The receiver's bell, if they have an account (their gift link page, or the email/phone it was sent to).
+        if (!$gift->isLocked()) {
+            $for = $gift->recipient_user_id ?: \App\Services\Notify::userForContact($gift->recipient_contact);
+            if ($for && $for !== $gift->sender_id && !\Illuminate\Support\Facades\DB::table('user_notifications')->where('user_id', $for)->where('link', '/gift/' . $gift->token)->exists()) {
+                $wt = $gift->whisper_type ? \App\Support\WhisperTypes::public($gift->whisper_type) : null;
+                \App\Services\Notify::send($for, 'gift_received',
+                    $wt ? "Someone sent you a {$wt['label']} Whisper" : ($gift->recipient_user_id ? 'Someone just Giftnified you' : 'You got a mystery gift'),
+                    $wt ? 'Read it, then guess who.' : 'Open it to see what it is, and who it is from.',
+                    '/gift/' . $gift->token, $wt ? 'whisper' : 'gift');
+            }
+        }
+
         if ($gift->delivery === 'Link' || !$gift->recipient_contact) {
             $gift->update(['delivery_status' => 'manual']);
             return;

@@ -1,3 +1,5 @@
+import { NotificationBell } from '../../Components/notifications/NotificationBell';
+import { webNotifications } from '../../lib/notifications';
 import React, { useMemo } from 'react';
 import { applyWhisperContent } from '../../Components/whisper/whispers';
 import { Head, usePage } from '@inertiajs/react';
@@ -24,6 +26,7 @@ async function post(url: string, body: unknown) {
 
 export default function Reveal({ gift, error, message, banks }: any) {
   const shared = usePage().props as any;
+  const authUser = shared.auth?.user ?? null;
   applyWhisperContent(shared.cms?.site?.whisper);
   // Opening a gift needs an account (demo gifts and the admin switch aside).
   const needsAccount = !!gift && !shared.auth?.user && (shared.cms?.site?.features?.require_account ?? true) && !String(gift.token).startsWith('demo');
@@ -167,7 +170,7 @@ export default function Reveal({ gift, error, message, banks }: any) {
         signInHref={`/login?redirect=${encodeURIComponent(`/gift/${gift.token}`)}`}
         autoOpen={autoOpen}
         accountGate={needsAccount ? { signUpHref: `/register?redirect=${back}`, signInHref: `/login?redirect=${back}` } : null}
-        logo={<a href="/" aria-label="Giftnify home"><Wordmark light /></a>}
+        logo={<div className="flex items-center gap-2"><a href="/" aria-label="Giftnify home"><Wordmark light /></a>{authUser && <NotificationBell api={webNotifications} initialUnread={authUser.notifications_unread ?? 0} tone="dark" align="left" />}</div>}
         icon={(name, size) => (
           <img
             src={`/images/icons/${name === 'giftOpen' ? 'gift-open' : name}.webp`}

@@ -1,3 +1,4 @@
+import { AppBell } from "@/components/giftnify/notifications/AppBell";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Logo } from "@/components/giftnify/ui";
@@ -103,7 +104,7 @@ function Recipient() {
       accountGate={!getToken() && (features.require_account ?? true) && !token.startsWith("demo")
         ? { signUpHref: `/auth?mode=up&redirect=${encodeURIComponent(`/gift/${token}`)}`, signInHref: `/auth?redirect=${encodeURIComponent(`/gift/${token}`)}` }
         : null}
-      logo={<Link to="/" aria-label="Giftnify home"><Logo light /></Link>}
+      logo={<div className="flex items-center gap-2"><Link to="/" aria-label="Giftnify home"><Logo light /></Link><AppBell tone="dark" align="left" /></div>}
       icon={(name, size) => <Icon3D name={name} size={size} eager />}
     />
   );

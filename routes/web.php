@@ -49,6 +49,8 @@ Route::post('/email/unsubscribe/{e}', [\App\Http\Controllers\EmailPreferencesCon
 Route::post('/webhook/resend', [\App\Http\Controllers\EmailPreferencesController::class, 'resend'])->middleware('throttle:120,1');
 Route::post('/webhook/brevo/{token}', [\App\Http\Controllers\EmailPreferencesController::class, 'brevo'])->middleware('throttle:120,1');
 
+// Confirm-your-email link (signed; works without being signed in)
+Route::get('/email/verify/{id}/{hash}', [\App\Http\Controllers\EmailVerificationController::class, 'verify'])->middleware(['signed', 'throttle:20,1'])->name('verification.verify');
 // Link-preview pictures
 Route::get('/og/w/{username}.{ext}', [\App\Http\Controllers\OgImageController::class, 'whisper'])->where(['username' => '[A-Za-z0-9_]{3,30}', 'ext' => 'jpg|png'])->middleware('throttle:60,1');
 Route::get('/og/u/{username}.{ext}', [\App\Http\Controllers\OgImageController::class, 'gift'])->where(['username' => '[A-Za-z0-9_]{3,30}', 'ext' => 'jpg|png'])->middleware('throttle:60,1');
@@ -111,6 +113,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/gifts/{token}/success', [PaymentController::class, 'success'])->name('gifts.success');
 
     // My gift link (creator)
+    Route::get('/notifications', [\App\Http\Controllers\NotificationController::class, 'index'])->middleware('throttle:120,1');
+    Route::post('/notifications/read', [\App\Http\Controllers\NotificationController::class, 'read'])->middleware('throttle:60,1');
+    Route::post('/email/verification-notification', [\App\Http\Controllers\EmailVerificationController::class, 'resend'])->middleware('throttle:3,10')->name('verification.send');
     Route::get('/profile', [\App\Http\Controllers\ProfileController::class, 'edit'])->name('profile.edit');
     Route::post('/profile', [\App\Http\Controllers\ProfileController::class, 'update'])->middleware('throttle:20,1')->name('profile.update');
     Route::get('/username/check', [\App\Http\Controllers\ProfileController::class, 'check'])->middleware('throttle:60,1');

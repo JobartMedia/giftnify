@@ -162,8 +162,10 @@ class PaidReveal
         if (($result['status'] ?? null) !== 'paid' || empty($result['newly_paid']) || ($result['purpose'] ?? null) !== 'reveal') return;
         $gift = Gift::where('token', $result['gift_token'])->first();
         $sender = $gift?->sender_id ? User::find($gift->sender_id) : null;
-        if (!$sender?->email) return;
+        if (!$sender) return;
         $who = explode(' ', trim((string)$gift->recipient_name))[0] ?: 'They';
+        Notify::send($sender->id, 'paid_reveal', "{$who} found out it was you", "They couldn't guess, so they unlocked your name.", '/activity', 'whisper');
+        if (!$sender->email) return;
         try {
             DeliveryService::sendEmail($sender->email, "{$who} found out it was you 👀", 'emails.notice', [
                 'line' => "{$who} couldn't guess who sent your anonymous whisper, so they unlocked your name. Now they know it was you.",

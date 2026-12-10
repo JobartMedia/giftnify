@@ -1,7 +1,8 @@
 import logoDark from "@/assets/brand/logo.webp";
 import logoLight from "@/assets/brand/logo-light.webp";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Home, Plus, Gift, Activity, User, ChevronLeft, Trophy, Bell, Wallet, Inbox } from "lucide-react";
+import { Home, Plus, Gift, Activity, User, ChevronLeft, Trophy, CalendarHeart, Wallet, Inbox } from "lucide-react";
+import { AppBell, AppEmailBanner } from "@/components/giftnify/notifications/AppBell";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
@@ -128,8 +129,9 @@ export function AppShell({ children, nav = true, wide = false }: { children: Rea
                 <Trophy className="size-[18px]" aria-hidden />
               </Link>
               <Link to="/occasions" aria-label="Occasion reminders" className="grid size-11 place-items-center rounded-full border border-border bg-card transition hover:border-foreground/25 md:hidden">
-                <Bell className="size-[18px]" aria-hidden />
+                <CalendarHeart className="size-[18px]" aria-hidden />
               </Link>
+              <AppBell />
               <Link to="/create" className="hidden h-11 items-center gap-2 rounded-full bg-gradient-primary px-5 text-sm font-extrabold text-primary-foreground shadow-glow transition active:scale-[0.98] md:inline-flex">
                 <Gift className="size-4" aria-hidden /> Send a gift
               </Link>
@@ -137,6 +139,7 @@ export function AppShell({ children, nav = true, wide = false }: { children: Rea
           </div>
         </header>
       )}
+      {nav && <AppEmailBanner />}
       <main className={cn("relative mx-auto w-full px-5 pt-4 md:px-8 md:pt-8", wide ? "max-w-7xl" : "max-w-md md:max-w-2xl", nav ? "pb-[calc(112px+env(safe-area-inset-bottom))] md:pb-16" : "pb-10")}>{children}</main>
       {nav && (
         <nav aria-label="App" className="fixed inset-x-0 bottom-0 z-40 border-t border-border/80 bg-card/90 backdrop-blur-xl md:hidden">

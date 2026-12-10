@@ -55,6 +55,8 @@ class HandleInertiaRequests extends Middleware
                     'is_admin' => $request->user()->isAdmin(),
                     'is_finance' => $request->user()->isFinance(),
                     'wallets' => \App\Services\WalletService::balances($request->user()),
+                    'email_verified' => (bool)$request->user()->email_verified_at,
+                    'notifications_unread' => \App\Services\Notify::unread($request->user()),
                 ] : null,
             ],
             'cms' => [

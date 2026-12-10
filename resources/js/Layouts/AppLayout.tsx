@@ -1,3 +1,5 @@
+import { NotificationBell, EmailConfirmBanner } from '../Components/notifications/NotificationBell';
+import { webNotifications, resendEmailConfirmation } from '../lib/notifications';
 import { jsonFetch } from '../lib/http';
 import { claimPending } from '../Components/whisper/WhisperLink';
 import React, { ReactNode, useEffect, useState } from 'react';
@@ -158,6 +160,7 @@ export const AppLayout: React.FC<Props> = ({ children }) => {
                   <Wallet className="size-4" aria-hidden />
                   {balanceLabel ?? 'Wallet'}
                 </Link>
+                <NotificationBell api={webNotifications} initialUnread={user.notifications_unread ?? 0} />
                 <Link
                   href="/profile"
                   aria-label="Profile settings"
@@ -209,6 +212,7 @@ export const AppLayout: React.FC<Props> = ({ children }) => {
           })}
         </nav>
       </header>
+      {user && user.email_verified === false && <EmailConfirmBanner email={user.email} resend={resendEmailConfirmation} />}
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 md:py-10 lg:px-8">{children}</main>
 

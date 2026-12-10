@@ -62,6 +62,9 @@ class WalletController extends Controller
     public function withdraw(Request $request): JsonResponse
     {
         $user = $request->user();
+        if (!$user->email_verified_at) {
+            return response()->json(['result' => 'email_unverified', 'message' => 'Confirm your email first: we sent you a link. You can resend it from the banner at the top.'], 403);
+        }
         $key = "withdraw:{$user->id}";
         if (RateLimiter::tooManyAttempts($key, 5)) {
             return response()->json(['result' => 'rate_limited'], 429);

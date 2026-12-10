@@ -1,3 +1,4 @@
+import { AppBell } from "@/components/giftnify/notifications/AppBell";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/giftnify/ui";
@@ -43,7 +44,7 @@ function LinkPage() {
       signUpHref={`/auth?mode=up&redirect=${encodeURIComponent(here)}`}
       ownHref={signedIn ? "/inbox" : `/auth?mode=up&redirect=${encodeURIComponent("/inbox")}`}
       linkUrl={typeof window !== "undefined" ? `${window.location.origin}${here}` : here}
-      logo={<Link to="/" aria-label="Giftnify home"><Logo light /></Link>}
+      logo={<div className="flex items-center gap-2"><Link to="/" aria-label="Giftnify home"><Logo light /></Link><AppBell tone="dark" align="left" /></div>}
       claim={claimWhispers}
       imageUrl={`${API_URL}/og/w/${data.profile.username}.jpg`}
     />

@@ -66,6 +66,9 @@ Route::prefix('v1')->name('api.v1.')->middleware(OptionalApiUser::class)->group(
         Route::post('/gifts', [GiftController::class, 'store'])->middleware('throttle:20,1');
         Route::post('/whispers', [\App\Http\Controllers\WhisperController::class, 'store'])->middleware('throttle:20,1');
         Route::get('/me/inbox', [\App\Http\Controllers\WhisperLinkController::class, 'inboxJson']);
+        Route::get('/me/notifications', [\App\Http\Controllers\NotificationController::class, 'index'])->middleware('throttle:120,1');
+        Route::post('/me/notifications/read', [\App\Http\Controllers\NotificationController::class, 'read'])->middleware('throttle:60,1');
+        Route::post('/me/verify-email', [\App\Http\Controllers\EmailVerificationController::class, 'resend'])->middleware('throttle:3,10');
         Route::get('/me/profile', [\App\Http\Controllers\ProfileController::class, 'show']);
         Route::post('/me/profile', [\App\Http\Controllers\ProfileController::class, 'update'])->middleware('throttle:20,1');
         Route::get('/username/check', [\App\Http\Controllers\ProfileController::class, 'check'])->middleware('throttle:60,1');

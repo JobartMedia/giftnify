@@ -129,4 +129,17 @@ class User extends Authenticatable
             parent::sendPasswordResetNotification($token);
         }
     }
+
+    /** Confirm-your-email message in Giftnify's design (link valid 3 days). */
+    public function sendEmailVerificationNotification(): void
+    {
+        $link = \Illuminate\Support\Facades\URL::temporarySignedRoute('verification.verify', now()->addDays(3), ['id' => $this->id, 'hash' => sha1((string)$this->email)]);
+        \App\Services\DeliveryService::sendEmail((string)$this->email, 'Confirm your email for Giftnify', 'emails.notice', [
+            'heading' => 'Confirm your email',
+            'line' => 'Hi ' . (explode(' ', trim((string)$this->name))[0] ?: 'there') . ', tap below to confirm this is your email. It keeps your account, gifts and wallet safe, and means we can reach you when someone opens your gift.',
+            'link' => $link,
+            'cta' => 'Confirm my email',
+            'note' => "Didn't sign up for Giftnify? Ignore this email and nothing happens.",
+        ], true);
+    }
 }

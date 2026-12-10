@@ -57,6 +57,7 @@ class AppApiController extends Controller
             'birthday_visible' => (bool)($v['birthday_visible'] ?? true),
             'country' => 'NG',
         ] + \App\Services\BirthdayBook::birthdayFromRequest($v));
+        try { $user->sendEmailVerificationNotification(); } catch (\Throwable $e) { report($e); }
 
         return response()->json(['token' => $this->token($user, $request), 'user' => $this->me($user)], 201);
     }
@@ -314,6 +315,8 @@ class AppApiController extends Controller
             'name' => $user->name,
             'email' => $user->email,
             'username' => \App\Services\WhisperLinks::ensureUsername($user),
+            'email_verified' => (bool)$user->email_verified_at,
+            'notifications_unread' => \App\Services\Notify::unread($user),
             'avatar_url' => $user->avatar_url,
             'bio' => $user->bio,
             'phone' => $user->phone,

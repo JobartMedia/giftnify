@@ -321,6 +321,8 @@ class RevealController extends Controller
             if (GuessGame::isCorrect($gift, $validated['guess'])) {
                 $gift->update(['guess_result' => 'correct', 'guess_attempts' => $gift->guess_attempts + 1]);
                 $name = $gift->revealedName();
+                $who = explode(' ', trim((string)$gift->recipient_name))[0] ?: 'They';
+                \App\Services\Notify::send($gift->sender_id, 'guessed', "{$who} guessed it was you", 'Your secret is out. See how they reacted.', '/activity', 'sparkle');
                 return response()->json(['result' => 'correct', 'sender_name' => $name, 'sender_first' => explode(' ', $name)[0]]);
             }
             $gift->guess_attempts = $gift->guess_attempts + 1;

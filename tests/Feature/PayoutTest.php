@@ -25,6 +25,7 @@ class PayoutTest extends TestCase
         config(['services.payments.paystack_secret_key' => 'sk_test_' . str_repeat('x', 40)]);
         Cache::put('paystack-banks-ng', ['Guaranty Trust Bank' => '058'], 3600);
         $this->customer = User::create(['name' => 'Tolu', 'email' => 'tolu@example.com', 'password' => Hash::make('a-long-password'), 'role' => 'user']);
+        $this->customer->forceFill(['email_verified_at' => now()])->save();
         $this->finance = User::create(['name' => 'Fin', 'email' => 'fin@example.com', 'password' => Hash::make('a-long-password'), 'role' => 'finance']);
         $wallet = WalletService::walletFor($this->customer, 'NGN');
         $wallet->update(['balance' => 50000]);

@@ -79,6 +79,7 @@ class AuthController extends Controller
 
         Auth::login($user);
         $request->session()->regenerate();
+        try { $user->sendEmailVerificationNotification(); } catch (\Throwable $e) { report($e); }
 
         $redirect = $request->input('redirect', '/');
         if (!str_starts_with($redirect, '/') || str_starts_with($redirect, '//')) {

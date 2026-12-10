@@ -27,7 +27,9 @@ class GiftFlowTest extends TestCase
 
     private function user(string $email = 'tolu@example.com', string $role = 'user'): User
     {
-        return User::create(['name' => ucfirst(explode('@', $email)[0]) . ' Test', 'email' => $email, 'password' => Hash::make('secret-password'), 'role' => $role]);
+        $u = User::create(['name' => ucfirst(explode('@', $email)[0]) . ' Test', 'email' => $email, 'password' => Hash::make('secret-password'), 'role' => $role]);
+        $u->forceFill(['email_verified_at' => now()])->save();
+        return $u;
     }
 
     private function gift(array $over = []): Gift

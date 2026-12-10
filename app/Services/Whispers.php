@@ -129,7 +129,7 @@ class Whispers
     public static function notifySender(Gift $gift): void
     {
         $sender = $gift->sender_id ? User::find($gift->sender_id) : null;
-        if (!$sender?->email) return;
+        if (!$sender) return;
         $first = explode(' ', trim((string)$gift->recipient_name))[0] ?: 'They';
 
         [$subject, $body] = match ($gift->forgiveness) {
@@ -143,6 +143,9 @@ class Whispers
         };
         if (!$subject) return;
 
+        Notify::send($sender->id, 'whisper_answer', trim(preg_replace('/[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}\x{FE0F}]/u', '', $subject)), $body, '/activity', $gift->forgiveness === 'stop' ? 'whisper' : 'heart');
+
+        if (!$sender->email) return;
         try {
             DeliveryService::sendEmail($sender->email, $subject, 'emails.sorry-answer', [
                 'name' => explode(' ', trim((string)$sender->name))[0],

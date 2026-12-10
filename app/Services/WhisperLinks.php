@@ -134,6 +134,7 @@ class WhisperLinks
             'reveal_on_forgive' => false,
         ]);
 
+        Notify::send($owner->id, 'whisper_received', 'New anonymous message', "Someone answered \"{$prompt}\". Read it, then guess who.", '/gift/' . $gift->token, 'whisper');
         if ($owner->email) {
             try {
                 DeliveryService::sendEmail($owner->email, 'You have a new anonymous message 🤫', 'emails.notice', [

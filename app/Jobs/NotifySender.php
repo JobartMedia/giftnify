@@ -23,20 +23,24 @@ class NotifySender implements ShouldQueue
 
     public function handle(): void
     {
-        if (!config('services.email_delivery')) return;
-
         $gift = Gift::with('sender')->where('token', $this->token)->first();
-        $email = $gift?->sender?->email;
-        if (!$gift || !$email) return;
+        if (!$gift || !$gift->sender_id) return;
 
-        $first = trim(explode(' ', (string)$gift->recipient_name)[0]);
+        $first = trim(explode(' ', (string)$gift->recipient_name)[0]) ?: 'They';
+        $what = $gift->whisper_type ? 'whisper' : 'gift';
         [$subject, $line] = match ($this->event) {
-            'opened' => ["{$first} is opening your gift", "{$first} just started your message."],
+            'opened' => ["{$first} is opening your {$what}", "{$first} just started your message."],
             'revealed' => ["{$first} found out it was you", "{$first} watched your message and saw it was from you."],
-            'replied' => ["{$first} replied to your gift", "{$first} sent you a reply. Open Giftnify to read or hear it."],
+            'replied' => ["{$first} replied to your {$what}", "{$first} sent you a reply. Open Giftnify to read or hear it."],
             default => [null, null],
         };
         if (!$subject) return;
+
+        // The bell, whether or not email is set up.
+        \App\Services\Notify::send($gift->sender_id, 'gift_' . $this->event, $subject, $line, '/activity', $this->event === 'replied' ? 'heart' : ($gift->whisper_type ? 'whisper' : 'gift'));
+
+        $email = $gift->sender?->email;
+        if (!config('services.email_delivery') || !$email) return;
 
         DeliveryService::sendEmail($email, $subject, 'emails.notice', [
             'line' => $line,

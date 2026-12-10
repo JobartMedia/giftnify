@@ -134,6 +134,9 @@ export interface Me {
   currency_chosen?: boolean;
   wallets: { currency: string; balance: number }[];
   gifts_sent: number;
+  username?: string;
+  email_verified?: boolean;
+  notifications_unread?: number;
   birthday?: { birth_day: number | null; birth_month: number | null; birthday_locked: boolean; birthday_visible: boolean; birthday_reminders: boolean; phone: string | null };
 }
 
