@@ -59,9 +59,26 @@
     </style>
 
     @viteReactRefresh
-    {{-- The page's own script is named here too, so it downloads alongside the app instead of after it. --}}
-    @php($pageFile = isset($page['component']) && is_file(resource_path('js/Pages/' . $page['component'] . '.tsx')) ? 'resources/js/Pages/' . $page['component'] . '.tsx' : null)
-    @vite(array_values(array_filter(['resources/css/app.css', 'resources/js/app.tsx', $pageFile])))
+    @vite(['resources/css/app.css', 'resources/js/app.tsx'])
+    {{-- Pre-download this page's own script (and what it imports) alongside the app. Only preloaded,
+         never started here: the app starts it, so pages that share code with the app can't deadlock. --}}
+    @php
+        $preload = [];
+        $pageKey = isset($page['component']) ? 'resources/js/Pages/' . $page['component'] . '.tsx' : null;
+        $manifestFile = public_path('build/manifest.json');
+        if ($pageKey && !is_file(public_path('hot')) && is_file($manifestFile)) {
+            $manifest = json_decode((string)file_get_contents($manifestFile), true) ?: [];
+            $walk = function ($k) use (&$walk, &$preload, $manifest) {
+                if (!isset($manifest[$k]['file']) || isset($preload[$manifest[$k]['file']])) return;
+                $preload[$manifest[$k]['file']] = true;
+                foreach ($manifest[$k]['imports'] ?? [] as $i) $walk($i);
+            };
+            $walk($pageKey);
+        }
+    @endphp
+    @foreach (array_keys($preload) as $file)
+        <link rel="modulepreload" href="{{ asset('build/' . $file) }}">
+    @endforeach
     @inertiaHead
 </head>
 <body class="h-full bg-white text-ink font-sans antialiased">
