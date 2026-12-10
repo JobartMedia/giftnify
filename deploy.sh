@@ -1,15 +1,15 @@
 #!/bin/bash
-# Update giftnify.app to main@bc768bf (Resend email). Keeps .env, uploads and the database.
+# Update giftnify.app to main@b42a2e0 (error pages, install invite, email logo). Keeps .env, uploads and the database.
 set -u
 APP=/home/jobabapm/giftnify.app/giftnify
 WEB=/home/jobabapm/giftnify.app/public_html
-C=bc768bf
+C=b42a2e0
 RAW=https://raw.githubusercontent.com/JobartMedia/giftnify
 cd "$APP" || exit 1
 fail=0
 get() { mkdir -p "$(dirname "$2")"; curl -fsSL "$RAW/$C/$1" -o "$2.new" && mv "$2.new" "$2" || { echo "FAILED $1"; fail=1; }; }
-for f in app/Http/Controllers/AdminController.php app/Http/Controllers/EmailPreferencesController.php app/Mail/ResendTransport.php app/Providers/AppServiceProvider.php app/Services/ResendSettings.php routes/web.php; do get "$f" "$APP/$f"; done
-for f in ; do
+for f in app/Http/Controllers/AdminController.php app/Http/Controllers/CreatorController.php app/Models/User.php app/Services/SiteContent.php bootstrap/app.php resources/views/emails/layout.blade.php resources/views/emails/notice.blade.php resources/views/errors/403.blade.php resources/views/errors/404.blade.php resources/views/errors/419.blade.php resources/views/errors/429.blade.php resources/views/errors/500.blade.php resources/views/errors/503.blade.php resources/views/errors/layout.blade.php; do get "$f" "$APP/$f"; done
+for f in images/email/giftnify-logo.png; do
   get "public/$f" "$WEB/$f"
   [ -d "$APP/public" ] && get "public/$f" "$APP/public/$f"
 done
