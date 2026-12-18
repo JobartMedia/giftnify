@@ -19,8 +19,10 @@ class GiftController extends Controller
         $user = $request->user();
         $gifts = Gift::where('sender_id', $user->id)
             ->latest()
-            ->paginate(15)
-            ->through(fn (Gift $g) => $g->setAttribute('sorry_status', \App\Services\Whispers::status($g)));
+            ->paginate(15);
+        $orders = \App\Models\GiftOrder::with('vendor')->whereIn('gift_token', $gifts->getCollection()->pluck('token'))->get()->keyBy('gift_token');
+        $gifts->through(fn (Gift $g) => $g->setAttribute('sorry_status', \App\Services\Whispers::status($g))
+            ->setAttribute('physical', isset($orders[$g->token]) ? \App\Services\PhysicalGifts::forSender($orders[$g->token]) : null));
 
         return Inertia::render('Gift/Index', [
             'gifts' => $gifts,
@@ -97,7 +99,22 @@ class GiftController extends Controller
             // Sorry Whisper
             'sorry_level' => 'nullable|in:small,serious,big',
             'reveal_on_forgive' => 'nullable|boolean',
-        ]);
+        ] + \App\Services\PhysicalGifts::SHIPPING_RULES);
+
+        // A physical gift from a partner vendor: price + delivery, in naira, set here (never by the browser).
+        [$product, $physicalError] = \App\Services\PhysicalGifts::check($validated);
+        if ($physicalError) {
+            return response()->json(['message' => $physicalError, 'errors' => ['product_id' => [$physicalError]]], 422);
+        }
+        if ($product) {
+            // Creator gift links stay cash (no home address for a public link).
+            if (!empty($validated['creator'])) {
+                return response()->json(['message' => 'Gift links take cash gifts only.', 'errors' => ['product_id' => ['Gift links take cash gifts only.']]], 422);
+            }
+            $validated['currency'] = 'NGN';
+            $validated['amount'] = $product->total();
+            $validated['item'] = $product->name;
+        }
 
         $isSorry = $validated['occasion'] === 'Sorry';
         if ($isSorry && $request->user()) {
@@ -198,6 +215,8 @@ class GiftController extends Controller
             'whisper_type' => $isSorry ? 'sorry' : null,
             'reveal_on_forgive' => $isSorry && $mode === 'anonymous' && (bool)($validated['reveal_on_forgive'] ?? false),
         ]);
+
+        if ($product) \App\Services\PhysicalGifts::attach($gift, $product, $validated);
 
         return response()->json([
             'token' => $token,

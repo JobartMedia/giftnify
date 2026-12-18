@@ -4,7 +4,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { 
   Shield, Gift, CreditCard, Tag, Landmark, KeyRound, 
   ArrowLeft, LogOut, LayoutDashboard, Sparkles, Wallet,
-  CalendarDays, Palette, Mail,
+  CalendarDays, Palette, Mail, Store,
 } from 'lucide-react';
 import { Icon3D } from '../Components/Icon3D';
 
@@ -33,6 +33,7 @@ export const AdminLayout: React.FC<Props> = ({ children, title }) => {
     { label: 'Payments & Settlement', href: '/admin/payments', icon: CreditCard },
     { label: 'Payout Redemptions', href: '/admin/redemptions', icon: Landmark },
     { label: 'Wallet Withdrawals', href: '/admin/withdrawals', icon: Wallet },
+    { label: 'Vendors & physical gifts', href: '/admin/vendors', icon: Store },
     { label: 'Promo Codes', href: '/admin/promos', icon: Tag },
     { label: 'Payment Settings', href: '/admin/settings/payments', icon: KeyRound },
     { label: 'Google sign-in & sync', href: '/admin/settings/google', icon: CalendarDays },

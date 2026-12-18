@@ -3,8 +3,14 @@ import { CurrencyPicker } from "./currency/CurrencyPicker";
 import { useContent } from "@/lib/content";
 import { Icon3D } from "./Icon3D";
 import { cn } from "@/lib/utils";
+import { PhysicalGiftPicker, emptyPhysical, type PhysicalCatalog, type PhysicalChoice } from "./physical/PhysicalGiftPicker";
+import { api } from "@/lib/api";
 
-export interface GiftChoice { mode: "money" | "item"; currency: CurrencyCode; amount: number; item?: string | undefined }
+/** money: cash · physical: a real gift from a partner vendor · item: a gift idea from GiftSense (sent as its value). */
+export interface GiftChoice { mode: "money" | "item" | "physical"; currency: CurrencyCode; amount: number; item?: string | undefined; physical?: PhysicalChoice }
+
+const loadCatalog = (state: string, category: string | null) =>
+  api<PhysicalCatalog>(`/gifts/catalog?${new URLSearchParams({ state, ...(category ? { category } : {}) })}`);
 
 export function CurrencySelector({ value, onChange }: { value: CurrencyCode; onChange: (c: CurrencyCode) => void }) {
   const { currencies, detectedCurrency, popularCurrencies } = useContent();
@@ -15,7 +21,7 @@ export function CurrencySelector({ value, onChange }: { value: CurrencyCode; onC
   );
 }
 
-export function GiftPicker({ value, onChange }: { value: GiftChoice; onChange: (g: GiftChoice) => void }) {
+export function GiftPicker({ value, onChange, recipientName }: { value: GiftChoice; onChange: (g: GiftChoice) => void; recipientName?: string }) {
   const { currencies, items } = useContent();
   const byCode = (c: CurrencyCode) => currencies.find((x) => x.code === c) ?? currencyFor(c);
   const cur = byCode(value.currency);
@@ -25,15 +31,21 @@ export function GiftPicker({ value, onChange }: { value: GiftChoice; onChange: (
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-3">
-        {[{ m: "money" as const, icon: "money", label: "Send Money" }, { m: "item" as const, icon: "gift", label: "Send a Gift" }].map(({ m, icon, label }) => (
-          <button key={m} onClick={() => onChange({ ...value, mode: m })}
-            className={cn("flex flex-col items-center gap-2 rounded-3xl border p-5 font-bold transition", value.mode === m ? "border-primary bg-blush text-primary shadow-glow" : "border-border bg-card")}>
+        {[{ m: "money" as const, icon: "money", label: "Send Money" }, { m: "physical" as const, icon: "gift", label: "Send a Gift" }].map(({ m, icon, label }) => (
+          <button key={m} onClick={() => onChange(m === "physical"
+              ? { ...value, mode: m, physical: value.physical ?? emptyPhysical(), currency: "NGN", amount: value.physical?.product?.total ?? 0 }
+              : { ...value, mode: m, currency: value.mode === "money" ? value.currency : "NGN", amount: value.mode === "money" ? value.amount : 5000 })}
+            className={cn("flex flex-col items-center gap-2 rounded-3xl border p-5 font-bold transition", (value.mode === m || (m === "physical" && value.mode === "item")) ? "border-primary bg-blush text-primary shadow-glow" : "border-border bg-card")}>
             <Icon3D name={icon} size={44} /> {label}
           </button>
         ))}
       </div>
 
-      {value.mode === "money" ? (
+      {value.mode === "physical" ? (
+        <PhysicalGiftPicker value={value.physical ?? emptyPhysical()} recipientName={recipientName} loadCatalog={loadCatalog}
+          vendorHref="https://giftnify.app/vendor"
+          onChange={(p) => onChange({ ...value, physical: p, currency: "NGN", amount: p.product?.total ?? 0 })} />
+      ) : value.mode === "money" ? (
         <>
           <div className="flex items-center justify-between gap-3">
             <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Currency</span>

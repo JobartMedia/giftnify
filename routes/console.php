@@ -160,3 +160,10 @@ Artisan::command('giftnify:refresh-rates', function () {
     $this->info("Exchange rates updated for {$n} currencies" . ($added ? ", {$added} currencies added." : '.'));
 })->purpose('Refresh exchange rates for every currency');
 \Illuminate\Support\Facades\Schedule::command('giftnify:refresh-rates')->dailyAt('02:10');
+
+// Physical gifts: pay vendors for orders delivered a few days ago that nobody confirmed.
+Artisan::command('giftnify:complete-deliveries', function () {
+    $n = \App\Services\PhysicalGifts::autoComplete();
+    $this->info("Completed {$n} delivered orders.");
+})->purpose('Pay vendors for delivered physical gifts after the waiting time');
+\Illuminate\Support\Facades\Schedule::command('giftnify:complete-deliveries')->hourly()->withoutOverlapping();

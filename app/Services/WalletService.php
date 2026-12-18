@@ -151,6 +151,27 @@ class WalletService
         });
     }
 
+    /** A partner vendor's share of a delivered physical gift. Idempotent per order. */
+    public static function creditVendorPayout(User $vendorUser, \App\Models\GiftOrder $order): void
+    {
+        DB::transaction(function () use ($vendorUser, $order) {
+            $ref = 'order-' . $order->id;
+            if (WalletTransaction::where('source', 'vendor_payout')->where('reference', $ref)->exists()) return;
+            $wallet = self::lockedWallet($vendorUser, 'NGN');
+            self::post($wallet, 'credit', 'vendor_payout', $ref, (float)$order->vendor_payout, 'Order: ' . $order->product_name);
+        });
+    }
+
+    /** A cancelled physical gift goes back to the sender. Idempotent per gift. */
+    public static function refundPhysical(User $sender, Gift $gift): void
+    {
+        DB::transaction(function () use ($sender, $gift) {
+            if (WalletTransaction::where('source', 'physical_refund')->where('reference', $gift->token)->exists()) return;
+            $wallet = self::lockedWallet($sender, $gift->currency);
+            self::post($wallet, 'credit', 'physical_refund', $gift->token, (float)$gift->amount, 'Refund: ' . ($gift->item ?: 'gift order'));
+        });
+    }
+
     public static function walletFor(User $user, string $currency): Wallet
     {
         return Wallet::firstOrCreate(['user_id' => $user->id, 'currency' => strtoupper($currency)], ['balance' => 0]);

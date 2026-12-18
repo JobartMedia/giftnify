@@ -80,6 +80,11 @@ export default function Index({ gifts }: any) {
                     </span>
                   )}
                   {g.reveal_mode === 'anonymous' && <span className="rounded-full bg-muted px-2.5 py-1 text-ink-soft">Anonymous</span>}
+                  {g.physical && (
+                    <span className={`rounded-full px-2.5 py-1 ${g.physical.status === 'cancelled' ? 'bg-muted text-ink-soft' : ['delivered', 'completed'].includes(g.physical.status) ? 'bg-[#E7F8F1] text-[#0E7A55]' : 'bg-[#EEF2FF] text-[#3B3F99]'}`}>
+                      🚚 {g.physical.status_label}{g.physical.vendor ? ` · ${g.physical.vendor}` : ''}
+                    </span>
+                  )}
                   {g.sorry_status && (
                     <span className={`rounded-full px-2.5 py-1 ${g.forgiveness === 'forgiven' ? 'bg-[#FFE3F0] text-[#B4005E]' : g.forgiveness === 'stop' ? 'bg-muted text-ink-soft' : 'bg-[#EEF2FF] text-[#3B3F99]'}`}>
                       <span className="inline-flex items-center gap-1"><Glyph name={g.forgiveness === 'time' ? 'hourglass' : g.forgiveness && g.forgiveness !== 'stop' ? 'heart' : 'whisper'} size={14} /> {g.sorry_status}</span>

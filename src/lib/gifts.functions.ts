@@ -1,4 +1,5 @@
-import { api, apiResult, setGiftTicket, ticketHeader } from "./api";
+import { ApiError, api, apiResult, setGiftTicket, ticketHeader } from "./api";
+import type { DeliveryAddress, PhysicalInfo } from "@/components/giftnify/physical/DeliveryPanel";
 import type { Gift } from "./gifts";
 
 /**
@@ -48,6 +49,7 @@ export interface RevealedGift {
   paidReveal?: string | null;
   nextRoundAt?: string | null;
   unclaimed?: boolean;
+  physical?: PhysicalInfo | null;
 }
 
 type In = { data: { token: string } };
@@ -112,7 +114,28 @@ export async function revealGift({ data }: In): Promise<RevealedGift | { error: 
     paidReveal: (r["paid_reveal"] as string | null) ?? null,
     nextRoundAt: (r["next_round_at"] as string | null) ?? null,
     unclaimed: !!r["unclaimed"],
+    physical: (r["physical"] as PhysicalInfo | null) ?? null,
   };
+}
+
+/** Physical gift: where to deliver it. */
+export async function setGiftDelivery({ data }: { data: { token: string; address: DeliveryAddress } }): Promise<{ physical?: PhysicalInfo; error?: string }> {
+  try {
+    const r = await api<{ physical: PhysicalInfo }>(`/gifts/${encodeURIComponent(data.token)}/delivery`, { body: { ...data.address } });
+    return { physical: r.physical };
+  } catch (e) {
+    return { error: e instanceof ApiError ? e.message : "Couldn't save the address. Try again." };
+  }
+}
+
+/** Physical gift: "I got it" (the vendor is paid). */
+export async function confirmGiftReceived({ data }: In): Promise<{ physical?: PhysicalInfo; error?: string }> {
+  try {
+    const r = await api<{ physical: PhysicalInfo }>(`/gifts/${encodeURIComponent(data.token)}/received`, { method: "POST" });
+    return { physical: r.physical };
+  } catch (e) {
+    return { error: e instanceof ApiError ? e.message : "Something went wrong. Try again." };
+  }
 }
 
 /** Pay to see who sent an anonymous whisper (₦100 or the local equivalent). */

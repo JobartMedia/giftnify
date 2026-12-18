@@ -34,17 +34,20 @@ const STATUS_STYLE: Record<GiftStatus, string> = {
 interface ApiGift {
   token: string; recipient_name: string; occasion: string; message_type: Gift["messageType"]; message_text: string | null;
   currency: string; amount: number; item: string | null; delivery: string; status: string; created_at: string | null;
+  physical?: { status: string; status_label: string; vendor?: string | null } | null;
 }
 
 function ActivityPage() {
   const [tab, setTab] = useState<Gift["direction"]>("sent");
   const [gifts, setGifts] = useState<Gift[]>([]);
+  const [delivery, setDelivery] = useState<Record<string, string>>({});
   const [signedIn, setSignedIn] = useState<boolean | undefined>(undefined);
   useEffect(() => {
     if (!getToken()) { setSignedIn(false); return; }
     // The same list as the website's "My gifts" page.
     api<ApiGift[]>("/gifts").then((rows) => {
       setSignedIn(true);
+      setDelivery(Object.fromEntries(rows.filter((r) => r.physical).map((r) => [r.token, r.physical!.status_label])));
       setGifts(rows.map((r) => ({ token: r.token, direction: "sent", senderName: "You", recipientName: r.recipient_name, occasion: r.occasion,
         messageType: r.message_type, messageText: r.message_text ?? "", currency: r.currency as Gift["currency"], amount: r.amount,
         ...(r.item ? { item: r.item } : {}), delivery: r.delivery, status: r.status as GiftStatus, createdAt: r.created_at ?? "" })));
@@ -71,6 +74,7 @@ function ActivityPage() {
                 <div className="col-start-2 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
                   <p className="min-w-0 break-words text-sm font-extrabold">{g.item ?? formatMoney(g.amount, g.currency)}</p>
                   <span className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ${STATUS_STYLE[g.status]}`}>{g.status}</span>
+                  {delivery[g.token] && <span className="col-span-2 text-xs font-semibold text-muted-foreground">🚚 {delivery[g.token]}</span>}
                 </div>
               </Card>
             </Link>

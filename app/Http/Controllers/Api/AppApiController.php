@@ -212,6 +212,7 @@ class AppApiController extends Controller
     public function myGifts(Request $request): JsonResponse
     {
         $gifts = Gift::where('sender_id', $request->user()->id)->latest()->limit(100)->get();
+        $orders = \App\Models\GiftOrder::with('vendor')->whereIn('gift_token', $gifts->pluck('token'))->get()->keyBy('gift_token');
 
         return response()->json($gifts->map(fn (Gift $g) => [
             'token' => $g->token,
@@ -232,6 +233,7 @@ class AppApiController extends Controller
             'created_at' => $g->created_at?->toISOString(),
             'forgiveness' => $g->forgiveness,
             'sorry_status' => \App\Services\Whispers::status($g),
+            'physical' => ($o = $orders[$g->token] ?? null) ? \App\Services\PhysicalGifts::forSender($o) : null,
         ]));
     }
 

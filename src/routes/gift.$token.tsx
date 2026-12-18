@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Logo } from "@/components/giftnify/ui";
 import { Icon3D } from "@/components/giftnify/Icon3D";
 import { RevealTheatre, type RevealApi, type RevealGift, type RedeemResult } from "@/components/giftnify/reveal/RevealTheatre";
-import { getGiftByToken, markGiftOpened, revealGift, buyRevealSender, guessSender, forgiveGift, replyToGift, redeemGift, sendGiftCode, verifyGiftCode, verifyBankAccount } from "@/lib/gifts.functions";
+import { getGiftByToken, markGiftOpened, revealGift, buyRevealSender, guessSender, forgiveGift, replyToGift, redeemGift, sendGiftCode, setGiftDelivery, confirmGiftReceived, verifyGiftCode, verifyBankAccount } from "@/lib/gifts.functions";
 import { findGift } from "@/lib/gifts";
 import { claimGiftToWallet } from "@/lib/wallet.functions";
 import { getToken } from "@/lib/api";
@@ -76,6 +76,8 @@ function Recipient() {
       verifyBank: (bank, acct) => verifyBankAccount(bank, acct),
       sendCode: () => sendGiftCode({ data: { token } }),
       verifyCode: (code) => verifyGiftCode({ data: { token, code } }),
+      setDelivery: (address) => setGiftDelivery({ data: { token, address } }),
+      confirmReceived: () => confirmGiftReceived({ data: { token } }),
     };
   }, [demo, token]);
 

@@ -38,6 +38,10 @@ Route::post('/gift/{token}/reply', [RevealController::class, 'reply'])->name('re
 Route::post('/gift/{token}/code', [RevealController::class, 'sendCode'])->name('reveal.code')->middleware('account:receive');
 Route::post('/gift/{token}/code/verify', [RevealController::class, 'verifyCode'])->name('reveal.code.verify')->middleware('account:receive');
 Route::post('/gift-hint', [GiftController::class, 'hint'])->name('gifts.hint')->middleware('account:ai');
+// Physical gifts: catalog for senders, delivery step for receivers
+Route::get('/gifts/catalog', [\App\Http\Controllers\PhysicalGiftController::class, 'catalog'])->middleware('throttle:60,1');
+Route::post('/gift/{token}/delivery', [\App\Http\Controllers\PhysicalGiftController::class, 'delivery'])->middleware(['account:receive', 'throttle:20,1']);
+Route::post('/gift/{token}/received', [\App\Http\Controllers\PhysicalGiftController::class, 'received'])->middleware(['account:receive', 'throttle:20,1']);
 Route::post('/gift/redeem', [RedemptionController::class, 'redeem'])->name('reveal.redeem')->middleware('account:receive');
 Route::post('/gift/verify-bank', [RedemptionController::class, 'verifyBank'])->name('reveal.verify_bank')->middleware('account:receive');
 
@@ -137,6 +141,13 @@ Route::middleware('auth')->group(function () {
     Route::post('/leaderboard/birthday', [\App\Http\Controllers\LeaderboardController::class, 'birthday'])->middleware('throttle:20,1')->name('leaderboard.birthday');
     Route::post('/creator/gifts/{token}/wall', [\App\Http\Controllers\CreatorController::class, 'wall'])->name('creator.wall');
 
+    // Partner vendors (physical gifts)
+    Route::get('/vendor', [\App\Http\Controllers\VendorController::class, 'index'])->name('vendor.index');
+    Route::post('/vendor', [\App\Http\Controllers\VendorController::class, 'save'])->middleware('throttle:20,1');
+    Route::post('/vendor/products/{id?}', [\App\Http\Controllers\VendorController::class, 'saveProduct'])->whereNumber('id')->middleware('throttle:30,1');
+    Route::delete('/vendor/products/{id}', [\App\Http\Controllers\VendorController::class, 'deleteProduct'])->whereNumber('id');
+    Route::post('/vendor/orders/{id}', [\App\Http\Controllers\VendorController::class, 'order'])->whereNumber('id')->middleware('throttle:60,1');
+
     // Wallet
     Route::get('/wallet', [WalletController::class, 'index'])->name('wallet.index');
     Route::post('/wallet/withdraw', [WalletController::class, 'withdraw'])->name('wallet.withdraw');
@@ -184,6 +195,11 @@ Route::middleware('auth')->group(function () {
         Route::post('/settings/ai/test', [AdminController::class, 'testAi'])->middleware('throttle:10,1')->name('settings.ai.test');
         Route::post('/settings/google', [AdminController::class, 'saveGoogleSettings'])->name('settings.google.save');
         Route::post('/settings/payments/check', [AdminController::class, 'checkPaystack'])->middleware('throttle:10,1')->name('settings.payments.check');
+        Route::get('/vendors', [\App\Http\Controllers\Admin\VendorsController::class, 'index'])->name('vendors');
+        Route::post('/vendors/settings', [\App\Http\Controllers\Admin\VendorsController::class, 'settings']);
+        Route::post('/vendors/{id}', [\App\Http\Controllers\Admin\VendorsController::class, 'vendor'])->whereNumber('id');
+        Route::post('/vendors/products/{id}', [\App\Http\Controllers\Admin\VendorsController::class, 'product'])->whereNumber('id');
+        Route::post('/vendors/orders/{id}', [\App\Http\Controllers\Admin\VendorsController::class, 'order'])->whereNumber('id');
         Route::get('/promos', [AdminController::class, 'promos'])->name('promos');
         Route::post('/promos', [AdminController::class, 'storePromo'])->name('promos.store');
         Route::get('/redemptions', [AdminController::class, 'redemptions'])->name('redemptions');

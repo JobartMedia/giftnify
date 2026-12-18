@@ -345,6 +345,8 @@ class PaymentService
                 ->update([
                     'status' => 'Sent'
                 ]);
+            // A physical gift: the vendor can start once it's paid.
+            \App\Services\PhysicalGifts::paid($payment->gift_token);
         }
 
         return ['status' => 'paid', 'gift_token' => $payment->gift_token, 'newly_paid' => $flipped === 1, 'purpose' => $purpose];

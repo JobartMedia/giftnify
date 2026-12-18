@@ -426,6 +426,8 @@ class RevealController extends Controller
             'next_round_at' => $gift instanceof Gift && $gift->isAnonymous() && $gift->guess_result === 'out' ? $gift->guess_round_at?->toISOString() : null,
             // Sent from a link without an account: no name to guess or unlock until they join.
             'unclaimed' => $gift instanceof Gift && $gift->whisper_type && !$gift->sender_id && $gift->claim_token !== null,
+            // A physical gift from a partner vendor: what it is and where delivery stands.
+            'physical' => $gift instanceof Gift && $gift->item ? \App\Services\PhysicalGifts::forReveal($gift) : null,
         ];
     }
 

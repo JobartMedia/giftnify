@@ -59,7 +59,18 @@ export default function Reveal({ gift, error, message, banks }: any) {
           paidReveal: d.paid_reveal ?? null,
           nextRoundAt: d.next_round_at ?? null,
           unclaimed: !!d.unclaimed,
+          physical: d.physical ?? null,
         };
+      },
+      setDelivery: async (a) => {
+        const res = await post(`/gift/${t}/delivery`, a);
+        const d = await res.json().catch(() => ({}));
+        return res.ok ? { physical: d.physical } : { error: d.message || 'Could not save the address. Try again.' };
+      },
+      confirmReceived: async () => {
+        const res = await post(`/gift/${t}/received`, {});
+        const d = await res.json().catch(() => ({}));
+        return res.ok ? { physical: d.physical } : { error: d.message || 'Something went wrong. Try again.' };
       },
       forgive: async (answer) => {
         const res = await post(`/gift/${t}/forgive`, { answer });

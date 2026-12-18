@@ -89,6 +89,11 @@ class RedemptionController extends Controller
                 return 'already_redeemed';
             }
 
+            // Physical gifts are delivered, never paid out.
+            if (\App\Models\GiftOrder::where('gift_token', $gift->token)->exists()) {
+                return 'physical';
+            }
+
             if ($gift->status === 'Refunded') {
                 return 'refunded';
             }

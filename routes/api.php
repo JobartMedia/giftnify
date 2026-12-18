@@ -53,6 +53,9 @@ Route::prefix('v1')->name('api.v1.')->middleware(OptionalApiUser::class)->group(
     Route::post('/gifts/{token}/reveal-sender', [\App\Http\Controllers\WhisperLinkController::class, 'buyReveal'])->middleware(['account:receive', 'throttle:10,1']);
     Route::get('/w/{username}', [\App\Http\Controllers\WhisperLinkController::class, 'showJson'])->where('username', '[A-Za-z0-9_]{3,30}');
     Route::post('/w/{username}', [\App\Http\Controllers\WhisperLinkController::class, 'send'])->where('username', '[A-Za-z0-9_]{3,30}')->middleware(['throttle:10,1']);
+    Route::get('/gifts/catalog', [\App\Http\Controllers\PhysicalGiftController::class, 'catalog'])->middleware('throttle:60,1');
+    Route::post('/gifts/{token}/delivery', [\App\Http\Controllers\PhysicalGiftController::class, 'delivery'])->middleware(['account:receive', 'throttle:20,1']);
+    Route::post('/gifts/{token}/received', [\App\Http\Controllers\PhysicalGiftController::class, 'received'])->middleware(['account:receive', 'throttle:20,1']);
     Route::post('/redeem', [RedemptionController::class, 'redeem'])->middleware('account:receive');
     Route::post('/verify-bank', [RedemptionController::class, 'verifyBank'])->middleware('account:receive');
 

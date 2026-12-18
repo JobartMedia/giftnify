@@ -9,6 +9,7 @@ import { Glyph, type GlyphName } from '../icons/Glyph';
 import { drawShareCard, shareImage, type ShareCard } from '../whisper/shareCard';
 import { motion } from 'motion/react';
 import { unlockRevealSound, playRevealSound, playCountdownTick, setRevealMuted, isRevealMuted, playGiftLanded, stopGiftLanded } from './revealSound';
+import { DeliveryPanel, type DeliveryAddress, type PhysicalInfo } from '../physical/DeliveryPanel';
 
 /**
  * Giftnify mystery reveal.
@@ -107,6 +108,8 @@ export interface RevealData {
   nextRoundAt?: string | null;
   /** Sent from a whisper link by someone without an account yet. */
   unclaimed?: boolean;
+  /** A physical gift from a partner vendor (cake, perfume…): delivered, never cashed out. */
+  physical?: PhysicalInfo | null;
 }
 
 export interface BuyRevealResult {
@@ -144,6 +147,9 @@ export interface RevealApi {
   forgive?(answer: Forgiveness): Promise<ForgiveResult>;
   /** Pay to see who sent an anonymous whisper. */
   buyReveal?(): Promise<BuyRevealResult>;
+  /** Physical gifts: where to deliver, and "I got it". */
+  setDelivery?(a: DeliveryAddress): Promise<{ physical?: PhysicalInfo; error?: string }>;
+  confirmReceived?(): Promise<{ physical?: PhysicalInfo; error?: string }>;
 }
 
 interface Props {
@@ -1010,10 +1016,15 @@ function RevealStage({ gift, data, api, hasFrame, walletHref, guessed, guessedNa
 
       {/* The value lands on the same frame as the name (a free whisper has none) */}
       {!free && <div className="mx-auto mt-7 max-w-sm rounded-[1.5rem] bg-white/[0.08] p-5 ring-1 ring-inset ring-white/15 backdrop-blur-sm">
-        <p className="font-display text-[2.6rem] font-extrabold leading-none tracking-tight tabular-nums">
+        {data.physical?.image && <img src={data.physical.image} alt="" className="mx-auto mb-4 aspect-square w-40 rounded-3xl object-cover ring-4 ring-white/15" />}
+        <p className={`font-display font-extrabold leading-none tracking-tight tabular-nums ${data.item && data.item.length > 14 ? 'text-[2rem]' : 'text-[2.6rem]'}`}>
           {data.item ? data.item : <CountUp to={data.amount} currency={data.currency} />}
         </p>
-        {data.wallet?.credited ? (
+        {data.physical ? (
+          <p className="mt-2 flex items-center justify-center gap-1.5 text-sm font-semibold text-[#7EF0C4]">
+            <ShieldCheck className="size-4" aria-hidden /> {data.physical.needs_address ? "Yours. Tell us where to bring it." : 'Yours. Delivered to your door.'}
+          </p>
+        ) : data.wallet?.credited ? (
           <p className="mt-2 flex items-center justify-center gap-1.5 text-sm font-semibold text-[#7EF0C4]">
             <Wallet className="size-4" aria-hidden />
             Added to your wallet. Balance <span className="tabular-nums"><CountUp to={data.wallet.balance} currency={data.wallet.currency} /></span>
@@ -1028,6 +1039,11 @@ function RevealStage({ gift, data, api, hasFrame, walletHref, guessed, guessedNa
 
       {/* Reply first, money second. Space is reserved so nothing jumps when it appears. */}
       <div className={`mt-7 text-left ${settled ? 'gn-rise' : 'invisible'}`} aria-hidden={!settled}>
+          {data.physical && api.setDelivery && api.confirmReceived && (
+            <div className="mb-6">
+              <DeliveryPanel physical={data.physical} recipientName={gift.recipientName} api={{ setDelivery: api.setDelivery, confirmReceived: api.confirmReceived }} />
+            </div>
+          )}
           {whisperType && api.forgive && (
             <AnswerPanel type={whisperType} data={data} api={api} who={hidden ? 'them' : (shownName.split(' ')[0] || replyTo)}
               onAnswer={(f, name) => { setForgiven(f); if (name) setUnmasked(name); }} />
@@ -1081,7 +1097,7 @@ function RevealStage({ gift, data, api, hasFrame, walletHref, guessed, guessedNa
               Open my wallet
             </a>
           )}
-          {!data.redeemed && !free && (
+          {!data.redeemed && !free && !data.physical && (
             <button
               type="button"
               onClick={onUse}

@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { AppShell, Avatar, Btn, Card, Field } from "@/components/giftnify/ui";
 import { MessageComposer, type MessageState } from "@/components/giftnify/MessageComposer";
 import { GiftPicker, type GiftChoice } from "@/components/giftnify/GiftPicker";
+import { appendPhysical, emptyPhysical, physicalError } from "@/components/giftnify/physical/PhysicalGiftPicker";
 import { ApiError, api, getToken } from "@/lib/api";
 import { useMe } from "@/lib/auth";
 import { useContacts, initialsOf, deliveryLink } from "@/lib/contacts";
@@ -72,7 +73,7 @@ function Create() {
   const [contact, setContact] = useState("");
   const [occasion, setOccasion] = useState(s.occasion ?? "Birthday");
   const [msg, setMsg] = useState<MessageState>({ type: s.item || s.message ? "text" : "video", text: s.message ?? "" });
-  const [gift, setGift] = useState<GiftChoice>(s.amount && s.currency ? { mode: "money", currency: s.currency as GiftChoice["currency"], amount: s.amount } : s.item ? { mode: "item", currency: "USD", amount: s.price ?? 50, item: s.item } : s.type === "item" ? { mode: "item", currency: "USD", amount: 0 } : { mode: "money", currency: "NGN", amount: 5000 });
+  const [gift, setGift] = useState<GiftChoice>(s.amount && s.currency ? { mode: "money", currency: s.currency as GiftChoice["currency"], amount: s.amount } : s.item ? { mode: "item", currency: "USD", amount: s.price ?? 50, item: s.item } : s.type === "item" ? { mode: "physical", currency: "NGN", amount: 0, physical: emptyPhysical() } : { mode: "money", currency: "NGN", amount: 5000 });
   const [channel, setChannel] = useState("WhatsApp");
   // Gifting someone already on Giftnify: it lands in their account, no phone or email needed.
   const [person, setPerson] = useState<Person | null>(null);
@@ -134,7 +135,7 @@ function Create() {
     name.trim().length < 2 ? "Enter the recipient's name." : null,
     msg.type === "text" ? (msg.text.trim().length < 4 ? "Write a message of at least a few words." : msg.text.length > 2000 ? "Keep your message under 2,000 characters." : null)
       : !msg.mediaUrl ? `Record your ${msg.type} message, or switch to text.` : null,
-    gift.mode === "item" && !gift.item ? "Choose a gift." : gift.amount <= 0 ? "Choose an amount." : null,
+    gift.mode === "physical" ? physicalError(gift.physical ?? emptyPhysical()) : gift.mode === "item" && !gift.item ? "Choose a gift." : gift.amount <= 0 ? "Choose an amount." : null,
     delivErr,
   ];
   const stepError = errors[step];
@@ -186,6 +187,7 @@ function Create() {
       form.append("currency", gift.currency);
       form.append("amount", String(gift.amount));
       if (gift.mode === "item" && gift.item) form.append("item", gift.item);
+      if (gift.mode === "physical" && gift.physical) appendPhysical(form, gift.physical);
       if (occasion === "Sorry") {
         form.append("reveal_mode", s.mode ?? "classic");
         if (s.sorry_level) form.append("sorry_level", s.sorry_level);
@@ -302,7 +304,7 @@ function Create() {
             <>
               <h1 className="text-3xl font-extrabold">Add Something Special</h1>
               <p className="mb-5 mt-1 text-muted-foreground">Hidden until your message has been {messageVerb(msg.type).noun}.</p>
-              <GiftPicker value={gift} onChange={setGift} />
+              <GiftPicker value={gift} onChange={setGift} recipientName={name} />
             </>
           )}
           {step === 3 && (
@@ -318,6 +320,7 @@ function Create() {
                 <Row label="Occasion"><span className="font-bold">{occasion}</span></Row>
                 <Row label="Message"><span className="font-bold capitalize">{msg.type} message{msg.duration ? ` · ${String(Math.floor(msg.duration / 60)).padStart(2, "0")}:${String(msg.duration % 60).padStart(2, "0")}` : ""}</span></Row>
                 {gift.mode === "item" && <Row label="Gift"><span className="font-bold">{gift.item}</span></Row>}
+                {gift.mode === "physical" && gift.physical?.product && <Row label="Gift"><span className="font-bold">{gift.physical.product.name}</span></Row>}
                 <div className="rounded-2xl bg-muted p-3 text-sm">
                   <p className="text-xs font-bold text-muted-foreground">Message preview</p>
                   {msg.type === "text" ? <p className="mt-1 whitespace-pre-wrap break-words">{msg.text}</p>
@@ -393,7 +396,7 @@ function Sent({ token, name, gift, channel, contact }: { token: string; name: st
         <p className="mt-2 text-muted-foreground">{name.split(" ")[0]} will find out it's from you after the message.</p>
         <Card className="mt-6 w-full space-y-3 text-left">
           <Row label="Recipient"><span className="font-bold">{name}</span></Row>
-          <Row label="Gift"><span className="font-bold">{gift.mode === "item" ? gift.item : formatMoney(gift.amount, gift.currency)}</span></Row>
+          <Row label="Gift"><span className="font-bold">{gift.mode === "item" ? gift.item : gift.mode === "physical" ? (gift.physical?.product?.name ?? "A gift") : formatMoney(gift.amount, gift.currency)}</span></Row>
           <Row label="Delivery"><span className="font-bold">{channel}</span></Row>
           <Row label="Status"><span className="flex items-center gap-1 font-bold text-success"><Check className="size-4" /> Sent</span></Row>
         </Card>

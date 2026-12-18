@@ -10,7 +10,7 @@ import { applyWhisperContent } from '../Components/whisper/whispers';
 import { toast } from 'sonner';
 import { InstallPrompt } from '../Components/InstallPrompt';
 import { Link, router, usePage } from '@inertiajs/react';
-import { Gift, Trophy, CalendarHeart, Plus, Activity, Home, Shield, LogOut, Wallet, ChevronLeft, LayoutGrid, X, HelpCircle, Link2, Inbox, LogIn, UserCog } from 'lucide-react';
+import { Gift, Trophy, CalendarHeart, Plus, Activity, Home, Shield, LogOut, Wallet, ChevronLeft, LayoutGrid, X, HelpCircle, Link2, Inbox, LogIn, UserCog, Store } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 
 interface Props {
@@ -83,6 +83,7 @@ export const AppLayout: React.FC<Props> = ({ children }) => {
     { href: user ? '/activity' : '/login', label: 'Activity', icon: Activity },
     { href: '/wallet', label: 'Wallet', icon: Wallet },
     { href: '/help', label: 'Help', icon: HelpCircle },
+    { href: '/vendor', label: 'Sell on Giftnify', icon: Store },
     ...(user?.is_staff ? [{ href: '/admin', label: 'Staff console', icon: Shield }] : []),
   ];
 
@@ -229,7 +230,7 @@ export const AppLayout: React.FC<Props> = ({ children }) => {
           <div className="col-span-2 max-w-sm space-y-4 md:col-span-1">
             <Wordmark />
             <p className="leading-relaxed">
-              Mystery gifts with a personal video, voice note or letter. Cash or a curated gift, revealed only when the message plays.
+              Mystery gifts with a personal video, voice note or letter. Cash or a real gift delivered to their door, revealed only when the message plays.
             </p>
             {(cms?.currencies ?? []).length > 0 && (
               <p className="text-[13px]">
@@ -245,6 +246,7 @@ export const AppLayout: React.FC<Props> = ({ children }) => {
             <ul className="space-y-1">
               {[
                 ['/create', 'Send a mystery gift'],
+                ['/create?type=physical', 'Send a cake, perfume or hamper'],
                 ['/creator', 'Get your Giftnify me link'],
                 ['/leaderboard', 'Birthday leaderboard'],
                 ['/whisper', 'Send an anonymous whisper'],
@@ -264,6 +266,7 @@ export const AppLayout: React.FC<Props> = ({ children }) => {
             <ul className="space-y-1">
               {[
                 ['/help', 'Help & FAQs'],
+                ['/vendor', 'Sell your gifts on Giftnify'],
                 ['/privacy', 'Privacy policy'],
                 ['/terms', 'Terms of service'],
               ].map(([href, label]) => (

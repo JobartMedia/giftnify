@@ -14,6 +14,14 @@ import {
 import { toast } from 'sonner';
 import { PersonSearch, type Person } from '../../Components/profile/PersonSearch';
 import { jsonFetch } from '../../lib/http';
+import { PhysicalGiftPicker, appendPhysical, emptyPhysical, physicalError, type PhysicalCatalog, type PhysicalChoice } from '../../Components/physical/PhysicalGiftPicker';
+
+const loadCatalog = async (state: string, category: string | null): Promise<PhysicalCatalog> => {
+  const q = new URLSearchParams({ state, ...(category ? { category } : {}) });
+  const res = await fetch(`/gifts/catalog?${q}`, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+  if (!res.ok) throw new Error(String(res.status));
+  return res.json();
+};
 
 /** Next midnight in the sender's own time, as a datetime-local value. */
 function nextMidnightLocal() {
@@ -69,7 +77,8 @@ export default function Create({ contacts, preselected, creator }: any) {
   const [aiGenerating, setAiGenerating] = useState(false);
 
   // Gift state
-  const [giftMode, setGiftMode] = useState<'money' | 'item'>(preselected?.item ? 'item' : 'money');
+  const [giftMode, setGiftMode] = useState<'money' | 'item' | 'physical'>(preselected?.type === 'physical' ? 'physical' : preselected?.item ? 'item' : 'money');
+  const [physical, setPhysical] = useState<PhysicalChoice>(() => emptyPhysical());
   // Currency: the visitor's own (detected from where they are) unless they picked one before.
   const preferred = auth?.user?.currency_chosen ? auth?.user?.preferred_currency : null;
   const has = (code?: string | null) => !!code && currencies.some((c: any) => c.code === code);
@@ -161,8 +170,12 @@ export default function Create({ contacts, preselected, creator }: any) {
 
   const currentCurrency = currencies.find((c: any) => c.code === currency) || { symbol: '$', code: 'USD' };
   const feeRate = cms?.fee_rate || 0.02;
-  const fee = Math.round(amount * feeRate * 100) / 100;
-  const total = amount + fee;
+  // A physical gift is priced by the vendor, in naira.
+  const isPhysical = giftMode === 'physical' && !creator;
+  const giftAmount = isPhysical ? (physical.product?.total ?? 0) : amount;
+  const sym = isPhysical ? '₦' : currentCurrency.symbol;
+  const fee = Math.round(giftAmount * feeRate * 100) / 100;
+  const total = giftAmount + fee;
 
   const validateCurrentStep = () => {
     if (step === 0 && !creator) {
@@ -181,7 +194,10 @@ export default function Create({ contacts, preselected, creator }: any) {
         return false;
       }
     }
-    if (step === 2) {
+    if (step === 2 && isPhysical) {
+      const err = physicalError(physical);
+      if (err) { toast.error(err); return false; }
+    } else if (step === 2) {
       if (amount <= 0) {
         toast.error('Please enter a valid gift amount.');
         return false;
@@ -233,8 +249,9 @@ export default function Create({ contacts, preselected, creator }: any) {
       formData.append('occasion', occasion);
       formData.append('message_type', messageType);
       formData.append('message_text', messageText || '');
-      formData.append('currency', currency);
-      formData.append('amount', String(amount));
+      formData.append('currency', isPhysical ? 'NGN' : currency);
+      formData.append('amount', String(giftAmount));
+      if (isPhysical) appendPhysical(formData, physical);
       if (relationship) formData.append('relationship', relationship);
       if (hint.trim()) formData.append('sender_hint', hint.trim());
       if (giftMode === 'item' && selectedItem) formData.append('item', selectedItem);
@@ -593,9 +610,27 @@ export default function Create({ contacts, preselected, creator }: any) {
         {step === 2 && (
           <div className="p-7 sm:p-9 rounded-3xl bg-white border border-[#EADDE5] shadow-soft space-y-6">
             <div className="space-y-1">
-              <h2 className="text-2xl font-black tracking-tight text-[#251522]">Attach cash or a luxury surprise</h2>
-              <p className="text-sm text-[#7B6674]">Choose the value to be discovered inside the mystery box.</p>
+              <h2 className="text-2xl font-black tracking-tight text-[#251522]">Attach cash or a real gift</h2>
+              <p className="text-sm text-[#7B6674]">{isPhysical ? 'Cakes, perfume, hampers and more, delivered to their door.' : 'Choose the value to be discovered inside the mystery box.'}</p>
             </div>
+
+            {!creator && (
+              <div className="grid grid-cols-2 gap-2 rounded-2xl bg-[#FFF5FA] p-1.5" role="tablist" aria-label="Gift type">
+                {([['money', DollarSign, 'Cash'], ['physical', GiftIcon, 'Physical gift']] as const).map(([m, Icon, l]) => {
+                  const on = m === 'physical' ? isPhysical : !isPhysical;
+                  return (
+                    <button key={m} type="button" role="tab" aria-selected={on} onClick={() => setGiftMode(m === 'money' && preselected?.item ? 'item' : m)}
+                      className={`flex items-center justify-center gap-2 rounded-xl py-3 text-sm font-extrabold transition ${on ? 'bg-white text-[#E5007D] shadow-sm' : 'text-[#7B6674] hover:text-[#251522]'}`}>
+                      <Icon className="size-4" aria-hidden /> {l}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {isPhysical ? (
+              <PhysicalGiftPicker value={physical} onChange={setPhysical} loadCatalog={loadCatalog} recipientName={recipientName} />
+            ) : (<>
 
             {/* Currency Selector */}
             <div className="flex flex-wrap items-center justify-between gap-2 pb-2">
@@ -642,6 +677,7 @@ export default function Create({ contacts, preselected, creator }: any) {
                 <span className="shrink-0 pr-4 text-xs font-bold text-[#7B6674]">{currentCurrency.code}</span>
               </div>
             </div>
+            </>)}
 
             <button
               type="button"
@@ -670,12 +706,12 @@ export default function Create({ contacts, preselected, creator }: any) {
                     <Icon3D name="gift-open" size="xs" />
                   </div>
                   <div>
-                    <h4 className="text-sm font-bold text-[#251522]">{occasion} Mystery Gift</h4>
+                    <h4 className="text-sm font-bold text-[#251522]">{isPhysical && physical.product ? physical.product.name : `${occasion} Mystery Gift`}</h4>
                     <p className="text-xs text-[#7B6674]">{creator ? `For @${creator.username}'s gift link` : `For ${recipientName} via ${delivery}`}</p>
                   </div>
                 </div>
                 <span className="text-xl font-black text-[#E5007D]">
-                  {currentCurrency.symbol}{amount.toLocaleString()}
+                  {sym}{giftAmount.toLocaleString()}
                 </span>
               </div>
 
@@ -743,7 +779,7 @@ export default function Create({ contacts, preselected, creator }: any) {
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-2 rounded-2xl border border-[#EADDE5] p-5">
                 <h3 className="text-sm font-extrabold text-[#251522]">What they know about the value</h3>
-                {([['mystery', 'Total mystery', 'Nothing until the reveal.'], ['figures', 'Tease how big', `"It's a ${String(Math.floor(amount)).length}-figure ${currentCurrency.symbol} gift"`]] as const).map(([v, t, d]) => (
+                {([['mystery', 'Total mystery', 'Nothing until the reveal.'], ['figures', isPhysical ? 'Tease it' : 'Tease how big', isPhysical ? `"It's not cash. It's something you'll love."` : `"It's a ${String(Math.floor(amount)).length}-figure ${currentCurrency.symbol} gift"`]] as const).map(([v, t, d]) => (
                   <label key={v} className={`flex cursor-pointer gap-2.5 rounded-xl border p-3 ${valueTeaser === v ? 'border-[#E5007D] bg-[#FFF0F7]' : 'border-[#EADDE5]'}`}>
                     <input type="radio" name="teaser" checked={valueTeaser === v} onChange={() => setValueTeaser(v)} className="mt-0.5 accent-[#E5007D]" />
                     <span><span className="block text-sm font-bold text-[#251522]">{t}</span><span className="block text-[11px] text-[#7B6674]">{d}</span></span>
@@ -809,16 +845,16 @@ export default function Create({ contacts, preselected, creator }: any) {
             {/* Price Breakdown */}
             <div className="space-y-2.5 pt-2 text-sm border-t border-[#EADDE5]">
               <div className="flex justify-between text-[#7B6674]">
-                <span>Gift Amount</span>
-                <span className="font-semibold text-[#251522]">{currentCurrency.symbol}{amount.toFixed(2)}</span>
+                <span>{isPhysical ? 'Gift + delivery' : 'Gift Amount'}</span>
+                <span className="font-semibold text-[#251522]">{sym}{giftAmount.toFixed(2)}</span>
               </div>
               <div className="flex justify-between text-[#7B6674]">
                 <span>Platform Delivery & Guarantee (2%)</span>
-                <span className="font-semibold text-[#251522]">{currentCurrency.symbol}{fee.toFixed(2)}</span>
+                <span className="font-semibold text-[#251522]">{sym}{fee.toFixed(2)}</span>
               </div>
               <div className="flex justify-between text-base font-extrabold text-[#251522] pt-2 border-t border-[#EADDE5]">
                 <span>Total to Pay</span>
-                <span className="text-xl font-black text-[#E5007D]">{currentCurrency.symbol}{total.toFixed(2)}</span>
+                <span className="text-xl font-black text-[#E5007D]">{sym}{total.toFixed(2)}</span>
               </div>
             </div>
 
