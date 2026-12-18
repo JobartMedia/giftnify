@@ -1,9 +1,9 @@
 #!/bin/bash
-# Update giftnify.app to main@96dee17 (PDF update: dark mode, zodiac, sounds, socials, physical gifts). Keeps .env, uploads and the database.
+# Update giftnify.app to main@0779b8b (PDF update: dark mode, zodiac, sounds, socials, physical gifts). Keeps .env, uploads and the database.
 set -u
 APP=/home/jobabapm/giftnify.app/giftnify
 WEB=/home/jobabapm/giftnify.app/public_html
-C=96dee17
+C=0779b8b
 RAW=https://raw.githubusercontent.com/JobartMedia/giftnify
 cd "$APP" || exit 1
 fail=0
