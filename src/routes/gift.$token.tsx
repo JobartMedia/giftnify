@@ -29,7 +29,7 @@ const DEMO_HINT = "Someone who has known you since before you were this version 
 
 function Recipient() {
   const { token } = Route.useParams();
-  const { features } = useContent();
+  const { features, sounds } = useContent();
   const [gift, setGift] = useState<RevealGift | null | undefined>(undefined);
   const [problem, setProblem] = useState<string | null>(null);
   const [banks, setBanks] = useState<string[]>([]);
@@ -99,6 +99,7 @@ function Recipient() {
     <RevealTheatre
       gift={gift}
       api={api}
+      whisperSound={sounds.whisper}
       walletHref="/wallet"
       banks={banks}
       signInHref={`/auth?redirect=${encodeURIComponent(`/gift/${token}`)}`}

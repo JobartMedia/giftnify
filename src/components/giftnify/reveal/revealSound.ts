@@ -4,7 +4,10 @@
  * Giftnify's own sound, /sounds/reveal.mp3 ("You have been Giftnified"), plays
  * at the reveal and as the "a gift has landed" chime when a gift page opens.
  * If that file is missing, a synthesized "dissolve + cash-out" plays instead.
- * The countdown before it plays one tick per second, rising in pitch.
+ * Whispers use their own sound instead, "You've got a whisper"
+ * (/sounds/whisper.mp3, replaceable in Admin → Content), both when the
+ * whisper page opens and at the reveal. Whispers have no countdown.
+ * The countdown before a gift's reveal plays one tick per second, rising in pitch.
  *
  * Browsers only allow audio after a tap, and the reveal happens after the
  * message ends (no tap). So unlockRevealSound() must be called from the tap
@@ -15,10 +18,19 @@
  */
 
 const CUSTOM_SOUND_URL = '/sounds/reveal.mp3';
+let whisperSoundUrl = '/sounds/whisper.mp3';
+
+export type RevealSoundKind = 'gift' | 'whisper';
 
 let ctx: AudioContext | null = null;
 let customBuffer: AudioBuffer | null = null;
+let whisperBuffer: AudioBuffer | null = null;
 let muted = false;
+
+/** The "You've got a whisper" sound (Admin can replace it). */
+export function setWhisperSoundUrl(url?: string | null) {
+  if (url && url !== whisperSoundUrl) { whisperSoundUrl = url; whisperBuffer = null; }
+}
 
 export function setRevealMuted(value: boolean) {
   muted = value;
@@ -36,10 +48,10 @@ let landed: HTMLAudioElement | null = null;
  * Phones and browsers may block sound before the first tap; then it stays silent
  * (the reveal still plays it). The Android app allows it.
  */
-export function playGiftLanded() {
+export function playGiftLanded(kind: RevealSoundKind = 'gift') {
   if (muted || typeof Audio === 'undefined') return;
   try {
-    landed = new Audio(CUSTOM_SOUND_URL);
+    landed = new Audio(kind === 'whisper' ? whisperSoundUrl : CUSTOM_SOUND_URL);
     landed.volume = 0.9;
     void landed.play().catch(() => { landed = null; });
   } catch {
@@ -80,22 +92,44 @@ export function unlockRevealSound() {
   }
 }
 
-async function loadCustom() {
-  if (!ctx) return;
+async function decode(url: string): Promise<AudioBuffer | null> {
+  if (!ctx) return null;
   try {
-    const res = await fetch(CUSTOM_SOUND_URL, { cache: 'force-cache' });
-    if (!res.ok) return;
+    const res = await fetch(url, { cache: 'force-cache' });
+    if (!res.ok) return null;
     const type = res.headers.get('content-type') || '';
-    if (!type.includes('audio') && !type.includes('mpeg') && !type.includes('octet')) return;
-    customBuffer = await ctx.decodeAudioData(await res.arrayBuffer());
+    if (!type.includes('audio') && !type.includes('mpeg') && !type.includes('octet')) return null;
+    return await ctx.decodeAudioData(await res.arrayBuffer());
   } catch {
-    customBuffer = null;
+    return null;
   }
 }
 
+async function loadCustom() {
+  customBuffer = await decode(CUSTOM_SOUND_URL);
+  whisperBuffer = await decode(whisperSoundUrl);
+}
+
 /** Plays at the exact frame the name starts to appear. */
-export function playRevealSound() {
-  if (muted || !ctx) return;
+export function playRevealSound(kind: RevealSoundKind = 'gift') {
+  if (muted) return;
+  if (kind === 'whisper') {
+    // "You've got a whisper": the decoded copy when ready, else plain audio.
+    try {
+      if (ctx && whisperBuffer) {
+        if (ctx.state === 'suspended') void ctx.resume();
+        const src = ctx.createBufferSource();
+        src.buffer = whisperBuffer;
+        src.connect(ctx.destination);
+        src.start();
+      } else if (typeof Audio !== 'undefined') {
+        const a = new Audio(whisperSoundUrl);
+        void a.play().catch(() => {});
+      }
+    } catch { /* sound is a bonus */ }
+    return;
+  }
+  if (!ctx) return;
   try {
     if (ctx.state === 'suspended') void ctx.resume();
     if (customBuffer) {

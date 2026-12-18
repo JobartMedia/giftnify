@@ -170,6 +170,9 @@
   from { filter: blur(0) brightness(.9) saturate(1); transform: scale(1); }
   to   { filter: blur(26px) brightness(.42) saturate(1.2); transform: scale(1.08); }
 }
+@keyframes gn-ripple { from { transform: scale(.6); opacity: .9; } to { transform: scale(1.35); opacity: 0; } }
+.gn-ripple { animation: gn-ripple 1100ms cubic-bezier(.22,.8,.16,1) infinite; }
+@media (prefers-reduced-motion: reduce) { .gn-ripple { animation: none; opacity: .4; } }
 @keyframes gn-bloom {
   0%   { opacity: 0;   transform: scale(.25); }
   35%  { opacity: .95; }

@@ -176,6 +176,7 @@ export default function Reveal({ gift, error, message, banks }: any) {
       <RevealTheatre
         gift={revealGift}
         api={api}
+        whisperSound={shared.cms?.site?.sounds?.whisper}
         walletHref="/wallet"
         banks={banks}
         signInHref={`/login?redirect=${encodeURIComponent(`/gift/${gift.token}`)}`}

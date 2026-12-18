@@ -8,7 +8,7 @@ import { ANSWERS, ANSWER_DONE, whisperDef, type WhisperType } from '../whisper/w
 import { Glyph, type GlyphName } from '../icons/Glyph';
 import { drawShareCard, shareImage, type ShareCard } from '../whisper/shareCard';
 import { motion } from 'motion/react';
-import { unlockRevealSound, playRevealSound, playCountdownTick, setRevealMuted, isRevealMuted, playGiftLanded, stopGiftLanded } from './revealSound';
+import { unlockRevealSound, playRevealSound, playCountdownTick, setRevealMuted, isRevealMuted, playGiftLanded, stopGiftLanded, setWhisperSoundUrl } from './revealSound';
 import { DeliveryPanel, type DeliveryAddress, type PhysicalInfo } from '../physical/DeliveryPanel';
 
 /**
@@ -38,6 +38,8 @@ export const REVEAL_PAUSE_MS = 500;
 export const COUNTDOWN_SECONDS = 8;
 /** How long the blur takes to clear. Slow on purpose. */
 export const DISSOLVE_MS = 1800;
+/** Whispers: how long the unseal moment lasts before the answer shows. */
+export const WHISPER_UNSEAL_MS = 1100;
 /** How long the value takes to count up. Starts on the same frame as the dissolve. */
 const COUNT_MS = 1300;
 
@@ -168,11 +170,13 @@ interface Props {
   accountGate?: { signUpHref: string; signInHref: string } | null;
   /** Back from paying to reveal the sender: jump straight to the name. */
   autoOpen?: boolean;
+  /** The "You've got a whisper" sound (from site content; defaults to /sounds/whisper.mp3). */
+  whisperSound?: string | null;
 }
 
 const TRIES = 2;
 
-type Stage = 'locked' | 'sealed' | 'guess' | 'guessed' | 'message' | 'hold' | 'countdown' | 'reveal' | 'redeem' | 'done';
+type Stage = 'locked' | 'sealed' | 'guess' | 'guessed' | 'message' | 'hold' | 'countdown' | 'unveil' | 'reveal' | 'redeem' | 'done';
 type GuessOutcome = { kind: 'correct'; name: string; tries: number } | { kind: 'out' } | { kind: 'skipped' };
 
 const FALLBACK_HINT = 'Someone who thought of you the moment this day came around.';
@@ -199,10 +203,14 @@ export function formatValue(amount: number, currency: string) {
   }
 }
 
-export function RevealTheatre({ gift, api, icon, logo, createHref = '/create', walletHref = '/wallet', signInHref, banks, accountGate, autoOpen }: Props) {
+export function RevealTheatre({ gift, api, icon, logo, createHref = '/create', walletHref = '/wallet', signInHref, banks, accountGate, autoOpen, whisperSound }: Props) {
   const [stage, setStage] = useState<Stage>(gift.locked ? 'locked' : 'sealed');
   const [outcome, setOutcome] = useState<GuessOutcome | null>(null);
   const isWhisper = !!gift.whisper;
+  setWhisperSoundUrl(whisperSound);
+  const soundKind = isWhisper ? 'whisper' : 'gift';
+  // A whisper's sound plays once, on the moment the sender is revealed (or the whisper unseals).
+  const whisperSoundDone = useRef(false);
   // Gifts: guess before the message (a video would give the sender away). Whispers: read first, then guess.
   const canGuess = gift.revealMode === 'guess' && !!api.guess && !gift.revealed && !gift.guess?.result;
   const playsGame = canGuess && !isWhisper;
@@ -224,7 +232,7 @@ export function RevealTheatre({ gift, api, icon, logo, createHref = '/create', w
 
   // "A gift has landed": the Giftnify sound plays as the sealed gift appears (once).
   useEffect(() => {
-    if (!gift.revealed && !gift.locked) playGiftLanded();
+    if (!gift.revealed && !gift.locked) playGiftLanded(soundKind);
     return () => stopGiftLanded();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -244,20 +252,40 @@ export function RevealTheatre({ gift, api, icon, logo, createHref = '/create', w
     setStage('message');
   };
 
-  const toCountdown = useCallback(() => {
-    void prefetch().catch(() => {});
-    setStage('countdown');
-  }, [prefetch]);
-
   const onMessageEnd = useCallback(async (lastFrame?: string | null) => {
     setFrame(lastFrame ?? null);
     setStage('hold');
     await new Promise((r) => setTimeout(r, REVEAL_PAUSE_MS));
     if (isWhisper && canGuess && !outcome) { setStage('guess'); return; }
+    // Whispers unseal straight away; the countdown is only for gifts.
+    if (isWhisper) { openWhisper(true); return; }
     // Start loading during the countdown so the name is ready the instant it hits zero.
     void prefetch().catch(() => {});
     setStage('countdown');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [prefetch, isWhisper, canGuess, outcome]);
+
+  /**
+   * Whispers: no countdown. A short unseal (when nothing has been revealed yet)
+   * or straight to the answer after the guessing game, with the whisper sound.
+   */
+  const openWhisper = useCallback((unseal: boolean) => {
+    const started = Date.now();
+    const ready = prefetch();
+    if (unseal) setStage('unveil');
+    ready.then(async (result) => {
+      if (unseal) {
+        const wait = WHISPER_UNSEAL_MS - (Date.now() - started);
+        if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+      }
+      setData(result);
+      if (!whisperSoundDone.current) { whisperSoundDone.current = true; playRevealSound('whisper'); }
+      setStage('reveal');
+    }).catch(() => {
+      setFailure("We couldn't open the whisper. Check your connection, then try again.");
+      setStage('message');
+    });
+  }, [prefetch]);
 
   const onCountdownEnd = useCallback(async () => {
     try {
@@ -324,14 +352,19 @@ export function RevealTheatre({ gift, api, icon, logo, createHref = '/create', w
               api={api}
               onDone={(o) => {
                 setOutcome(o);
+                if (isWhisper) {
+                  // Guessed right: the whisper sound lands with their name.
+                  if (o.kind === 'correct') { whisperSoundDone.current = true; playRevealSound('whisper'); void prefetch().catch(() => {}); }
+                  if (o.kind === 'skipped') openWhisper(true); else setStage('guessed');
+                  return;
+                }
                 if (o.kind === 'correct') playCountdownTick(1, 1);
-                if (isWhisper) { if (o.kind === 'skipped') toCountdown(); else setStage('guessed'); return; }
                 setStage(o.kind === 'skipped' ? 'message' : 'guessed');
               }}
             />
           )}
           {stage === 'guessed' && outcome && outcome.kind !== 'skipped' && (
-            <Guessed gift={gift} outcome={outcome} onContinue={() => (isWhisper ? toCountdown() : setStage('message'))} />
+            <Guessed gift={gift} outcome={outcome} onContinue={() => (isWhisper ? openWhisper(false) : setStage('message'))} />
           )}
           {stage === 'guessed' && outcome?.kind === 'correct' && <ConfettiBurst />}
           {(stage === 'message' || stage === 'hold') && (
@@ -345,7 +378,8 @@ export function RevealTheatre({ gift, api, icon, logo, createHref = '/create', w
               failure={failure}
             />
           )}
-          {stage === 'countdown' && <Countdown onDone={onCountdownEnd} label={outcome?.kind === 'correct' ? (isWhisper ? `It was ${outcome.name.split(' ')[0]}!` : `Unwrapping ${outcome.name.split(' ')[0]}'s gift`) : isWhisper ? 'Opening your whisper' : 'Who sent it?'} />}
+          {stage === 'countdown' && <Countdown onDone={onCountdownEnd} label={outcome?.kind === 'correct' ? `Unwrapping ${outcome.name.split(' ')[0]}'s gift` : 'Who sent it?'} />}
+          {stage === 'unveil' && <WhisperUnseal />}
           {stage === 'reveal' && <ConfettiBurst />}
           {stage === 'reveal' && data && (
             <RevealStage gift={gift} data={data} api={api} hasFrame={!!frame} walletHref={walletHref} guessed={outcome?.kind === 'correct' || data.guessResult === 'correct'}
@@ -833,6 +867,23 @@ function MessageStage({ gift, icon, holding, onNearEnd, onEnd, failure }: {
 
 /* ================================================================== */
 
+/** A whisper unseals in about a second: the bubble glows, ripples, and opens. No numbers. */
+function WhisperUnseal() {
+  return (
+    <div className="text-center" role="status" aria-live="polite">
+      <div className="relative mx-auto grid size-56 place-items-center">
+        <span aria-hidden className="gn-ripple absolute inset-6 rounded-full border-2 border-[#FF8AC4]/60" />
+        <span aria-hidden className="gn-ripple absolute inset-6 rounded-full border-2 border-[#FFD27A]/50 [animation-delay:350ms]" />
+        <span aria-hidden className="gn-bloom pointer-events-none absolute inset-0 rounded-full" />
+        <motion.span initial={{ scale: 0.7, opacity: 0, rotate: -6 }} animate={{ scale: [0.7, 1.12, 1], opacity: 1, rotate: [-6, 4, 0] }} transition={{ duration: 0.9, ease: [0.22, 0.8, 0.16, 1] }}>
+          <Glyph name="whisper" size={112} />
+        </motion.span>
+      </div>
+      <p className="gn-rise mt-4 font-display text-2xl font-extrabold">Unsealing your whisper…</p>
+    </div>
+  );
+}
+
 function Countdown({ onDone, label = 'Who sent it?' }: { onDone: () => void; label?: string }) {
   const [n, setN] = useState(COUNTDOWN_SECONDS);
   const done = useRef(onDone);
@@ -1001,7 +1052,7 @@ function RevealStage({ gift, data, api, hasFrame, walletHref, guessed, guessedNa
           </h1>
           {hidden && <p className="mt-2 text-sm font-semibold text-white/70">{data.revealOnForgive ? 'Their name shows if you forgive them.' : 'They chose to stay anonymous.'}</p>}
           {hidden && data.paidReveal && api.buyReveal && (
-            <UnlockName price={data.paidReveal} nextRoundAt={data.nextRoundAt} api={api} onRevealed={(name) => { setUnmasked(name); playRevealSound(); }} />
+            <UnlockName price={data.paidReveal} nextRoundAt={data.nextRoundAt} api={api} onRevealed={(name) => { setUnmasked(name); playRevealSound(whisperType ? 'whisper' : 'gift'); }} />
           )}
           {hidden && data.unclaimed && (
             <p className="mx-auto mt-5 max-w-xs rounded-2xl bg-white/[0.08] px-4 py-3 text-sm font-semibold text-white/75">They sent this without an account. The moment they join Giftnify, you can guess them or unlock their name.</p>
