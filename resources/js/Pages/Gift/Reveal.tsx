@@ -170,7 +170,7 @@ export default function Reveal({ gift, error, message, banks }: any) {
         signInHref={`/login?redirect=${encodeURIComponent(`/gift/${gift.token}`)}`}
         autoOpen={autoOpen}
         accountGate={needsAccount ? { signUpHref: `/register?redirect=${back}`, signInHref: `/login?redirect=${back}` } : null}
-        logo={<div className="flex items-center gap-2"><a href="/" aria-label="Giftnify home"><Wordmark light /></a>{authUser && <NotificationBell api={webNotifications} initialUnread={authUser.notifications_unread ?? 0} tone="dark" align="left" />}</div>}
+        logo={<div className="flex items-center gap-2"><a href="/" aria-label="Giftnify home"><Wordmark light /></a>{authUser && <NotificationBell api={webNotifications} initialUnread={authUser.notifications_unread ?? 0} tone="dark" align="left" sounds={shared.cms?.site?.sounds} />}</div>}
         icon={(name, size) => (
           <img
             src={`/images/icons/${name === 'giftOpen' ? 'gift-open' : name}.webp`}

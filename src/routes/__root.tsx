@@ -1,3 +1,4 @@
+import { THEME_BOOT_SCRIPT } from "@/components/giftnify/theme/ThemeToggle";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   useNavigate,
@@ -139,10 +140,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         {/* Optional runtime settings for the phone app (which website to talk to). Must load before the app. */}
         <script src="/config.js" />
+        {/* Light/dark: apply the saved choice before anything paints. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         <HeadContent />
       </head>
       <body>

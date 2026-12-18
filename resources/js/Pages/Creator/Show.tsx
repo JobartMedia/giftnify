@@ -68,6 +68,11 @@ export default function CreatorShow({ creator }: any) {
             : <span className="relative mx-auto grid size-28 place-items-center rounded-full bg-gradient-primary font-display text-5xl font-extrabold ring-4 ring-white/25">{first.slice(0, 1)}</span>}
           <h1 className="relative mt-5 font-display text-4xl font-extrabold tracking-tight">{creator.name}</h1>
           <p className="relative mt-1 text-sm font-semibold text-white/60">giftnify.app/@{creator.username}</p>
+          {creator.zodiac && (
+            <p className="relative mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-white/85 ring-1 ring-inset ring-white/15" title={creator.zodiac.range}>
+              <span aria-hidden className="text-sm leading-none">{creator.zodiac.symbol}</span>{creator.zodiac.sign}
+            </p>
+          )}
           {creator.bio && <p className="relative mx-auto mt-3 max-w-xs text-white/85">{creator.bio}</p>}
           {creator.gifts_count > 0 && (
             <p className="relative mx-auto mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#FFD27A]/15 px-3.5 py-1.5 text-sm font-bold text-[#FFD27A]">

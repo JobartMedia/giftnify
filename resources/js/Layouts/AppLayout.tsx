@@ -1,3 +1,5 @@
+import { ThemeChooser, ThemeToggle } from '../Components/theme/ThemeToggle';
+import { SocialLinks } from '../Components/social/SocialLinks';
 import { NotificationBell, EmailConfirmBanner } from '../Components/notifications/NotificationBell';
 import { webNotifications, resendEmailConfirmation } from '../lib/notifications';
 import { jsonFetch } from '../lib/http';
@@ -161,7 +163,8 @@ export const AppLayout: React.FC<Props> = ({ children }) => {
                   <Wallet className="size-4" aria-hidden />
                   <span className="lg:hidden 2xl:inline">{balanceLabel ?? 'Wallet'}</span>
                 </Link>
-                <NotificationBell api={webNotifications} initialUnread={user.notifications_unread ?? 0} />
+                <ThemeToggle className="hidden sm:grid" />
+                <NotificationBell api={webNotifications} initialUnread={user.notifications_unread ?? 0} sounds={cms?.site?.sounds} />
                 <Link
                   href="/profile"
                   aria-label="Profile settings"
@@ -183,9 +186,12 @@ export const AppLayout: React.FC<Props> = ({ children }) => {
                 </Link>
               </>
             ) : (
+              <>
+              <ThemeToggle />
               <Link href="/login" className="rounded-full px-3 py-2 text-sm font-bold text-ink transition hover:text-magenta sm:px-4">
                 Sign in
               </Link>
+              </>
             )}
             <Link
               href="/create"
@@ -231,6 +237,7 @@ export const AppLayout: React.FC<Props> = ({ children }) => {
                 {(cms.currencies as any[]).length > 4 ? ` and ${(cms.currencies as any[]).length - 4} more.` : '.'}
               </p>
             )}
+            <SocialLinks links={cms?.site?.socials} className="pt-1" />
           </div>
 
           <div>
@@ -355,6 +362,10 @@ export const AppLayout: React.FC<Props> = ({ children }) => {
                     </Link>
                   );
                 })}
+              </div>
+              <div className="mt-3">
+                <p className="mb-2 text-xs font-extrabold uppercase tracking-wider text-ink-soft">Appearance</p>
+                <ThemeChooser />
               </div>
               {user ? (
                 <Link href="/logout" method="post" as="button" className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-line text-sm font-bold text-ink-soft">

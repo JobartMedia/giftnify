@@ -31,7 +31,43 @@ class ContentController extends Controller
             'music' => SiteContent::music(true),
             'revealPrice' => \App\Services\PaidReveal::priceNgn(),
             'revealPriceUsd' => \App\Services\PaidReveal::priceUsd(),
+            'socials' => SiteContent::socials(),
+            'socialDefs' => collect(SiteContent::SOCIALS)->map(fn ($d) => $d['label']),
+            'sounds' => SiteContent::sounds(),
+            'soundDefs' => collect(SiteContent::SOUNDS)->map(fn ($d) => ['label' => $d['label'], 'default' => $d['default']]),
         ]);
+    }
+
+    public function saveSocials(Request $request)
+    {
+        $this->admin($request);
+        $v = $request->validate(['socials' => 'array', 'socials.*' => 'nullable|string|max:300']);
+        if ($errors = SiteContent::saveSocials($v['socials'] ?? [])) {
+            return back()->withErrors(collect($errors)->mapWithKeys(fn ($m, $k) => ["socials.$k" => $m])->all());
+        }
+        AuditLog::record('content.socials_updated', 'site_content', []);
+        return back()->with('success', 'Social links saved.');
+    }
+
+    public function saveSound(Request $request)
+    {
+        $this->admin($request);
+        $v = $request->validate([
+            'kind' => 'required|in:' . implode(',', array_keys(SiteContent::SOUNDS)),
+            // Short sounds only: mp3, m4a/aac, ogg or wav up to 1 MB.
+            'sound' => 'required|file|max:1024|mimetypes:audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,audio/aac,audio/ogg,audio/wav,audio/x-wav,audio/wave,audio/webm',
+        ]);
+        SiteContent::setSound($v['kind'], $request->file('sound'));
+        AuditLog::record('content.sound_updated', 'site_content', ['kind' => $v['kind']]);
+        return back()->with('success', 'Sound uploaded.');
+    }
+
+    public function resetSound(Request $request, string $kind)
+    {
+        $this->admin($request);
+        abort_unless(array_key_exists($kind, SiteContent::SOUNDS), 404);
+        SiteContent::resetSound($kind);
+        return back()->with('success', 'Back to the built-in sound.');
     }
 
     public function saveTexts(Request $request)

@@ -19,6 +19,9 @@ export interface AppContent {
   deliveryChannels: string[];
   /** Background music for video and voice messages (Admin → Site content). */
   music: MusicTrack[];
+  /** Giftnify's social links and notification sounds (Admin → Site content). */
+  socials: Record<string, string>;
+  sounds: { whisper?: string; general?: string };
   /** The visitor's currency from where they are. */
   detectedCurrency: string | null;
   popularCurrencies: string[];
@@ -48,6 +51,8 @@ export const FALLBACK_CONTENT: AppContent = {
   limits: DEFAULT_LIMITS,
   deliveryChannels: ["Link"],
   music: [],
+  socials: {},
+  sounds: {},
   detectedCurrency: null,
   popularCurrencies: [],
 };
@@ -64,6 +69,8 @@ interface ContentResponse {
   limits?: Partial<Limits>;
   delivery_channels?: string[];
   music?: MusicTrack[];
+  socials?: Record<string, string>;
+  sounds?: { whisper?: string; general?: string };
   whisper_content?: WhisperContent;
   detected_currency?: string;
   popular_currencies?: string[];
@@ -86,6 +93,8 @@ async function fetchContent(): Promise<AppContent> {
       limits: { ...DEFAULT_LIMITS, ...(r.limits ?? {}) },
       deliveryChannels: r.delivery_channels?.length ? r.delivery_channels : ["Link"],
       music: r.music ?? [],
+      socials: r.socials ?? {},
+      sounds: r.sounds ?? {},
       detectedCurrency: r.detected_currency ?? null,
       popularCurrencies: r.popular_currencies ?? [],
     };

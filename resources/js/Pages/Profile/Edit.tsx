@@ -5,6 +5,7 @@ import { AppLayout } from '../../Layouts/AppLayout';
 import { ProfileForm, type ProfileData } from '../../Components/profile/ProfileForm';
 import { Glyph } from '../../Components/icons/Glyph';
 import { jsonFetch } from '../../lib/http';
+import { ThemeChooser } from '../../Components/theme/ThemeToggle';
 
 export default function ProfileEdit({ profile }: { profile: ProfileData }) {
   const check = useCallback(async (u: string) => {
@@ -27,6 +28,10 @@ export default function ProfileEdit({ profile }: { profile: ProfileData }) {
         <p className="mt-1 text-ink-soft">How people see you, and the username they find you by.</p>
         <div className="mt-6 rounded-[2rem] border border-line bg-white p-5 sm:p-7">
           <ProfileForm initial={profile} save={save} check={check} />
+        </div>
+        <div className="mt-5 rounded-[2rem] border border-line bg-white p-5 sm:p-7">
+          <p className="mb-3 font-bold text-ink">Appearance</p>
+          <ThemeChooser />
         </div>
         <div className="mt-5 grid gap-2">
           {[

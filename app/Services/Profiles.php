@@ -61,6 +61,7 @@ class Profiles
             'gift_link' => url('/@' . $username),
             'whisper_link' => url('/w/' . $username),
             'gift_link_on' => (bool)($u->creator_enabled ?? true),
+            'zodiac' => \App\Support\Zodiac::for($u->birth_day, $u->birth_month),
         ];
     }
 

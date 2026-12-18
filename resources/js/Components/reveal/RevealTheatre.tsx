@@ -1065,6 +1065,7 @@ function RevealStage({ gift, data, api, hasFrame, walletHref, guessed, guessedNa
                 title: !hidden && whisperType ? 'Secret giver unlocked' : whisperType === 'crush' ? 'I have a secret admirer' : whisperType === 'sorry' ? 'We made up' : whisperType === 'birthday' ? 'Someone remembered my birthday' : whisperType ? 'Someone whispered to me' : 'I just got Giftnified',
                 subtitle: whisperType ? `A ${whisperDef(whisperType).label} Whisper on Giftnify` : `A mystery ${gift.occasion.toLowerCase()} gift`,
                 giver: hidden ? null : (shownName || null),
+                anonLabel: whisperType ? 'Whisper' : undefined,
                 message: gift.messageText || null,
                 footer: whisperType ? 'Send yours free · giftnify.app/whisper' : 'Send a mystery gift · giftnify.app',
               }}

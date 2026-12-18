@@ -19,6 +19,7 @@ export interface ProfileData {
   gift_link: string;
   whisper_link: string;
   gift_link_on: boolean;
+  zodiac?: { sign: string; symbol: string; element: string; range: string } | null;
 }
 
 export type SaveResult = { ok: true; profile: ProfileData } | { ok: false; error: string };
@@ -114,6 +115,11 @@ export function ProfileForm({ initial, save, check, onSaved }: Props) {
         <div className="min-w-0">
           <p className="font-display text-xl font-extrabold text-[#22101D]">{name || 'Your name'}</p>
           <p className="truncate text-sm font-bold text-[#B4005E]">@{handle}</p>
+          {p.zodiac && (
+            <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-[#F4EEFF] px-2.5 py-1 text-xs font-bold text-[#5B3FA8]" title={p.zodiac.range}>
+              <span aria-hidden className="text-sm leading-none">{p.zodiac.symbol}</span>{p.zodiac.sign} · {p.zodiac.element}
+            </p>
+          )}
           <button type="button" onClick={() => fileRef.current?.click()} className="mt-1 text-sm font-bold text-[#6E5A68] underline-offset-4 hover:underline">
             {preview ? 'Change photo' : 'Add a photo'}
           </button>

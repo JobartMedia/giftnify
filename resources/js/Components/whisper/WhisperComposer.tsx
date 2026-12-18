@@ -179,7 +179,7 @@ export function WhisperComposer({ type, channels, currencies, defaultCurrency = 
             <button type="button" disabled={sharing} onClick={async () => {
                 setSharing(true);
                 try {
-                  const blob = await drawShareCard({ title: `${first}, someone has a secret for you`, subtitle: `An anonymous ${def.label} Whisper`, giver: null,
+                  const blob = await drawShareCard({ title: `${first}, someone has a secret for you`, subtitle: `An anonymous ${def.label} Whisper`, giver: null, anonLabel: 'Whisper',
                     message: 'Tap the link to read it, then try to guess who I am. You get 2 tries.', footer: 'Open your whisper on giftnify.app' });
                   await shareImage(blob, shareText, 'giftnify-whisper.png');
                 } catch { window.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, '_blank', 'noopener'); }

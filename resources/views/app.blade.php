@@ -4,6 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#ffffff">
+    {{-- Light/dark: apply the saved choice before anything paints (ThemeToggle). --}}
+    <script>(function(){try{var t=localStorage.getItem('giftnify.theme');var d=t==='dark'||(t==='system'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);if(d){document.documentElement.classList.add('dark');var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content','#120910');}}catch(e){}})();</script>
     <meta name="csrf-token" content="{{ csrf_token() }}">
     @php
         $m = array_merge([
@@ -46,16 +48,21 @@
         $p = '/' . ltrim(request()->path(), '/');
         $dark = (bool)preg_match('#^/(w|gift)(/|$)#', $p);
     @endphp
+    <link rel="preload" href="/images/brand/{{ $dark ? 'logo-light' : 'logo' }}.webp" as="image">
     <style>
         @font-face{font-family:"Manrope";src:url(/fonts/manrope.woff2?v=1) format("woff2");font-weight:400 800;font-style:normal;font-display:swap}
         @font-face{font-family:"Bricolage Grotesque";src:url(/fonts/bricolage.woff2?v=1) format("woff2");font-weight:600 800;font-style:normal;font-display:swap}
         /* Shows at once while the app loads, so there's never a blank screen. */
         #gn-boot{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:{{ $dark ? 'radial-gradient(60% 45% at 50% 0%,rgba(229,0,125,.55),transparent 70%),#1A0612' : '#fff' }};transition:opacity .25s ease}
         #gn-boot.gn-gone{opacity:0;pointer-events:none}
-        #gn-boot svg{width:64px;height:64px;animation:gn-pulse 1.2s ease-in-out infinite}
-        #gn-boot p{margin:14px 0 0;font:800 20px/1 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.02em;color:{{ $dark ? '#fff' : '#22101D' }};text-align:center}
-        @keyframes gn-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
-        @media (prefers-reduced-motion:reduce){#gn-boot svg{animation:none}}
+        html.dark #gn-boot{background:radial-gradient(60% 45% at 50% 0%,rgba(229,0,125,.35),transparent 70%),#120910}
+        html.dark,html.dark body{background:#120910}
+        #gn-boot .gb-dark{display:none}
+        html.dark #gn-boot .gb-light{display:none}
+        html.dark #gn-boot .gb-dark{display:block}
+        #gn-boot img{width:188px;height:auto;animation:gn-pulse 1.4s ease-in-out infinite}
+        @keyframes gn-pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.05);opacity:.85}}
+        @media (prefers-reduced-motion:reduce){#gn-boot img{animation:none}}
     </style>
 
     @viteReactRefresh
@@ -83,10 +90,8 @@
 </head>
 <body class="h-full bg-white text-ink font-sans antialiased">
     <div id="gn-boot" aria-hidden="true">
-        <div>
-            <svg viewBox="0 0 64 64" fill="none"><defs><linearGradient id="gnb" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FF5DAA"/><stop offset="1" stop-color="#B4005E"/></linearGradient></defs><rect x="8" y="24" width="48" height="34" rx="7" fill="url(#gnb)"/><rect x="5" y="16" width="54" height="12" rx="5" fill="#E5007D"/><rect x="28" y="16" width="8" height="42" fill="#FFD27A"/><path d="M32 16c-4-9-15-10-15-3 0 5 9 4 15 3zm0 0c4-9 15-10 15-3 0 5-9 4-15 3z" fill="#FFD27A"/></svg>
-            <p>Giftnify</p>
-        </div>
+        <img class="gb-light" src="/images/brand/{{ $dark ? 'logo-light' : 'logo' }}.webp" width="188" height="66" alt="">
+        <img class="gb-dark" src="/images/brand/logo-light.webp" width="188" height="66" alt="">
     </div>
     @inertia
 </body>

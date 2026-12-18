@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Bell, CheckCheck, Loader2, X } from 'lucide-react';
+import { Bell, CheckCheck, Loader2, Volume2, VolumeX, X } from 'lucide-react';
 import { Glyph, type GlyphName } from '../icons/Glyph';
 
 /**
@@ -20,6 +20,10 @@ export interface NotificationApi {
 const GLYPHS: GlyphName[] = ['crush', 'sorry', 'birthday', 'missyou', 'thanks', 'prayer', 'kudos', 'encourage', 'whisper', 'heart', 'friends', 'crown', 'sparkle', 'hourglass', 'cake', 'confess'];
 const glyphFor = (icon: string): GlyphName => (icon === 'gift' ? 'birthday' : (GLYPHS as string[]).includes(icon) ? (icon as GlyphName) : 'sparkle');
 
+const SEEN = 'giftnify.bellSeen';
+const SOUND = 'giftnify.bellSound';
+const isWhisper = (n: NotificationItem) => n.kind.startsWith('whisper') || n.icon === 'whisper';
+
 function ago(iso: string): string {
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
   if (s < 60) return 'just now';
@@ -29,16 +33,40 @@ function ago(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 }
 
-export function NotificationBell({ api, initialUnread = 0, tone = 'light', align = 'right', className = '' }: { api: NotificationApi; initialUnread?: number; tone?: 'light' | 'dark'; align?: 'left' | 'right'; className?: string }) {
+export function NotificationBell({ api, initialUnread = 0, tone = 'light', align = 'right', className = '', sounds }: {
+  api: NotificationApi; initialUnread?: number; tone?: 'light' | 'dark'; align?: 'left' | 'right'; className?: string;
+  /** Played when something new arrives: whisper sound for whispers, the plain one for the rest. */
+  sounds?: { whisper?: string; general?: string };
+}) {
   const [open, setOpen] = useState(false);
+  const [soundOn, setSoundOn] = useState(true);
+  useEffect(() => { try { setSoundOn(localStorage.getItem(SOUND) !== 'off'); } catch { /* fine */ } }, []);
+  const soundRef = useRef({ on: true, sounds });
+  soundRef.current = { on: soundOn, sounds };
   const [unread, setUnread] = useState(initialUnread);
   const [items, setItems] = useState<NotificationItem[] | null>(null);
   const [busy, setBusy] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
   const refresh = useCallback(async () => {
-    try { const d = await api.load(); setItems(d.items); setUnread(d.unread); } catch { /* keep what we have */ }
+    try {
+      const d = await api.load();
+      setItems(d.items); setUnread(d.unread);
+      // A sound for anything new since this device last looked (once per notification).
+      const top = d.items.reduce((m, n) => Math.max(m, n.id), 0);
+      let seen = 0;
+      try { seen = Number(localStorage.getItem(SEEN) || 0); localStorage.setItem(SEEN, String(Math.max(seen, top))); } catch { /* fine */ }
+      const fresh = d.items.filter((n) => !n.read && n.id > seen);
+      const { on, sounds: s } = soundRef.current;
+      if (seen > 0 && fresh.length && on && s) {
+        const src = fresh.some(isWhisper) ? (s.whisper || s.general) : (s.general || s.whisper);
+        if (src) { const a = new Audio(src); a.volume = 0.7; a.play().catch(() => { /* the browser wants a tap first */ }); }
+      }
+    } catch { /* keep what we have */ }
   }, [api]);
+
+  // First check shortly after the page opens (sets this device's starting point).
+  useEffect(() => { const t = setTimeout(refresh, 1500); return () => clearTimeout(t); }, [refresh]);
 
   useEffect(() => { setUnread(initialUnread); }, [initialUnread]);
 
@@ -100,6 +128,11 @@ export function NotificationBell({ api, initialUnread = 0, tone = 'light', align
           <div className="flex items-center justify-between border-b border-[#F3E7EE] px-4 py-3">
             <p className="font-display text-lg font-extrabold">Notifications</p>
             <div className="flex items-center gap-1">
+              <button type="button" onClick={() => { const v = !soundOn; setSoundOn(v); try { localStorage.setItem(SOUND, v ? 'on' : 'off'); } catch { /* fine */ } }}
+                aria-label={soundOn ? 'Turn notification sounds off' : 'Turn notification sounds on'} title={soundOn ? 'Sound on' : 'Sound off'}
+                className="grid size-8 place-items-center rounded-full text-[#6E5A68] hover:bg-black/5">
+                {soundOn ? <Volume2 className="size-4" aria-hidden /> : <VolumeX className="size-4" aria-hidden />}
+              </button>
               {unread > 0 && (
                 <button type="button" onClick={readAll} className="inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-bold text-[#B4005E] hover:bg-[#FFF0F7]">
                   <CheckCheck className="size-4" aria-hidden /> Mark all read

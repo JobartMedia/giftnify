@@ -174,6 +174,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/content/whisper', [\App\Http\Controllers\Admin\ContentController::class, 'saveWhisper']);
         Route::post('/content/whisper/image', [\App\Http\Controllers\Admin\ContentController::class, 'whisperImage']);
         Route::delete('/content/whisper/image/{key}', [\App\Http\Controllers\Admin\ContentController::class, 'resetWhisperImage']);
+        Route::post('/content/socials', [\App\Http\Controllers\Admin\ContentController::class, 'saveSocials']);
+        Route::post('/content/sound', [\App\Http\Controllers\Admin\ContentController::class, 'saveSound']);
+        Route::delete('/content/sound/{kind}', [\App\Http\Controllers\Admin\ContentController::class, 'resetSound']);
         Route::post('/content/music', [\App\Http\Controllers\Admin\ContentController::class, 'addMusic']);
         Route::post('/content/music/{id}', [\App\Http\Controllers\Admin\ContentController::class, 'toggleMusic']);
         Route::delete('/content/music/{id}', [\App\Http\Controllers\Admin\ContentController::class, 'deleteMusic']);

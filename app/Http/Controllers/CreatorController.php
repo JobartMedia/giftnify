@@ -154,6 +154,8 @@ class CreatorController extends Controller
             'currency' => $currency,
             'amounts' => $u->creator_amounts ?: (self::DEFAULT_AMOUNTS[$currency] ?? [1000, 2000, 5000]),
             'link' => url('/@' . $u->username),
+            // Only when they let people see their birthday.
+            'zodiac' => ($u->birthday_visible ?? true) ? \App\Support\Zodiac::for($u->birth_day, $u->birth_month) : null,
         ];
     }
 

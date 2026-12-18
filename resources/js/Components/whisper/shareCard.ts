@@ -10,7 +10,8 @@
 export interface ShareCard {
   title: string;            // e.g. SECRET GIVER UNLOCKED
   subtitle?: string;        // small line under the title
-  giver?: string | null;    // name when known; null keeps "Anonymous Giver"
+  giver?: string | null;    // name when known; null shows the anonymous label
+  anonLabel?: string;       // label under the "?" when anonymous (whispers: "Whisper"); default "Anonymous Giver"
   message?: string | null;  // speech bubble text
   footer?: string;          // call to action at the bottom
   bg?: string;
@@ -77,7 +78,7 @@ export async function drawShareCard(c: ShareCard): Promise<Blob> {
   x.fillStyle = '#fff'; [-14, 0, 14].forEach((d) => { x.beginPath(); x.arc(W / 2 + 72 + d, ay + 66, 5, 0, Math.PI * 2); x.fill(); });
   x.textBaseline = 'alphabetic';
   x.font = `700 38px ${SANS}`; x.fillStyle = '#fff';
-  x.fillText(c.giver ? c.giver : 'Anonymous Giver', W / 2, ay + ar + 62);
+  x.fillText(c.giver ? c.giver : (c.anonLabel || 'Anonymous Giver'), W / 2, ay + ar + 62);
 
   // Speech bubble
   if (c.message && c.message.trim()) {

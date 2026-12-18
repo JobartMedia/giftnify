@@ -1,3 +1,6 @@
+import { SocialLinks } from "@/components/giftnify/social/SocialLinks";
+import { ThemeChooser } from "@/components/giftnify/theme/ThemeToggle";
+import { useContent } from "@/lib/content";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { signOut as apiSignOut, api } from "@/lib/api";
@@ -36,6 +39,7 @@ const ROWS = [
 function Profile() {
   const [cur, setCur] = useState<CurrencyCode>("NGN");
   const { me } = useMe();
+  const content = useContent();
   const account = me ? { email: me.email, name: me.name || me.email.split("@")[0] || "", staff: me.is_staff, sent: me.gifts_sent } : null;
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -62,6 +66,11 @@ function Profile() {
         <div className="min-w-0 break-words">
           <p className="text-xl font-extrabold">{account?.name ?? "Guest"}</p>
           <p className="text-sm text-muted-foreground">{account?.email ?? "Sign in to save your gifts"}</p>
+          {me?.zodiac && (
+            <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-[#F4EEFF] px-2.5 py-0.5 text-xs font-bold text-[#5B3FA8]" title={me.zodiac.range}>
+              <span aria-hidden>{me.zodiac.symbol}</span>{me.zodiac.sign} · {me.zodiac.element}
+            </p>
+          )}
           {account && <p className="mt-1 text-xs font-bold text-primary">{account.sent === 0 ? "No gifts sent yet" : `${account.sent} gift${account.sent === 1 ? "" : "s"} sent`}</p>}
         </div>
       </div>
@@ -73,6 +82,16 @@ function Profile() {
         <Link to="/terms" className="rounded-full px-3 py-2 text-xs font-semibold text-muted-foreground">Terms</Link>
         <Link to="/privacy" className="rounded-full px-3 py-2 text-xs font-semibold text-muted-foreground">Privacy</Link>
       </div>
+      <div className="mt-5">
+        <p className="mb-2 text-xs font-extrabold uppercase tracking-wider text-muted-foreground">Appearance</p>
+        <ThemeChooser />
+      </div>
+      {Object.keys(content.socials || {}).length > 0 && (
+        <div className="mt-5">
+          <p className="mb-2 text-xs font-extrabold uppercase tracking-wider text-muted-foreground">Follow Giftnify</p>
+          <SocialLinks links={content.socials} />
+        </div>
+      )}
       {!account && (
         <Card className="mt-5 bg-blush">
           <p className="font-extrabold">New to Giftnify?</p>

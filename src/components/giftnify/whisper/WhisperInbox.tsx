@@ -71,6 +71,7 @@ export function WhisperInbox({ link: initial, prompts, items, revealPrice, save,
         title: 'SEND ME ANONYMOUS WHISPERS',
         subtitle: `@${link.username}`,
         giver: null,
+        anonLabel: 'Whisper',
         message: link.prompt,
         footer: link.url.replace(/^https?:\/\//, ''),
       });

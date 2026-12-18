@@ -87,7 +87,95 @@ class SiteContent
             'whisper' => self::whisper(),
             'features' => self::features(),
             'music' => self::features()['background_music'] ? self::music(false, $absolute) : [],
+            'socials' => self::socials(),
+            'sounds' => self::sounds($absolute),
         ];
+    }
+
+    /* ---------- Giftnify's social media (Admin → Site content) ---------- */
+
+    public const SOCIALS = [
+        'instagram' => ['label' => 'Instagram', 'base' => 'https://instagram.com/'],
+        'tiktok' => ['label' => 'TikTok', 'base' => 'https://www.tiktok.com/@'],
+        'x' => ['label' => 'X (Twitter)', 'base' => 'https://x.com/'],
+        'facebook' => ['label' => 'Facebook', 'base' => 'https://facebook.com/'],
+        'youtube' => ['label' => 'YouTube', 'base' => 'https://youtube.com/@'],
+        'whatsapp' => ['label' => 'WhatsApp', 'base' => 'https://wa.me/'],
+        'snapchat' => ['label' => 'Snapchat', 'base' => 'https://snapchat.com/add/'],
+        'threads' => ['label' => 'Threads', 'base' => 'https://www.threads.net/@'],
+        'linkedin' => ['label' => 'LinkedIn', 'base' => 'https://www.linkedin.com/company/'],
+        'telegram' => ['label' => 'Telegram', 'base' => 'https://t.me/'],
+    ];
+
+    /** Only the ones that have a link, in display order. @return array<string,string> */
+    public static function socials(): array
+    {
+        $s = (array)(CmsSetting::get('socials', []) ?? []);
+        return array_filter(array_intersect_key(array_merge(array_fill_keys(array_keys(self::SOCIALS), ''), $s), self::SOCIALS));
+    }
+
+    /** Accepts full links or just a handle ("@giftnify", WhatsApp number). @return array<string,string> errors */
+    public static function saveSocials(array $in): array
+    {
+        $out = [];
+        $errors = [];
+        foreach (self::SOCIALS as $k => $def) {
+            $v = trim((string)($in[$k] ?? ''));
+            if ($v === '') continue;
+            if (!preg_match('#^https?://#i', $v)) {
+                $handle = ltrim($v, '@');
+                if ($k === 'whatsapp') $handle = preg_replace('/\D+/', '', $handle);
+                if ($handle === '' || preg_match('/\s/', $handle)) { $errors[$k] = "Enter a link or a {$def['label']} handle."; continue; }
+                $v = $def['base'] . $handle;
+            }
+            if (!filter_var($v, FILTER_VALIDATE_URL) || !preg_match('#^https://#i', $v)) { $errors[$k] = "That {$def['label']} link doesn't look right (it should start with https://)."; continue; }
+            $out[$k] = mb_substr($v, 0, 300);
+        }
+        if ($errors) return $errors;
+        CmsSetting::updateOrCreate(['key' => 'socials'], ['value' => $out]);
+        return [];
+    }
+
+    /* ---------- Notification sounds (Admin → Site content) ---------- */
+
+    public const SOUNDS = [
+        'whisper' => ['label' => 'Whisper notification', 'default' => '/sounds/whisper.mp3'],
+        'general' => ['label' => 'Other notifications', 'default' => '/sounds/notify.mp3'],
+    ];
+
+    /** @return array<string,string> kind => url (uploaded, else the built-in sound) */
+    public static function sounds(bool $absolute = false): array
+    {
+        $s = (array)(CmsSetting::get('notification_sounds', []) ?? []);
+        $out = [];
+        foreach (self::SOUNDS as $k => $def) {
+            $u = $s[$k] ?? $def['default'];
+            $out[$k] = $absolute && str_starts_with($u, '/') ? url($u) : $u;
+        }
+        return $out;
+    }
+
+    public static function setSound(string $kind, $file): void
+    {
+        $s = (array)(CmsSetting::get('notification_sounds', []) ?? []);
+        if (!empty($s[$kind])) self::deleteUpload($s[$kind]);
+        $path = $file->storeAs('site/sounds', $kind . '-' . Str::random(8) . '.' . ($file->extension() ?: 'mp3'), 'public');
+        $s[$kind] = Storage::disk('public')->url($path);
+        CmsSetting::updateOrCreate(['key' => 'notification_sounds'], ['value' => $s]);
+    }
+
+    public static function resetSound(string $kind): void
+    {
+        $s = (array)(CmsSetting::get('notification_sounds', []) ?? []);
+        if (!empty($s[$kind])) self::deleteUpload($s[$kind]);
+        unset($s[$kind]);
+        CmsSetting::updateOrCreate(['key' => 'notification_sounds'], ['value' => $s]);
+    }
+
+    private static function deleteUpload(string $url): void
+    {
+        $rel = ltrim(Str::after((string)parse_url($url, PHP_URL_PATH), '/storage/'), '/');
+        if ($rel !== '' && str_starts_with($rel, 'site/sounds/')) Storage::disk('public')->delete($rel);
     }
 
     public static function saveTexts(array $texts, array $features): void

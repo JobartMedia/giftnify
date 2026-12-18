@@ -136,6 +136,7 @@ export interface Me {
   gifts_sent: number;
   username?: string;
   email_verified?: boolean;
+  zodiac?: { sign: string; symbol: string; element: string; range: string } | null;
   notifications_unread?: number;
   birthday?: { birth_day: number | null; birth_month: number | null; birthday_locked: boolean; birthday_visible: boolean; birthday_reminders: boolean; phone: string | null };
 }

@@ -3,12 +3,21 @@ import logoLight from "@/assets/brand/logo-light.webp";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Home, Plus, Gift, Activity, User, ChevronLeft, Trophy, CalendarHeart, Wallet, Inbox } from "lucide-react";
 import { AppBell, AppEmailBanner } from "@/components/giftnify/notifications/AppBell";
+import { ThemeToggle } from "@/components/giftnify/theme/ThemeToggle";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /** The Giftnify logo (gift mark + name). `light` is for dark backgrounds. */
 export function Logo({ light = false }: { light?: boolean }) {
-  return <img src={light ? logoLight : logoDark} alt="Giftnify" width={120} height={42} className="block h-[38px] w-auto" draggable={false} />;
+  const cls = "block h-[38px] w-auto";
+  if (light) return <img src={logoLight} alt="Giftnify" width={120} height={42} className={cls} draggable={false} />;
+  // On light surfaces it swaps to the white logo in dark mode.
+  return (
+    <>
+      <img src={logoDark} alt="Giftnify" width={120} height={42} className={`logo-on-light ${cls}`} draggable={false} />
+      <img src={logoLight} alt="Giftnify" width={120} height={42} className={`logo-on-dark ${cls}`} draggable={false} />
+    </>
+  );
 }
 
 type Variant = "primary" | "outline" | "soft" | "ghost" | "light";
@@ -131,6 +140,7 @@ export function AppShell({ children, nav = true, wide = false }: { children: Rea
               <Link to="/occasions" aria-label="Occasion reminders" className="grid size-11 place-items-center rounded-full border border-border bg-card transition hover:border-foreground/25 md:hidden">
                 <CalendarHeart className="size-[18px]" aria-hidden />
               </Link>
+              <ThemeToggle className="hidden md:grid" />
               <AppBell />
               <Link to="/create" className="hidden h-11 items-center gap-2 rounded-full bg-gradient-primary px-5 text-sm font-extrabold text-primary-foreground shadow-glow transition active:scale-[0.98] md:inline-flex">
                 <Gift className="size-4" aria-hidden /> Send a gift

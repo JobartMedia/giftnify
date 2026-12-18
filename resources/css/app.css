@@ -1,21 +1,27 @@
 @import "tailwindcss";
+@import "./dark.css";
 
 /* ------------------------------------------------------------------
    Giftnify design tokens — shared 1:1 with the app (src/styles.css).
    Ink for text, white/petal surfaces, magenta only for the action that
    matters, plum reserved for mystery + reveal moments.
 ------------------------------------------------------------------- */
+@custom-variant dark (&:is(.dark *));
+
 @theme {
   --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Bricolage Grotesque", "Manrope", ui-sans-serif, system-ui, sans-serif;
+}
 
-  --color-ink: #22101D;
-  --color-ink-soft: #6E5A68;
-  --color-line: #EEE2E9;
-  --color-petal: #FFF0F7;
-  --color-petal-deep: #FCE2EF;
-  --color-magenta: #E5007D;
-  --color-magenta-deep: #B4005E;
+/* Colour tokens read the variables below, so dark mode (dark.css) can switch them. */
+@theme inline {
+  --color-ink: var(--foreground);
+  --color-ink-soft: var(--muted-foreground);
+  --color-line: var(--border);
+  --color-petal: var(--blush);
+  --color-petal-deep: var(--secondary);
+  --color-magenta: var(--primary);
+  --color-magenta-deep: var(--primary-deep);
   --color-plum: #2A0B1F;
   --color-plum-soft: #4A1538;
   --color-mint: #0E9F6E;

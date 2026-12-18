@@ -13,7 +13,7 @@ const csrfHeaders = (): Record<string, string> => {
 };
 
 export default function WhisperLinkPage({ profile, is_owner }: { profile: LinkProfile; prompts: string[]; is_owner: boolean }) {
-  const { auth } = usePage().props as any;
+  const { auth, cms } = usePage().props as any;
   const here = `/w/${profile.username}`;
   const url = typeof window !== 'undefined' ? `${window.location.origin}${here}` : here;
 
@@ -33,7 +33,7 @@ export default function WhisperLinkPage({ profile, is_owner }: { profile: LinkPr
     <>
       {auth?.user && (
         <div className="fixed right-3 top-[max(env(safe-area-inset-top),12px)] z-50">
-          <NotificationBell api={webNotifications} initialUnread={auth.user.notifications_unread ?? 0} tone="dark" />
+          <NotificationBell api={webNotifications} initialUnread={auth.user.notifications_unread ?? 0} tone="dark" sounds={cms?.site?.sounds} />
         </div>
       )}
       {/* Link-preview tags come from the server (app.blade.php), so crawlers see them. */}

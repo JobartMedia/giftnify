@@ -1,7 +1,8 @@
 import React, { useRef, useState } from 'react';
-import { Head, router } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { AdminLayout } from '../../Layouts/AdminLayout';
-import { ImageUp, Music2, Palette, Pause, Play, RotateCcw, Trash2, Upload } from 'lucide-react';
+import { Bell, ImageUp, Music2, Palette, Pause, Play, RotateCcw, Share2, Trash2, Upload } from 'lucide-react';
+import { SocialIcon } from '../../Components/social/SocialLinks';
 import { toast } from 'sonner';
 
 interface Track { id: string; title: string; mood: string; url: string; builtin: boolean; enabled: boolean }
@@ -13,6 +14,10 @@ interface Props {
   music: Track[];
   revealPrice: number;
   revealPriceUsd: number;
+  socials: Record<string, string>;
+  socialDefs: Record<string, string>;
+  sounds: Record<string, string>;
+  soundDefs: Record<string, { label: string; default: string }>;
 }
 
 const TEXT_LABELS: Record<string, string> = {
@@ -32,6 +37,12 @@ export default function Content(p: Props) {
   const [playing, setPlaying] = useState<string | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
   const [track, setTrack] = useState<{ title: string; mood: string; file: File | null }>({ title: '', mood: '', file: null });
+  const [socials, setSocials] = useState<Record<string, string>>(p.socials || {});
+  const { errors } = usePage().props as unknown as { errors: Record<string, string> };
+  const playUrl = (id: string, url: string) => {
+    if (playing === id) { audio.current?.pause(); setPlaying(null); return; }
+    audio.current?.pause(); const a = new Audio(url); void a.play(); audio.current = a; setPlaying(id); a.onended = () => setPlaying(null);
+  };
 
   const post = (key: string, url: string, data: Record<string, unknown> | FormData, msg?: string) => {
     setSaving(key);
@@ -131,6 +142,54 @@ export default function Content(p: Props) {
         </section>
 
         {/* Music */}
+        <section className={box}>
+          <h2 className="flex items-center gap-2 font-bold text-white"><Share2 className="size-5 text-pink-400" aria-hidden /> Giftnify social media</h2>
+          <p className="mt-1 text-sm text-white/55">Paste a full link or just the handle (e.g. <b className="text-white/75">@giftnify</b>; for WhatsApp, the number with country code). Icons appear in the website footer and the app's profile page once a link is filled in; leave a box empty to hide that icon.</p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            {Object.entries(p.socialDefs).map(([k, label]) => (
+              <label key={k} className="block text-xs font-semibold text-white/70">
+                <span className="flex items-center gap-2"><SocialIcon name={k} className="size-4 text-white/80" /> {label}</span>
+                <input value={socials[k] || ''} onChange={(e) => setSocials({ ...socials, [k]: e.target.value })} className={input} placeholder={k === 'whatsapp' ? '2348012345678 or https://wa.me/…' : '@giftnify or https://…'} />
+                {errors?.[`socials.${k}`] && <span className="mt-1 block text-red-300">{errors[`socials.${k}`]}</span>}
+              </label>
+            ))}
+          </div>
+          <button type="button" className={`${btn} mt-4`} disabled={saving === 'socials'} onClick={() => post('socials', '/admin/content/socials', { socials }, 'Social links saved.')}>Save social links</button>
+        </section>
+
+        <section className={box}>
+          <h2 className="flex items-center gap-2 font-bold text-white"><Bell className="size-5 text-pink-400" aria-hidden /> Notification sounds</h2>
+          <p className="mt-1 text-sm text-white/55">Played when a new notification arrives while someone has Giftnify open. Upload a short sound (MP3, M4A, OGG or WAV, up to 1 MB, ideally under 2 seconds), or keep the built-in one.</p>
+          <ul className="mt-4 divide-y divide-white/10 overflow-hidden rounded-xl bg-black/20">
+            {Object.entries(p.soundDefs).map(([k, d]) => {
+              const url = p.sounds[k] || d.default;
+              const custom = url !== d.default;
+              return (
+                <li key={k} className="flex flex-wrap items-center gap-3 px-4 py-3">
+                  <button type="button" onClick={() => playUrl(`sound-${k}`, url)} aria-label={playing === `sound-${k}` ? 'Stop' : `Play ${d.label}`} className="grid size-9 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20">
+                    {playing === `sound-${k}` ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
+                  </button>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-bold text-white">{d.label}</p>
+                    <p className="text-xs text-white/50">{custom ? 'Your upload' : 'Built-in sound'}</p>
+                  </div>
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-white/10 px-3.5 py-2 text-xs font-bold text-white hover:bg-white/15">
+                    <Upload className="size-4" aria-hidden /> {saving === `sound-${k}` ? 'Uploading…' : 'Upload'}
+                    <input type="file" accept="audio/mpeg,audio/mp4,audio/aac,audio/ogg,audio/wav,.mp3,.m4a,.ogg,.wav" className="sr-only"
+                      onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; const fd = new FormData(); fd.append('kind', k); fd.append('sound', f); post(`sound-${k}`, '/admin/content/sound', fd, 'Sound uploaded.'); e.target.value = ''; }} />
+                  </label>
+                  {custom && (
+                    <button type="button" onClick={() => router.delete(`/admin/content/sound/${k}`, { preserveScroll: true, onSuccess: () => toast.success('Back to the built-in sound.') })} className="inline-flex items-center gap-1.5 text-xs font-bold text-white/55 hover:text-white">
+                      <RotateCcw className="size-3.5" aria-hidden /> Use built-in
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          {(errors?.sound || errors?.kind) && <p className="mt-2 text-sm font-semibold text-red-300">{errors.sound || errors.kind}</p>}
+        </section>
+
         <section className={box}>
           <h2 className="flex items-center gap-2 font-bold text-white"><Music2 className="size-5 text-pink-400" aria-hidden /> Background music</h2>
           <p className="mt-1 text-sm text-white/55">Senders can mix one of these softly under their video or voice message. The built-in tracks are original Giftnify music. Only upload music you own or have a licence for.</p>
