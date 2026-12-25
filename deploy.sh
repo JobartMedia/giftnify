@@ -1,9 +1,9 @@
 #!/bin/bash
-# Update giftnify.app to main@c0c6a59 (withdrawals: settle and retry Paystack payouts). Keeps .env, uploads and the database.
+# Update giftnify.app to main@c58f5d3 (withdrawals: settle and retry Paystack payouts). Keeps .env, uploads and the database.
 set -u
 APP=/home/jobabapm/giftnify.app/giftnify
 WEB=/home/jobabapm/giftnify.app/public_html
-C=c0c6a59
+C=c58f5d3
 RAW=https://raw.githubusercontent.com/JobartMedia/giftnify
 cd "$APP" || exit 1
 fail=0
