@@ -21,7 +21,7 @@ const MODE_TEXT: Record<string, string> = {
   auto: 'Paystack automatically: Naira bank requests are sent the moment the customer asks. Everything else is paid by hand.',
 };
 
-export default function Withdrawals({ withdrawals, payout_mode = 'manual', paystack_ready = false }: any) {
+export default function Withdrawals({ withdrawals, payout_mode = 'manual', paystack_ready = false, paystack_balance = null, pending_naira = 0 }: any) {
   const list = withdrawals?.data || [];
   const [reason, setReason] = useState<Record<string, string>>({});
 
@@ -56,6 +56,24 @@ export default function Withdrawals({ withdrawals, payout_mode = 'manual', payst
           <span className="text-white/75"><strong className="text-white">Payout mode:</strong> {MODE_TEXT[payout_mode] ?? MODE_TEXT.manual}</span>
           <a href="/admin/settings/payments#payouts" className="rounded-lg bg-white/10 px-3 py-1.5 font-bold text-white hover:bg-white/15">Change</a>
         </div>
+
+        {payout_mode === 'manual' && pending_naira > 0 && (
+          <div className="rounded-2xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-xs text-amber-100">
+            Payouts are set to <strong>manual</strong>, so Paystack never sends these by itself. Pay them by hand and mark Paid, or switch to "Paystack after approval" or "Automatic" with Change.
+          </div>
+        )}
+        {payout_mode !== 'manual' && !paystack_ready && (
+          <div className="rounded-2xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-xs text-red-100">Add your Paystack secret key in Payment settings: without it nothing can be sent.</div>
+        )}
+        {paystack_ready && paystack_balance !== null && (
+          <div className={`rounded-2xl border px-4 py-3 text-xs ${paystack_balance < pending_naira ? 'border-red-400/30 bg-red-400/10 text-red-100' : 'border-white/10 bg-white/[0.03] text-white/75'}`}>
+            <strong className="text-white">Paystack balance:</strong> ₦{Number(paystack_balance).toLocaleString('en-NG', { maximumFractionDigits: 2 })}
+            {pending_naira > 0 && <> · waiting to be paid: ₦{Number(pending_naira).toLocaleString('en-NG', { maximumFractionDigits: 2 })}</>}
+            {paystack_balance < pending_naira && (
+              <span className="mt-1 block">Paystack pays withdrawals from this balance, not from your bank account. Card payments usually settle to your bank, so the balance stays low. Top it up in Paystack → Transfers → Top up balance (or switch settlements to your Paystack balance). Pending requests are retried automatically.</span>
+            )}
+          </div>
+        )}
 
         <div className="overflow-x-auto rounded-3xl border border-white/10 bg-white/[0.03] p-4">
           <table className="w-full min-w-[860px] text-left text-xs">

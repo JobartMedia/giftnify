@@ -101,7 +101,7 @@ class PayoutTest extends TestCase
         $w2 = $this->withdrawal();
         $r = PayoutService::send($w2, $this->finance);
         $this->assertFalse($r['ok']);
-        $this->assertStringContainsString('Top up your Paystack balance', $r['message']);
+        $this->assertStringContainsString('Paystack balance is too low', $r['message']);
         $this->assertSame('pending', $w2->fresh()->status); // staff can retry or pay by hand
         $this->assertNull($w2->fresh()->transfer_reference);
     }
@@ -118,5 +118,67 @@ class PayoutTest extends TestCase
         $w = $this->withdrawal();
         PayoutService::afterRequested($w);
         $this->assertSame('paid', $w->fresh()->status);
+    }
+
+    public function test_temporary_refusal_is_retried_with_a_new_reference_in_auto_mode(): void
+    {
+        PayoutService::setMode('auto');
+        Http::fake([
+            'api.paystack.co/transferrecipient' => Http::response(['status' => true, 'data' => ['recipient_code' => 'RCP_1', 'details' => ['account_name' => 'ADEBAYO TOLU']]]),
+            'api.paystack.co/transfer' => Http::sequence()
+                ->push(['status' => false, 'message' => 'Your balance is not enough to fulfil this request'], 400)
+                ->push(['status' => true, 'data' => ['status' => 'success', 'transfer_code' => 'TRF_2']]),
+        ]);
+        $w = $this->withdrawal();
+        PayoutService::afterRequested($w);
+        $this->assertSame('pending', $w->fresh()->status);
+        $this->assertSame(1, $w->fresh()->payout_attempts);
+
+        // Too soon: not retried yet.
+        $this->assertSame(0, PayoutService::retryPending());
+        $w->fresh()->update(['last_attempt_at' => now()->subMinutes(31)]);
+        $this->artisan('giftnify:payouts')->assertSuccessful();
+        $w = $w->fresh();
+        $this->assertSame('paid', $w->status);
+        $this->assertSame('gnw-' . $w->id . '-r2', $w->transfer_reference);
+        $this->assertGreaterThanOrEqual(16, strlen($w->transfer_reference));
+    }
+
+    public function test_wrong_account_holder_is_not_paid_and_not_retried(): void
+    {
+        PayoutService::setMode('auto');
+        Http::fake([
+            'api.paystack.co/transferrecipient' => Http::response(['status' => true, 'data' => ['recipient_code' => 'RCP_1', 'details' => ['account_name' => 'CHIOMA OKEKE']]]),
+            'api.paystack.co/transfer' => Http::response(['status' => true, 'data' => ['status' => 'success']]),
+        ]);
+        $w = $this->withdrawal();
+        PayoutService::afterRequested($w);
+        $this->assertSame('pending', $w->fresh()->status);
+        Http::assertNotSent(fn ($r) => str_ends_with($r->url(), '/transfer'));
+        $w->fresh()->update(['last_attempt_at' => now()->subHour()]);
+        $this->assertSame(0, PayoutService::retryPending());
+    }
+
+    public function test_otp_transfer_stays_processing_and_is_settled_by_check(): void
+    {
+        PayoutService::setMode('approve');
+        $this->fakePaystack('otp');
+        $w = $this->withdrawal();
+        $r = PayoutService::send($w, $this->finance);
+        $this->assertTrue($r['ok']);
+        $this->assertSame('processing', $w->fresh()->status);
+        $w->fresh()->forceFill(['updated_at' => now()->subMinutes(5)])->saveQuietly();
+        $this->assertSame(1, PayoutService::reconcile());
+        $this->assertSame('paid', $w->fresh()->status);
+    }
+
+    public function test_bank_name_spelled_differently_still_finds_the_code(): void
+    {
+        Cache::put('paystack-banks-ng', ['Guaranty Trust Bank' => '058', 'First Bank of Nigeria' => '011', 'First City Monument Bank' => '214', 'OPay Digital Services Limited (OPay)' => '999992'], 3600);
+        $this->assertSame('058', \App\Services\BankService::codeFor('GTBank'));
+        $this->assertSame('011', \App\Services\BankService::codeFor('First Bank'));
+        $this->assertSame('214', \App\Services\BankService::codeFor('FCMB'));
+        $this->assertSame('999992', \App\Services\BankService::codeFor('OPay'));
+        $this->assertNull(\App\Services\BankService::codeFor('Nonexistent Bank'));
     }
 }

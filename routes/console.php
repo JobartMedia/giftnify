@@ -167,3 +167,12 @@ Artisan::command('giftnify:complete-deliveries', function () {
     $this->info("Completed {$n} delivered orders.");
 })->purpose('Pay vendors for delivered physical gifts after the waiting time');
 \Illuminate\Support\Facades\Schedule::command('giftnify:complete-deliveries')->hourly()->withoutOverlapping();
+
+// Wallet withdrawals: settle Paystack transfers that are still processing, and
+// (auto mode) retry ones Paystack refused for a temporary reason.
+Artisan::command('giftnify:payouts', function () {
+    $checked = \App\Services\PayoutService::reconcile();
+    $sent = \App\Services\PayoutService::retryPending();
+    $this->info("Checked {$checked} processing, sent {$sent} pending.");
+})->purpose('Settle and retry Paystack withdrawals');
+\Illuminate\Support\Facades\Schedule::command('giftnify:payouts')->everyTenMinutes()->withoutOverlapping();

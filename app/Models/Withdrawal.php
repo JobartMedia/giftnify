@@ -13,12 +13,14 @@ class Withdrawal extends Model
         'user_id', 'wallet_id', 'amount', 'currency', 'method', 'details',
         'status', 'failure_reason', 'processed_by', 'processed_at',
         'payout_channel', 'transfer_reference', 'transfer_code',
+        'payout_attempts', 'last_attempt_at',
     ];
 
     protected $casts = [
         'amount' => 'decimal:2',
         'details' => 'encrypted:array', // bank and phone details are encrypted at rest
         'processed_at' => 'datetime',
+        'last_attempt_at' => 'datetime',
     ];
 
     protected $hidden = ['details'];

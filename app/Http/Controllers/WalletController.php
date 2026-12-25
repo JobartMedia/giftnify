@@ -17,12 +17,14 @@ class WalletController extends Controller
 {
     public function index(Request $request): Response
     {
+        \App\Services\PayoutService::tick();
         return Inertia::render('Wallet/Index', self::walletData($request->user()));
     }
 
     /** App (API): the same wallet data as JSON. */
     public function show(Request $request): JsonResponse
     {
+        \App\Services\PayoutService::tick();
         return response()->json(self::walletData($request->user()));
     }
 

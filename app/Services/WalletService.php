@@ -147,6 +147,14 @@ class WalletService
                 AuditLog::record('withdrawal.' . $status, $w->id, ['amount' => (string)$w->amount, 'currency' => $w->currency]);
             }
 
+            // Let the customer know how their withdrawal ended.
+            $money = ($w->currency === 'NGN' ? '₦' : $w->currency . ' ') . number_format((float)$w->amount, 2);
+            if ($status === 'paid') {
+                Notify::send($w->user_id, 'withdrawal', 'Withdrawal paid 💸', "{$money} is on its way to {$w->maskedDestination()}.", '/wallet', 'wallet');
+            } elseif (in_array($status, ['failed', 'cancelled'], true)) {
+                Notify::send($w->user_id, 'withdrawal', 'Withdrawal not completed', "{$money} is back in your Giftnify wallet." . ($reason ? " {$reason}" : ''), '/wallet', 'wallet');
+            }
+
             return $w;
         });
     }

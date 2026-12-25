@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\CmsSetting;
 use App\Models\User;
 use App\Models\Withdrawal;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -22,6 +23,12 @@ use Illuminate\Support\Facades\Log;
  * and gift cards are always paid by hand. Paystack confirms the result by webhook
  * (transfer.success / transfer.failed / transfer.reversed) or by "Check status".
  * A failed or reversed transfer refunds the customer's wallet automatically.
+ *
+ * Nothing waits on a webhook alone: transfers still "processing" are re-checked
+ * with Paystack every few minutes (scheduler, and whenever a wallet or the admin
+ * withdrawals page is opened), and in auto mode a request Paystack refused for a
+ * temporary reason (e.g. low Paystack balance) is tried again every 30 minutes
+ * for up to 3 days. Staff are notified when Paystack refuses a payout.
  */
 class PayoutService
 {
@@ -78,10 +85,15 @@ class PayoutService
 
         // Claim the request so two clicks (or auto + staff) can never send it twice.
         $reference = self::REFERENCE_PREFIX . $w->id;
-        $claimed = DB::transaction(function () use ($w, $reference) {
+        $claimed = DB::transaction(function () use ($w, &$reference) {
             $row = Withdrawal::whereKey($w->id)->lockForUpdate()->first();
             if (!$row || $row->status !== 'pending' || $row->transfer_reference) return false;
-            $row->update(['status' => 'processing', 'payout_channel' => 'paystack', 'transfer_reference' => $reference]);
+            // A fresh reference per attempt (Paystack: 16–50 chars, lowercase a-z 0-9 - _).
+            // Earlier attempts were refused before any money moved, so a new one is safe.
+            $attempt = (int)$row->payout_attempts + 1;
+            $reference = strtolower(self::REFERENCE_PREFIX . $row->id . ($attempt > 1 ? "-r{$attempt}" : ''));
+            $row->update(['status' => 'processing', 'payout_channel' => 'paystack', 'transfer_reference' => $reference,
+                'payout_attempts' => $attempt, 'last_attempt_at' => now()]);
             return true;
         });
         if (!$claimed) {
@@ -90,9 +102,9 @@ class PayoutService
         $w->refresh();
 
         $d = (array)$w->details;
-        $bankCode = BankService::banks()[$d['bank'] ?? ''] ?? '';
+        $bankCode = BankService::codeFor($d['bank'] ?? '') ?? '';
         if ($bankCode === '') {
-            return self::undoClaim($w, "Paystack doesn't recognise the bank \"" . ($d['bank'] ?? '') . '". Pay this one by hand.');
+            return self::undoClaim($w, "Paystack doesn't recognise the bank \"" . ($d['bank'] ?? '') . '". Pay this one by hand.', true);
         }
 
         $secret = (string)config('services.payments.paystack_secret_key');
@@ -105,7 +117,12 @@ class PayoutService
                 'currency' => 'NGN',
             ]);
             if (!$recipient->successful() || !$recipient->json('data.recipient_code')) {
-                return self::undoClaim($w, 'Paystack could not add this bank account: ' . ($recipient->json('message') ?? 'unknown error'));
+                return self::undoClaim($w, 'Paystack could not add this bank account: ' . ($recipient->json('message') ?? 'unknown error'), true);
+            }
+            // The account Paystack found must be the one the customer confirmed.
+            $found = (string)$recipient->json('data.details.account_name');
+            if ($found !== '' && !empty($d['account_name']) && !self::sameName($found, (string)$d['account_name'])) {
+                return self::undoClaim($w, "The bank says this account belongs to \"{$found}\", not \"{$d['account_name']}\". Check it, then pay by hand.", true);
             }
 
             $transfer = Http::withToken($secret)->acceptJson()->timeout(30)->post('https://api.paystack.co/transfer', [
@@ -128,10 +145,14 @@ class PayoutService
 
         if (!$transfer->successful()) {
             $msg = (string)($transfer->json('message') ?? 'unknown error');
-            return self::undoClaim($w, 'Paystack refused the transfer: ' . $msg . self::hintFor($msg));
+            return self::undoClaim($w, 'Paystack refused the transfer: ' . $msg . self::hintFor($msg), !self::isTemporary($msg));
         }
         if ($status === 'otp') {
-            return self::undoClaim($w, 'Paystack wants an OTP for each transfer. Turn off "Confirm transfers before sending" (OTP) in Paystack → Settings → Preferences, then try again.');
+            // The transfer exists at Paystack and goes out once someone enters the OTP there.
+            // Keep it Processing (never send it twice); Check status / the webhook settle it.
+            $w->update(['failure_reason' => 'Waiting for OTP approval in your Paystack dashboard (Transfers). To skip this next time, turn off OTP for transfers in Paystack → Settings → Preferences.']);
+            self::tellStaff($w, 'Approve a withdrawal in Paystack', '₦' . number_format((float)$w->amount) . ' is waiting for your OTP in the Paystack dashboard.');
+            return ['ok' => true, 'message' => 'Paystack is waiting for your OTP: approve the transfer in the Paystack dashboard. It will show Paid once Paystack confirms.'];
         }
 
         AuditLog::record('withdrawal.paystack_sent', $w->id, ['amount' => (string)$w->amount, 'by' => $staff?->email ?? 'automatic']);
@@ -198,17 +219,103 @@ class PayoutService
         };
     }
 
-    /** Paystack refused before any money moved: back to Pending for staff, no refund needed. */
-    private static function undoClaim(Withdrawal $w, string $reason): array
+    /**
+     * Paystack refused before any money moved: back to Pending for staff, no refund needed.
+     * $permanent: retrying won't help (wrong bank/account), so automatic retries stop.
+     */
+    private static function undoClaim(Withdrawal $w, string $reason, bool $permanent = false): array
     {
-        $w->update(['status' => 'pending', 'transfer_reference' => null, 'transfer_code' => null, 'payout_channel' => null, 'failure_reason' => $reason]);
+        $w->update(['status' => 'pending', 'transfer_reference' => null, 'transfer_code' => null, 'payout_channel' => null, 'failure_reason' => $reason,
+            'payout_attempts' => $permanent ? max(self::MAX_AUTO_ATTEMPTS, (int)$w->payout_attempts) : (int)$w->payout_attempts]);
+        Log::warning('Paystack payout not sent', ['withdrawal' => $w->id, 'reason' => $reason]);
+        // Tell staff once per reason, so a low balance doesn't flood the bell.
+        if (Cache::add('payout-alert:' . md5($reason), 1, 3600)) {
+            self::tellStaff($w, 'A withdrawal could not be sent', $reason);
+        }
         return ['ok' => false, 'message' => $reason];
+    }
+
+    public const MAX_AUTO_ATTEMPTS = 6;
+
+    /** Re-checks transfers Paystack hasn't settled yet. Safe to run any time. */
+    public static function reconcile(int $limit = 20): int
+    {
+        if (!self::ready()) return 0;
+        $n = 0;
+        Withdrawal::where('status', 'processing')->whereNotNull('transfer_reference')
+            ->where('updated_at', '<', now()->subMinutes(2))->oldest('updated_at')->limit($limit)->get()
+            ->each(function (Withdrawal $w) use (&$n) {
+                $r = self::verify($w, null);
+                $w->touch(); // next check waits its turn
+                if ($r['ok']) $n++;
+            });
+        return $n;
+    }
+
+    /** Auto mode: tries again the requests Paystack refused for a temporary reason. */
+    public static function retryPending(int $limit = 10): int
+    {
+        if (self::mode() !== 'auto' || !self::ready()) return 0;
+        $n = 0;
+        Withdrawal::where('status', 'pending')->where('method', 'Bank Transfer')->where('currency', 'NGN')
+            ->whereNull('transfer_reference')->where('payout_attempts', '<', self::MAX_AUTO_ATTEMPTS)
+            ->where('created_at', '>', now()->subDays(3))
+            ->where(fn ($q) => $q->whereNull('last_attempt_at')->orWhere('last_attempt_at', '<', now()->subMinutes(30)))
+            ->oldest()->limit($limit)->get()
+            ->each(function (Withdrawal $w) use (&$n) { if (self::send($w, null)['ok']) $n++; });
+        return $n;
+    }
+
+    /** Runs reconcile + retry at most every 2 minutes (for page loads, when no cron runs). */
+    public static function tick(): void
+    {
+        if (!self::ready() || !Cache::add('payout-tick', 1, 120)) return;
+        try { self::reconcile(5); self::retryPending(3); } catch (\Throwable $e) { Log::warning('Payout tick failed', ['error' => $e->getMessage()]); }
+    }
+
+    /** Naira available in the Paystack balance (what transfers are paid from), or null. */
+    public static function balance(): ?float
+    {
+        if (!self::ready()) return null;
+        return Cache::remember('paystack-balance', 60, function () {
+            try {
+                $res = Http::withToken((string)config('services.payments.paystack_secret_key'))->acceptJson()->timeout(10)->get('https://api.paystack.co/balance');
+            } catch (\Throwable) {
+                return null;
+            }
+            if (!$res->successful()) return null;
+            foreach ((array)$res->json('data') as $row) {
+                if (strtoupper($row['currency'] ?? '') === 'NGN') return round(((float)($row['balance'] ?? 0)) / 100, 2);
+            }
+            return 0.0;
+        });
+    }
+
+    private static function isTemporary(string $msg): bool
+    {
+        $m = strtolower($msg);
+        return str_contains($m, 'balance') || str_contains($m, 'try again') || str_contains($m, 'timeout') || str_contains($m, 'temporar')
+            || str_contains($m, 'unavailable') || str_contains($m, 'processing') || str_contains($m, 'not enabled') || str_contains($m, 'otp');
+    }
+
+    private static function sameName(string $a, string $b): bool
+    {
+        $words = fn ($s) => array_values(array_filter(preg_split('/[^a-z]+/', strtolower($s))));
+        $x = $words($a); $y = $words($b);
+        return $x && $y && count(array_intersect($x, $y)) >= min(2, count($x), count($y));
+    }
+
+    private static function tellStaff(Withdrawal $w, string $title, string $body): void
+    {
+        try {
+            User::whereIn('role', ['admin', 'finance'])->pluck('id')->each(fn ($id) => Notify::send($id, 'payout', $title, $body, '/admin/withdrawals', 'wallet'));
+        } catch (\Throwable) { /* the log line is enough */ }
     }
 
     private static function hintFor(string $msg): string
     {
         $m = strtolower($msg);
-        if (str_contains($m, 'balance')) return ' Top up your Paystack balance, then try again.';
+        if (str_contains($m, 'balance')) return ' Your Paystack balance is too low. Payouts come from the Paystack balance, not your bank: top it up (Paystack → Transfers → Top up), or set settlements to stay in the Paystack balance.';
         if (str_contains($m, 'third party payouts') || str_contains($m, 'not enabled') || str_contains($m, 'starter business')) {
             return ' Transfers are not switched on for your Paystack account yet; contact Paystack support to enable them.';
         }

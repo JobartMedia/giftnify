@@ -311,6 +311,7 @@ class AdminController extends Controller
     public function withdrawals(Request $request): Response
     {
         abort_unless($request->user()->isFinance(), 403);
+        \App\Services\PayoutService::tick();
 
         $list = Withdrawal::with('user:id,name,email')->latest()->paginate(25);
         $list->getCollection()->transform(fn ($w) => [
@@ -326,6 +327,7 @@ class AdminController extends Controller
             'processed_at' => $w->processed_at?->toISOString(),
             'payout_channel' => $w->payout_channel,
             'sent_with_paystack' => (bool)$w->transfer_reference,
+            'payout_attempts' => (int)$w->payout_attempts,
             'paystack_eligible' => \App\Services\PayoutService::eligible($w),
         ]);
 
@@ -333,6 +335,8 @@ class AdminController extends Controller
             'withdrawals' => $list,
             'payout_mode' => \App\Services\PayoutService::mode(),
             'paystack_ready' => \App\Services\PayoutService::ready(),
+            'paystack_balance' => \App\Services\PayoutService::balance(),
+            'pending_naira' => (float)Withdrawal::whereIn('status', ['pending', 'processing'])->where('currency', 'NGN')->where('method', 'Bank Transfer')->sum('amount'),
         ]);
     }
 
