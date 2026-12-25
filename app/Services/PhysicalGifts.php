@@ -252,12 +252,14 @@ class PhysicalGifts
                 if ($order->status !== 'accepted') return 'Accept the order first.';
                 $order->update(['status' => 'out_for_delivery', 'dispatched_at' => now()]);
                 self::tellSender($order, 'Your gift is on the way 🚚', "{$order->product_name} is out for delivery to {$gift?->recipient_name}.");
+                self::whatsApp($order->phone, $order->deliver_to ?: $gift?->recipient_name, "your {$order->product_name} is out for delivery. Keep your phone close for the rider.", $gift ? "gift/{$gift->token}" : '');
                 if ($gift?->recipient_user_id) Notify::send($gift->recipient_user_id, 'physical', 'Your gift is on the way 🚚', "{$order->product_name} is out for delivery.", "/gift/{$gift->token}", 'gift');
                 return null;
             case 'deliver':
                 if (!in_array($order->status, ['accepted', 'out_for_delivery'], true)) return 'This order can’t be marked delivered now.';
                 $order->update(['status' => 'delivered', 'delivered_at' => now(), 'dispatched_at' => $order->dispatched_at ?? now()]);
                 self::tellSender($order, 'Delivered 🎉', "{$order->product_name} was delivered to {$gift?->recipient_name}.");
+                self::whatsApp($order->phone, $order->deliver_to ?: $gift?->recipient_name, "your {$order->product_name} has been delivered. Tap below to say you got it.", $gift ? "gift/{$gift->token}" : '');
                 if ($gift?->recipient_user_id) Notify::send($gift->recipient_user_id, 'physical', 'Your gift was delivered 🎉', 'Tap to confirm you got it.', "/gift/{$gift->token}", 'gift');
                 return null;
         }
@@ -377,6 +379,20 @@ class PhysicalGifts
     private static function tellVendor(GiftOrder $o, array $msg): void
     {
         if ($uid = $o->vendor?->user_id) Notify::send($uid, 'vendor_order', $msg[0], $msg[1], '/vendor', 'gift');
+        self::whatsApp($o->vendor?->phone, $o->vendor?->contact_name ?: $o->vendor?->business_name, rtrim($msg[0], '.') . '. ' . $msg[1], 'vendor');
+    }
+
+    /** Order updates on Giftnify's WhatsApp number, when connected. Never blocks the order flow. */
+    private static function whatsApp(?string $phone, ?string $name, string $update, string $path): void
+    {
+        if (!$phone || !WhatsAppCloud::ready() || !WhatsAppCloud::approved('giftnify_order_update')) return;
+        $to = DeliveryService::normalizePhone($phone);
+        if (str_starts_with($to, '0')) $to = '+234' . substr($to, 1); // Nigerian local format
+        try {
+            WhatsAppCloud::sendTemplate($to, 'giftnify_order_update', [trim(explode(' ', (string)$name)[0]) ?: 'there', $update], $path);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::info('WhatsApp order update not sent', ['error' => $e->getMessage()]);
+        }
     }
 
     private static function tellSender(GiftOrder $o, string $title, string $body): void

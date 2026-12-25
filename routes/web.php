@@ -50,6 +50,8 @@ Route::post('/gift/{token}/reveal-sender', [\App\Http\Controllers\WhisperLinkCon
 // Email unsubscribe (signed links in every email) and Brevo bounce/complaint webhook.
 Route::get('/email/unsubscribe/{e}', [\App\Http\Controllers\EmailPreferencesController::class, 'show'])->middleware('signed')->name('email.unsubscribe');
 Route::post('/email/unsubscribe/{e}', [\App\Http\Controllers\EmailPreferencesController::class, 'unsubscribe'])->middleware(['signed', 'throttle:30,1']);
+Route::get('/webhook/whatsapp', [\App\Http\Controllers\WhatsAppWebhookController::class, 'verify'])->middleware('throttle:60,1');
+Route::post('/webhook/whatsapp', [\App\Http\Controllers\WhatsAppWebhookController::class, 'handle'])->middleware('throttle:600,1');
 Route::post('/webhook/resend', [\App\Http\Controllers\EmailPreferencesController::class, 'resend'])->middleware('throttle:120,1');
 Route::post('/webhook/brevo/{token}', [\App\Http\Controllers\EmailPreferencesController::class, 'brevo'])->middleware('throttle:120,1');
 
@@ -173,6 +175,10 @@ Route::middleware('auth')->group(function () {
         Route::post('/settings/payments', [AdminController::class, 'savePaymentSettings'])->name('settings.payments.save');
         Route::get('/settings/google', [AdminController::class, 'googleSettings'])->name('settings.google');
         Route::get('/settings/ai', [AdminController::class, 'aiSettings'])->name('settings.ai');
+        Route::get('/settings/whatsapp', [\App\Http\Controllers\Admin\WhatsAppController::class, 'show'])->name('settings.whatsapp');
+        Route::post('/settings/whatsapp', [\App\Http\Controllers\Admin\WhatsAppController::class, 'save'])->name('settings.whatsapp.save');
+        Route::post('/settings/whatsapp/templates', [\App\Http\Controllers\Admin\WhatsAppController::class, 'templates'])->middleware('throttle:6,1');
+        Route::post('/settings/whatsapp/test', [\App\Http\Controllers\Admin\WhatsAppController::class, 'test'])->middleware('throttle:6,1');
         Route::get('/settings/resend', [AdminController::class, 'resendSettings'])->name('settings.resend');
         Route::post('/settings/resend', [AdminController::class, 'saveResendSettings'])->name('settings.resend.save');
         Route::post('/settings/resend/test', [AdminController::class, 'testResend'])->middleware('throttle:6,1')->name('settings.resend.test');

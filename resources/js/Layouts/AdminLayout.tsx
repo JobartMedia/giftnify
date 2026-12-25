@@ -4,7 +4,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { 
   Shield, Gift, CreditCard, Tag, Landmark, KeyRound, 
   ArrowLeft, LogOut, LayoutDashboard, Sparkles, Wallet,
-  CalendarDays, Palette, Mail, Store,
+  CalendarDays, Palette, Mail, Store, MessageCircle,
 } from 'lucide-react';
 import { Icon3D } from '../Components/Icon3D';
 
@@ -39,6 +39,7 @@ export const AdminLayout: React.FC<Props> = ({ children, title }) => {
     { label: 'Google sign-in & sync', href: '/admin/settings/google', icon: CalendarDays },
     { label: 'AI Genie', href: '/admin/settings/ai', icon: Sparkles },
     { label: 'Resend email', href: '/admin/settings/resend', icon: Mail },
+    { label: 'WhatsApp', href: '/admin/settings/whatsapp', icon: MessageCircle },
     { label: 'Brevo email & SMS', href: '/admin/settings/brevo', icon: Mail },
     { label: 'Site content & media', href: '/admin/content', icon: Palette },
   ];

@@ -70,9 +70,13 @@ class DeliverGift implements ShouldQueue
                         'name' => $name, 'occasion' => $gift->occasion, 'when' => $when, 'teaser' => $teaser, 'link' => $link,
                     ]);
                 } else {
-                    DeliveryService::sendText($gift->delivery, $gift->recipient_contact,
-                        "Hi {$name}, something is coming… Someone scheduled a mystery gift for you on Giftnify. It unlocks {$when}." .
-                        ($teaser ? " {$teaser}" : '') . " Watch the countdown: {$link}");
+                    $text = "Hi {$name}, something is coming… Someone scheduled a mystery gift for you on Giftnify. It unlocks {$when}." .
+                        ($teaser ? " {$teaser}" : '') . " Watch the countdown: {$link}";
+                    if ($gift->delivery === 'WhatsApp') {
+                        DeliveryService::sendWhatsApp($gift->recipient_contact, 'giftnify_gift_teaser', [$name, $when], 'gift/' . $gift->token, $text, $gift->token);
+                    } else {
+                        DeliveryService::sendText($gift->delivery, $gift->recipient_contact, $text);
+                    }
                 }
                 $gift->update(['teaser_sent_at' => now(), 'delivery_status' => 'scheduled', 'delivery_error' => null]);
             }
@@ -100,11 +104,21 @@ class DeliverGift implements ShouldQueue
             $hint = $gift->reveal_mode === 'guess'
                 ? ' Can you guess who sent it? You get 3 tries.'
                 : ($gift->sender_hint ? " Hint: {$gift->sender_hint}" : '');
-            DeliveryService::sendText($gift->delivery, $gift->recipient_contact, $whisper
+            $text = $whisper
                 ? "Hi {$name}, someone sent you an anonymous {$whisper['label']} Whisper {$whisper['emoji']} on Giftnify" . ($gift->isFree() ? '' : ', with a gift') . ". Can you guess who? Read it here: {$link}"
                 : ($sorry
                 ? "Hi {$name}, someone sent you an Apology Whisper on Giftnify: an apology, with a gift. Read it here: {$link}"
-                : "Hi {$name}, someone sent you a mystery gift on Giftnify." . ($teaser ? " {$teaser}" : '') . "{$hint} Open it here: {$link}"));
+                : "Hi {$name}, someone sent you a mystery gift on Giftnify." . ($teaser ? " {$teaser}" : '') . "{$hint} Open it here: {$link}");
+            if ($gift->delivery === 'WhatsApp') {
+                // Giftnify's own number: approved templates with an "Open" button.
+                $line = $sorry ? "It's an apology, with a gift." : trim(($teaser ?: 'It comes with a personal message.') . $hint);
+                [$template, $params] = $whisper
+                    ? ['giftnify_whisper', [$name, $whisper['label']]]
+                    : ['giftnify_gift_arrived', [$name, $line]];
+                DeliveryService::sendWhatsApp($gift->recipient_contact, $template, $params, 'gift/' . $gift->token, $text, $gift->token);
+            } else {
+                DeliveryService::sendText($gift->delivery, $gift->recipient_contact, $text);
+            }
         }
 
         $gift->update(['delivery_status' => 'sent', 'delivered_at' => now(), 'delivery_error' => null]);

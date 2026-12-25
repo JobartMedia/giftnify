@@ -62,6 +62,8 @@ class RecipientVerification
         try {
             if ($gift->delivery === 'Email') {
                 DeliveryService::sendEmail($gift->recipient_contact, "Your Giftnify code: {$code}", 'emails.code', ['code' => $code], essential: true);
+            } elseif ($gift->delivery === 'WhatsApp' && WhatsAppCloud::ready() && WhatsAppCloud::approved(WhatsAppCloud::CODE_TEMPLATE)) {
+                WhatsAppCloud::sendCode($gift->recipient_contact, $code);
             } else {
                 $channel = $gift->delivery === 'WhatsApp' && config('services.termii.whatsapp_device') ? 'WhatsApp' : 'SMS';
                 DeliveryService::sendText($channel, $gift->recipient_contact,
