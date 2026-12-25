@@ -1,21 +1,21 @@
 #!/bin/bash
-# Update giftnify.app to main@c58f5d3 (withdrawals: settle and retry Paystack payouts). Keeps .env, uploads and the database.
+# Update giftnify.app to main@3353882 (WhatsApp via Giftnify number). Keeps .env, uploads and the database.
 set -u
 APP=/home/jobabapm/giftnify.app/giftnify
 WEB=/home/jobabapm/giftnify.app/public_html
-C=c58f5d3
+C=3353882
 RAW=https://raw.githubusercontent.com/JobartMedia/giftnify
 cd "$APP" || exit 1
 fail=0
-get() { mkdir -p "$(dirname "$2")"; curl -fsSL "$RAW/$C/$1" -o "$2.new" && mv "$2.new" "$2" || { echo "FAILED $1"; fail=1; }; }
-for f in app/Http/Controllers/AdminController.php app/Http/Controllers/WalletController.php app/Models/Withdrawal.php app/Services/BankService.php app/Services/PayoutService.php app/Services/WalletService.php database/migrations/2026_12_25_000001_add_payout_attempts_to_withdrawals.php routes/console.php; do get "$f" "$APP/$f"; done
+get() { mkdir -p "$(dirname "$2")"; curl -fsSL --retry 4 --retry-delay 2 "$RAW/$C/$1" -o "$2.new" && mv "$2.new" "$2" || { echo "FAILED $1"; fail=1; }; }
+for f in app/Http/Controllers/Admin/WhatsAppController.php app/Http/Controllers/WhatsAppWebhookController.php app/Jobs/DeliverGift.php app/Services/DeliveryService.php app/Services/PhysicalGifts.php app/Services/RecipientVerification.php app/Services/WhatsAppCloud.php routes/web.php; do get "$f" "$APP/$f"; done
 for f in sounds/notify.mp3 sounds/whisper.mp3; do
   get "public/$f" "$WEB/$f"
   [ -d "$APP/public" ] && get "public/$f" "$APP/public/$f"
 done
 [ $fail = 0 ] || { echo "Stopped: some files failed to download."; exit 1; }
 echo "Files updated."
-curl -fsSL "$RAW/deploy-build/build.tar.gz" -o /tmp/giftnify-build.tgz || { echo "FAILED build download"; exit 1; }
+curl -fsSL --retry 4 --retry-delay 2 "$RAW/deploy-build/build.tar.gz" -o /tmp/giftnify-build.tgz || { echo "FAILED build download"; exit 1; }
 STAMP=$(date +%s)
 for d in "$WEB" "$APP/public"; do
   if [ -f "$d/build/manifest.json" ]; then
