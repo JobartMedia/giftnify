@@ -46,4 +46,10 @@ class Withdrawal extends Model
         $dest = (string)($d['destination'] ?? '');
         return strlen($dest) > 4 ? '••' . substr($dest, -4) : $dest;
     }
+
+    /** The column holds 255 characters: longer reasons (e.g. Paystack's message + our hint) are shortened, never an error. */
+    public function setFailureReasonAttribute($value): void
+    {
+        $this->attributes['failure_reason'] = $value === null ? null : mb_substr(trim((string)$value), 0, 250);
+    }
 }

@@ -315,7 +315,7 @@ class PayoutService
     private static function hintFor(string $msg): string
     {
         $m = strtolower($msg);
-        if (str_contains($m, 'balance')) return ' Your Paystack balance is too low. Payouts come from the Paystack balance, not your bank: top it up (Paystack → Transfers → Top up), or set settlements to stay in the Paystack balance.';
+        if (str_contains($m, 'balance')) return ' Top up your Paystack balance (Transfers → Top up): payouts come from it, not your bank.';
         if (str_contains($m, 'third party payouts') || str_contains($m, 'not enabled') || str_contains($m, 'starter business')) {
             return ' Transfers are not switched on for your Paystack account yet; contact Paystack support to enable them.';
         }

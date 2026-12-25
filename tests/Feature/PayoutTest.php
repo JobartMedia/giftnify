@@ -101,7 +101,7 @@ class PayoutTest extends TestCase
         $w2 = $this->withdrawal();
         $r = PayoutService::send($w2, $this->finance);
         $this->assertFalse($r['ok']);
-        $this->assertStringContainsString('Paystack balance is too low', $r['message']);
+        $this->assertStringContainsString('Top up your Paystack balance', $r['message']);
         $this->assertSame('pending', $w2->fresh()->status); // staff can retry or pay by hand
         $this->assertNull($w2->fresh()->transfer_reference);
     }
@@ -180,5 +180,18 @@ class PayoutTest extends TestCase
         $this->assertSame('214', \App\Services\BankService::codeFor('FCMB'));
         $this->assertSame('999992', \App\Services\BankService::codeFor('OPay'));
         $this->assertNull(\App\Services\BankService::codeFor('Nonexistent Bank'));
+    }
+
+    public function test_a_very_long_paystack_message_never_leaves_it_stuck_processing(): void
+    {
+        PayoutService::setMode('approve');
+        Http::fake([
+            'api.paystack.co/transferrecipient' => Http::response(['status' => true, 'data' => ['recipient_code' => 'RCP_1']]),
+            'api.paystack.co/transfer' => Http::response(['status' => false, 'message' => 'Your balance is not enough to fulfil this request ' . str_repeat('x', 400)], 400),
+        ]);
+        $w = $this->withdrawal();
+        PayoutService::send($w, $this->finance);
+        $this->assertSame('pending', $w->fresh()->status);
+        $this->assertLessThanOrEqual(255, mb_strlen($w->fresh()->failure_reason));
     }
 }
